@@ -389,7 +389,8 @@ GENX(jm_launch_grid)(struct panfrost_batch *batch,
       panlib_indirect_dispatch(
          batch, panlib_1d(1), PANLIB_BARRIER_JM_SUPPRESS_PREFETCH,
          indirect_buffer_addr, info->block[0], info->block[1], info->block[2],
-         t.gpu, num_wg_sysval_x, num_wg_sysval_y, num_wg_sysval_z);
+         t.gpu, num_wg_sysval_x, num_wg_sysval_y, num_wg_sysval_z,
+         0 /* no predicate */, 0);
       indirect_dep = batch->jm.jobs.vtc_jc.job_index;
    }
 #endif

@@ -642,7 +642,9 @@ panlib_draw_index_minmax_search_helper(global uint8_t *index_buffer_ptr,
  *
  * Unused sysval pointers point to the memory sink (bit 63 set).
  *
- * The job patching itself lives in jm_patch.h.
+ * The job patching itself lives in jm_patch.h. Both kernels take a predicate
+ * (see panlib_jm_predicate_pass(), a null address means none): when it fails
+ * the job becomes a Null job and nothing else is touched.
  */
 
 /* Per-instance attributes have the base instance folded in their offset,
@@ -675,8 +677,14 @@ panlib_draw_indirect_helper(constant VkDrawIndirectCommand *cmd,
                             global int32_t *first_instance_sysval,
                             global uint32_t *attribs,
                             constant uint32_t *attrib_strides,
-                            uint32_t instance_attribs_mask)
+                            uint32_t instance_attribs_mask,
+                            uint64_t pred_addr, uint32_t pred_inverted)
 {
+   if (!panlib_jm_predicate_pass(pred_addr, pred_inverted)) {
+      panlib_jm_job_set_enabled(job, MALI_JOB_TYPE_MALLOC_VERTEX, false);
+      return;
+   }
+
    panlib_patch_malloc_vertex_job(job, cmd->vertexCount, cmd->instanceCount,
                                   cmd->firstVertex, 0);
    panlib_patch_instance_attribs(attribs, attrib_strides,
@@ -695,8 +703,14 @@ panlib_draw_indexed_indirect_helper(constant VkDrawIndexedIndirectCommand *cmd,
                                     global int32_t *first_instance_sysval,
                                     global uint32_t *attribs,
                                     constant uint32_t *attrib_strides,
-                                    uint32_t instance_attribs_mask)
+                                    uint32_t instance_attribs_mask,
+                                    uint64_t pred_addr, uint32_t pred_inverted)
 {
+   if (!panlib_jm_predicate_pass(pred_addr, pred_inverted)) {
+      panlib_jm_job_set_enabled(job, MALI_JOB_TYPE_MALLOC_VERTEX, false);
+      return;
+   }
+
    uint64_t indices =
       index_buffer + ((uint64_t)cmd->firstIndex << index_size_log2__3);
 

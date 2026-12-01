@@ -277,6 +277,7 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
       }
 
       struct panvk_precomp_ctx precomp_ctx = panvk_per_arch(precomp_cs)(cmdbuf);
+      const struct panvk_jm_predicate pred = panvk_jm_cmd_predicate(cmdbuf);
       enum panlib_barrier precomp_barrier =
          copy_desc_job.gpu == 0 ? PANLIB_BARRIER_JM_SUPPRESS_PREFETCH
                                 : PANLIB_BARRIER_NONE;
@@ -286,7 +287,7 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
          info->indirect.buffer_dev_addr, cs->cs.local_size.x,
          cs->cs.local_size.y, cs->cs.local_size.z, job.gpu,
          num_work_groups_x_sysval_addr, num_work_groups_y_sysval_addr,
-         num_work_groups_z_sysval_addr);
+         num_work_groups_z_sysval_addr, pred.addr, pred.inverted);
       indirect_dep = panvk_jm_last_job(batch);
    }
 

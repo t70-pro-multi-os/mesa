@@ -1047,6 +1047,7 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
       patch_attribs && draw->instance_attrib_strides
          ? cmdbuf->state.gfx.vi.attribs_changing_on_base_instance
          : 0;
+   const struct panvk_jm_predicate pred = panvk_jm_cmd_predicate(cmdbuf);
 
    /* The helper must have finished patching the job before the job manager
     * fetches it, hence PANVK_JM_PATCHER_BARRIER. */
@@ -1060,6 +1061,8 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
          .attribs = cmdbuf->state.gfx.vs.desc.driver_set.dev_addr,
          .attrib_strides = draw->instance_attrib_strides,
          .instance_attribs_mask = instance_attribs_mask,
+         .pred_addr = pred.addr,
+         .pred_inverted = pred.inverted,
       };
       panlib_draw_indexed_indirect_helper_struct(
          &precomp_ctx, panlib_1d(1), PANVK_JM_PATCHER_BARRIER, args,
@@ -1073,6 +1076,8 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
          .attribs = cmdbuf->state.gfx.vs.desc.driver_set.dev_addr,
          .attrib_strides = draw->instance_attrib_strides,
          .instance_attribs_mask = instance_attribs_mask,
+         .pred_addr = pred.addr,
+         .pred_inverted = pred.inverted,
       };
       panlib_draw_indirect_helper_struct(&precomp_ctx, panlib_1d(1),
                                          PANVK_JM_PATCHER_BARRIER, args);

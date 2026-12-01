@@ -194,4 +194,22 @@ panvk_jm_add_patched_job(struct panvk_batch *batch, enum mali_job_type type,
    return panvk_jm_add_job(batch, type, flags, patcher, dep2, job);
 }
 
+/* What GPU-patched jobs are predicated on, see panlib_jm_predicate_pass() in
+ * libpan/jm_patch.h. A null address means "always run". */
+struct panvk_jm_predicate {
+   uint64_t addr;
+   uint32_t inverted;
+};
+
+/* The predicate the draws and dispatches of the command buffer are subject to
+ * right now. Every call to a kernel that patches a job passes what this
+ * returns, so this is the only thing to change on the CPU side to predicate
+ * indirect draws and dispatches. Always "no predicate":
+ * VK_EXT_conditional_rendering is not implemented on JM. */
+static inline struct panvk_jm_predicate
+panvk_jm_cmd_predicate(UNUSED const struct panvk_cmd_buffer *cmdbuf)
+{
+   return (struct panvk_jm_predicate){0};
+}
+
 #endif
