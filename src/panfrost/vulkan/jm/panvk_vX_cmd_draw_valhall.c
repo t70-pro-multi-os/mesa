@@ -1611,6 +1611,8 @@ emit_indirect_draws(struct panvk_cmd_buffer *cmdbuf,
    const uint32_t job_stride = pan_size(MALLOC_VERTEX_JOB);
    VkResult result;
 
+   assert(draw_count > 0 && layer_count > 0);
+
    /* An array of jobs has no padding between its elements. */
    STATIC_ASSERT(
       !(pan_size(MALLOC_VERTEX_JOB) & (pan_alignment(MALLOC_VERTEX_JOB) - 1)));
