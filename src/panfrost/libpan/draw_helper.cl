@@ -10,6 +10,7 @@
 #include "lib/pan_encoder.h"
 #include "poly/cl/restart.h"
 #include "draw_helper.h"
+#include "jm_patch.h"
 #include "poly/geometry.h"
 
 #if PAN_ARCH >= 10
@@ -640,58 +641,9 @@ panlib_draw_index_minmax_search_helper(global uint8_t *index_buffer_ptr,
  * the few fields that depend on the indirect parameters.
  *
  * Unused sysval pointers point to the memory sink (bit 63 set).
+ *
+ * The job patching itself lives in jm_patch.h.
  */
-static void
-panlib_patch_malloc_vertex_job(global uint8_t *job, uint32_t index_count,
-                               uint32_t instance_count, int32_t vertex_offset,
-                               uint64_t indices)
-{
-   const bool is_no_op = index_count == 0 || instance_count == 0;
-   global struct mali_job_header_packed *header =
-      (global struct mali_job_header_packed *)job;
-
-   /* The job was queued as a MALLOC_VERTEX job so the job chain gets the
-    * tiler dependencies right. Turn it into a NULL job if there's nothing
-    * to draw. */
-   pan_unpack(header, JOB_HEADER, unpacked_header);
-   pan_pack(header, JOB_HEADER, cfg) {
-      memcpy(&cfg, &unpacked_header, sizeof(cfg));
-      cfg.type =
-         is_no_op ? MALI_JOB_TYPE_NULL : MALI_JOB_TYPE_MALLOC_VERTEX;
-   }
-
-   if (is_no_op)
-      return;
-
-   global struct mali_primitive_packed *prim =
-      (global struct mali_primitive_packed *)(job + pan_section_offset(
-                                                       MALLOC_VERTEX_JOB,
-                                                       PRIMITIVE));
-   pan_unpack(prim, PRIMITIVE, unpacked_prim);
-   pan_pack(prim, PRIMITIVE, cfg) {
-      memcpy(&cfg, &unpacked_prim, sizeof(cfg));
-      cfg.index_count = index_count;
-      cfg.base_vertex_offset = vertex_offset;
-   }
-
-   global struct mali_count_packed *count =
-      (global struct mali_count_packed *)(job + pan_section_offset(
-                                                   MALLOC_VERTEX_JOB,
-                                                   INSTANCE_COUNT));
-   pan_pack(count, COUNT, cfg) {
-      cfg.count = instance_count;
-   }
-
-   if (indices) {
-      global struct mali_indices_packed *ib =
-         (global struct mali_indices_packed *)(job + pan_section_offset(
-                                                        MALLOC_VERTEX_JOB,
-                                                        INDICES));
-      pan_pack(ib, INDICES, cfg) {
-         cfg.address = indices;
-      }
-   }
-}
 
 /* Per-instance attributes have the base instance folded in their offset,
  * because the instance offset of the job is kept at zero (instance_id has to
