@@ -40,18 +40,7 @@ panlib_indirect_dispatch(constant VkDispatchIndirectCommand *cmd,
       return;
 
 #if PAN_ARCH == 9
-   global struct mali_compute_payload_packed *payload =
-      (global struct mali_compute_payload_packed *)(indirect_job +
-                                                    pan_section_offset(
-                                                       COMPUTE_JOB, PAYLOAD));
-
-   pan_unpack(payload, COMPUTE_PAYLOAD, unpacked_job_payloads);
-   pan_pack(payload, COMPUTE_PAYLOAD, cfg) {
-      memcpy(&cfg, &unpacked_job_payloads, sizeof(cfg));
-      cfg.workgroup_count_x = num_x;
-      cfg.workgroup_count_y = num_y;
-      cfg.workgroup_count_z = num_z;
-   }
+   panlib_jm_set_workgroup_count(indirect_job, num_x, num_y, num_z);
 #else
    global struct mali_invocation_packed *invocation =
       (global struct mali_invocation_packed *)(indirect_job +

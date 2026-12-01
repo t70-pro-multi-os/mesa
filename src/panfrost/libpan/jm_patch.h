@@ -64,6 +64,47 @@ panlib_jm_job_set_enabled(global uint8_t *job, enum mali_job_type type,
 
 #if PAN_ARCH == 9
 
+/* Write the number of workgroups of a COMPUTE job (PAYLOAD section). The rest
+ * of the payload (workgroup size, task split, shader environment) was emitted
+ * by the CPU and is kept. The task increment is clamped by the hardware to
+ * the size of the job along the task axis, so it doesn't need to follow. */
+static inline void
+panlib_jm_set_workgroup_count(global uint8_t *job, uint32_t wg_count_x,
+                              uint32_t wg_count_y, uint32_t wg_count_z)
+{
+   global struct mali_compute_payload_packed *payload =
+      (global struct mali_compute_payload_packed *)(job + pan_section_offset(
+                                                             COMPUTE_JOB,
+                                                             PAYLOAD));
+
+   pan_unpack(payload, COMPUTE_PAYLOAD, unpacked_payload);
+   pan_pack(payload, COMPUTE_PAYLOAD, cfg) {
+      memcpy(&cfg, &unpacked_payload, sizeof(cfg));
+      cfg.workgroup_count_x = wg_count_x;
+      cfg.workgroup_count_y = wg_count_y;
+      cfg.workgroup_count_z = wg_count_z;
+   }
+}
+
+/* Fill what the CPU leaves to the GPU in a COMPUTE job whose size is only
+ * known at execution time (panvk_jm_compute_job_info::gpu_wg_count in PanVK):
+ * the job type and the number of workgroups. A job with nothing to run is
+ * turned into a Null job, and false is returned. */
+static inline bool
+panlib_jm_patch_compute_job(global uint8_t *job, uint32_t wg_count_x,
+                            uint32_t wg_count_y, uint32_t wg_count_z)
+{
+   const bool is_no_op = wg_count_x == 0 || wg_count_y == 0 || wg_count_z == 0;
+
+   panlib_jm_job_set_enabled(job, MALI_JOB_TYPE_COMPUTE, !is_no_op);
+
+   if (is_no_op)
+      return false;
+
+   panlib_jm_set_workgroup_count(job, wg_count_x, wg_count_y, wg_count_z);
+   return true;
+}
+
 /* Fill what an indirect draw leaves to the GPU in a MALLOC_VERTEX job: the
  * job type, the vertex/index count and base vertex (PRIMITIVE section), the
  * instance count (INSTANCE_COUNT section) and, for indexed draws, the address
