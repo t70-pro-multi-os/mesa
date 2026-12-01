@@ -1203,6 +1203,23 @@ panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_draw_data *draw)
 
    draw->tls = batch->tls.gpu;
 
+   /* With nullDescriptor and maintenance6, a null index buffer reads as
+    * zero indices. v9 has no index buffer size to make the hardware do
+    * that, so feed it zeroed 8-bit indices instead. Indirect draws with a
+    * null index buffer are dropped in CmdDrawIndexedIndirect(). */
+   if (draw->info.index.index_size && !draw->info.index.buffer_dev_addr &&
+       !indirect) {
+      struct pan_ptr zeros =
+         panvk_cmd_alloc_dev_mem(cmdbuf, desc, draw->info.vertex.count, 64);
+      if (!zeros.gpu)
+         return;
+
+      memset(zeros.cpu, 0, draw->info.vertex.count);
+      draw->info.index.buffer_dev_addr = zeros.gpu;
+      draw->info.index.index_size = 1;
+      draw->info.index.offset = 0;
+   }
+
    /* Indirect draws get the base instance from the GPU, the per-instance
     * attributes are patched by the helper instead. */
    if (cmdbuf->state.gfx.vi.base_instance != draw->info.instance.base) {
@@ -1385,11 +1402,12 @@ panvk_per_arch(CmdDrawIndexedIndirect)(VkCommandBuffer commandBuffer,
    VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
    VK_FROM_HANDLE(panvk_buffer, buffer, _buffer);
 
-   /* Null index buffers (maintenance6) are not supported, so it is only
-    * valid to draw with a null index buffer if the draw accesses 0 indices.
-    * For direct draws, this is covered by checks on instancedCount and
-    * indexCount. For indirect draws we need to add an additional check, under
-    * the assumption that if the index buffer is null, the draw must be empty.
+   /* A null index buffer (maintenance6 + nullDescriptor) reads as zero
+    * indices, so every primitive is degenerate except points. The index
+    * count is only known by the GPU here, so drop the draw instead of
+    * sizing zeroed indices for it. This is wrong for point lists.
+    *
+    * TODO: let the indirect helper clamp the count to a zeroed buffer.
     */
    if (drawCount == 0 || cmdbuf->state.gfx.ib.size == 0)
       return;
