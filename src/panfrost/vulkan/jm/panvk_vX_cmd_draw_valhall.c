@@ -119,14 +119,6 @@
  * only by the number of points drawn on top of each other. */
 #define PANVK_JM_NULL_INDEX_COUNT 4096
 
-/* Offset of a sysval in the FAUs of a shader, for the GPU-side helpers that
- * write draw parameters. PANLIB_JM_NO_SYSVAL if the shader doesn't read it. */
-#define shader_sysval_fau_offset(__shader, __name)                             \
-   (shader_uses_sysval(__shader, graphics, __name)                             \
-       ? (uint32_t)shader_remapped_sysval_offset(                              \
-            __shader, sysval_offset(graphics, __name))                         \
-       : PANLIB_JM_NO_SYSVAL)
-
 static bool
 has_depth_att(struct panvk_cmd_buffer *cmdbuf)
 {
@@ -525,18 +517,41 @@ hw_vs_is_api_vs(struct panvk_cmd_buffer *cmdbuf)
    return get_hw_vs_desc_state(cmdbuf) == &cmdbuf->state.gfx.vs.desc;
 }
 
+/* The draw the API vertex shader and its attributes go by: the draw of the
+ * application, which is not draw->info when that one was generated for the
+ * rasterizer (see panvk_jm_draw::api_info). */
+static const struct panvk_draw_info *
+jm_draw_api_info(const struct panvk_jm_draw *draw)
+{
+   return draw->api_info ? draw->api_info : &draw->info;
+}
+
 /* Whether the per-instance attribute descriptors of an indirect draw call
- * are completed by the GPU, see the top of the file. */
+ * are completed by the GPU, see the top of the file. indirect is about the
+ * draw of the application.
+ *
+ * Who does it depends on who consumes the attributes. When the hardware
+ * vertex stage is the API vertex shader, the helper of the draw does, see
+ * hw_vs_attribs_gpu_patched(). With a geometry or tessellation shader, the
+ * hardware vertex stage has no vertex attributes and the command it draws
+ * from is a generated one, with a zero base instance: whoever runs the API
+ * vertex shader has to see to it (the helper can be dispatched with
+ * jobs_per_draw = 0 to do just that). */
 static bool
 gpu_patches_instance_attribs(struct panvk_cmd_buffer *cmdbuf, bool indirect)
 {
-   /* With a geometry or tessellation shader, the hardware vertex stage has
-    * no vertex attributes and the command it draws from is a generated one,
-    * with a zero base instance. Whoever runs the API vertex shader has to
-    * get the base instance in its attributes then (the helper can be
-    * dispatched with jobs_per_draw = 0 to do just that). */
-   return indirect && hw_vs_is_api_vs(cmdbuf) &&
+   return indirect &&
           cmdbuf->state.gfx.vi.attribs_changing_on_base_instance != 0;
+}
+
+/* Whether the helper of an indirect draw patches the attribute descriptors
+ * the MALLOC_VERTEX jobs read. draw->instance_attribs says that the GPU
+ * patches them at all. */
+static bool
+hw_vs_attribs_gpu_patched(struct panvk_cmd_buffer *cmdbuf,
+                          const struct panvk_jm_draw *draw)
+{
+   return draw->instance_attribs != 0 && hw_vs_is_api_vs(cmdbuf);
 }
 
 static bool
@@ -556,7 +571,7 @@ vs_desc_dirty(struct panvk_cmd_buffer *cmdbuf, bool indirect)
 }
 
 /* Driver set and resource table of the API vertex shader. info is the draw
- * (or array of indirect draws) they are prepared for. */
+ * (or array of indirect draws) of the application they are prepared for. */
 static VkResult
 prepare_vs_desc(struct panvk_cmd_buffer *cmdbuf,
                 const struct panvk_draw_info *info)
@@ -1282,7 +1297,7 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
    const struct panvk_jm_predicate pred = panvk_jm_cmd_predicate(cmdbuf);
    const uint32_t draw_count = info->indirect.draw_count;
    const bool indexed = info->index.index_size != 0;
-   const bool patch_attribs = draw->instance_attribs != 0;
+   const bool patch_attribs = hw_vs_attribs_gpu_patched(cmdbuf, draw);
 
    const struct panlib_draw_indirect_array_helper_args args = {
       .jobs = jobs,
@@ -1314,7 +1329,7 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
        * API vertex shader, one set per draw. */
       .attribs_stride = patch_attribs ? api_vs_desc_state->driver_set.size : 0,
       .attribs = patch_attribs ? api_vs_desc_state->driver_set.dev_addr : 0,
-      .instance_attribs = draw->instance_attribs,
+      .instance_attribs = patch_attribs ? draw->instance_attribs : 0,
       .instance_attribs_mask =
          patch_attribs ? cmdbuf->state.gfx.vi.attribs_changing_on_base_instance
                        : 0,
@@ -1340,7 +1355,7 @@ static VkResult
 prepare_instance_attribs(struct panvk_cmd_buffer *cmdbuf,
                          struct panvk_jm_draw *draw)
 {
-   const bool indirect = draw->info.indirect.buffer_dev_addr != 0;
+   const bool indirect = jm_draw_api_info(draw)->indirect.buffer_dev_addr != 0;
 
    draw->instance_attribs = 0;
    if (!gpu_patches_instance_attribs(cmdbuf, indirect))
@@ -1440,6 +1455,7 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
    const struct panvk_shader_variant *vs = get_hw_vs(cmdbuf);
    const struct vk_rasterization_state *rs =
       &cmdbuf->vk.dynamic_graphics_state.rs;
+   const struct panvk_draw_info *api_info = jm_draw_api_info(draw);
    const bool indirect = draw->info.indirect.buffer_dev_addr != 0;
    VkResult result;
 
@@ -1510,12 +1526,12 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
 
    /* Indirect draws get the base instance from the GPU, the per-instance
     * attributes are patched by the helper instead. */
-   if (cmdbuf->state.gfx.vi.base_instance != draw->info.instance.base) {
-      cmdbuf->state.gfx.vi.base_instance = draw->info.instance.base;
+   if (cmdbuf->state.gfx.vi.base_instance != api_info->instance.base) {
+      cmdbuf->state.gfx.vi.base_instance = api_info->instance.base;
       gfx_state_set_dirty(cmdbuf, BASE_INSTANCE);
    }
 
-   result = prepare_descs(cmdbuf, &draw->info);
+   result = prepare_descs(cmdbuf, api_info);
    if (result != VK_SUCCESS)
       return false;
 
@@ -1538,7 +1554,10 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
          return false;
    }
 
-   panvk_per_arch(cmd_prepare_draw_sysvals)(cmdbuf, &draw->info, fs);
+   /* The draw parameters in the sysvals are those of the application's
+    * draw: whatever runs the API vertex shader reads them. A hardware vertex
+    * stage that is fed a generated draw doesn't. */
+   panvk_per_arch(cmd_prepare_draw_sysvals)(cmdbuf, api_info, fs);
 
    if (!draw->skip_raster) {
       result = prepare_fs_push_uniforms(cmdbuf, fs);
@@ -1551,7 +1570,8 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
    return true;
 }
 
-/* Queue the jobs of a direct draw: one MALLOC_VERTEX job per layer. */
+/* Queue the jobs of a direct draw: one MALLOC_VERTEX job per layer, each
+ * waiting for draw->indirect_dep if the caller set it. */
 static VkResult
 emit_direct_draw(struct panvk_cmd_buffer *cmdbuf,
                  const struct panvk_jm_draw *draw,
@@ -1591,7 +1611,8 @@ emit_direct_draw(struct panvk_cmd_buffer *cmdbuf,
       };
 
       fill_malloc_vertex_job(cmdbuf, draw, info, &env, job.cpu);
-      panvk_jm_add_job(batch, MALI_JOB_TYPE_MALLOC_VERTEX, 0, 0, 0, &job);
+      panvk_jm_add_job(batch, MALI_JOB_TYPE_MALLOC_VERTEX, 0,
+                       draw->indirect_dep, 0, &job);
    }
 
    return VK_SUCCESS;
@@ -1622,8 +1643,7 @@ emit_indirect_draws(struct panvk_cmd_buffer *cmdbuf,
    /* If the GPU patches the attribute descriptors, each draw has its own
     * resource table, see prepare_vs_desc(). */
    uint32_t res_table_stride = 0;
-   if (draw->instance_attribs) {
-      assert(hw_vs_is_api_vs(cmdbuf));
+   if (hw_vs_attribs_gpu_patched(cmdbuf, draw)) {
       assert(cmdbuf->state.gfx.vs.desc_repeat_count >= draw_count);
       res_table_stride =
          panvk_shader_res_table_count(vs_desc_state) * pan_size(RESOURCE);
@@ -1692,8 +1712,14 @@ panvk_per_arch(jm_draw_emit)(struct panvk_cmd_buffer *cmdbuf,
    }
 
    /* jm_draw_prepare() baked those in the descriptors. */
-   assert(info.instance.base == (int32_t)cmdbuf->state.gfx.vi.base_instance);
-   assert(draw->instance_attribs == 0 || indirect);
+   assert(jm_draw_api_info(draw)->instance.base ==
+          (int32_t)cmdbuf->state.gfx.vi.base_instance);
+   assert(!hw_vs_attribs_gpu_patched(cmdbuf, draw) || indirect);
+
+   /* A generated draw is emitted once: its sysvals and attributes belong
+    * to the application's draw. */
+   assert(draw->emitted == 0 || !draw->api_info);
+   assert(draw->indirect_dep <= panvk_jm_last_job(cmdbuf->cur_batch));
 
    if (draw->emitted > 0) {
       /* jm_draw_prepare() only knew about the parameters of the first draw,
@@ -1735,7 +1761,7 @@ panvk_per_arch(jm_draw_emit)(struct panvk_cmd_buffer *cmdbuf,
       if (result != VK_SUCCESS)
          return result;
 
-      if (draw->instance_attribs)
+      if (hw_vs_attribs_gpu_patched(cmdbuf, draw))
          draw->vs_desc_patched = true;
 
       return VK_SUCCESS;
@@ -1749,15 +1775,20 @@ panvk_per_arch(jm_draw_finish)(struct panvk_cmd_buffer *cmdbuf,
                                const struct panvk_jm_draw *draw)
 {
    const bool indirect = draw->info.indirect.buffer_dev_addr != 0;
+   const bool api_indirect =
+      jm_draw_api_info(draw)->indirect.buffer_dev_addr != 0;
 
    clear_dirty_after_draw(cmdbuf);
 
-   if (indirect) {
-      /* The GPU patched the VS sysvals and maybe the per-instance attribute
-       * offsets, don't let the next draw reuse them. */
+   /* The GPU patched the sysvals of the hardware vertex stage, don't let
+    * the next draw reuse them. */
+   if (indirect)
       hw_vs_push_uniforms_set_dirty(cmdbuf);
+
+   /* And maybe the per-instance attribute offsets of the API vertex
+    * shader. */
+   if (api_indirect)
       gfx_state_set_dirty(cmdbuf, BASE_INSTANCE);
-   }
 }
 
 /* A v9 job has no index buffer size: nothing stops the hardware from

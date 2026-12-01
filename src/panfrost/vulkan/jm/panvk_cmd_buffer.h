@@ -198,12 +198,25 @@ struct panvk_jm_draw {
     * what is compared with the count buffer. */
    uint32_t first_draw;
 
-   /* For indirect draws whose commands (or count) are written by a job of
-    * the current batch: index of that job, which the helper then depends
-    * on. Zero if they come from outside the batch, as with the indirect
-    * draws of the API. Read by jm_draw_emit(), so it can be set after
+   /* Index of the job of the current batch that the draw has to wait for,
+    * zero if none. For indirect draws whose commands (or count) are written
+    * by a job of the batch, that job: the helper then depends on it. The
+    * indirect draws of the API leave it at zero, their commands come from
+    * outside the batch. Despite its name, direct draws honour it too: each of
+    * their MALLOC_VERTEX jobs then depends on that job (slot 1), which is
+    * for draws that fetch vertex data or indices an earlier job of the batch
+    * writes. Read by jm_draw_emit(), so it can be set after
     * jm_draw_prepare(), once the job is queued. */
    uint32_t indirect_dep;
+
+   /* Set when info is not the draw of the application but one that was
+    * generated for the rasterizer (geometry shader emulation): the
+    * draw the application asked for. It is what
+    * the API vertex shader, which is not the hardware vertex stage then,
+    * goes by: its vertex attributes (base instance), the draw parameter
+    * sysvals, and whether those are written by the GPU because the draw is
+    * indirect. NULL for an ordinary draw, where info is both. */
+   const struct panvk_draw_info *api_info;
 
    /* How many times jm_draw_emit() will be called before jm_draw_finish(),
     * zero meaning once, and how many jobs the caller queues itself. Both are

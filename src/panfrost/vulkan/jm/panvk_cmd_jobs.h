@@ -14,6 +14,10 @@
 
 #include "pan_jc.h"
 
+#if PAN_ARCH >= 9
+#include "draw_helper.h"
+#endif
+
 #include "util/u_dynarray.h"
 
 /*
@@ -250,6 +254,15 @@ panvk_jm_draws_per_helper(uint32_t jobs_per_draw)
 }
 
 #if PAN_ARCH >= 9
+/* Offset of a graphics sysval in the FAUs of a shader, for the GPU-side
+ * helpers that write draw parameters (libpan/draw_helper.cl).
+ * PANLIB_JM_NO_SYSVAL if the shader doesn't read it. */
+#define shader_sysval_fau_offset(__shader, __name)                             \
+   (shader_uses_sysval(__shader, graphics, __name)                             \
+       ? (uint32_t)shader_remapped_sysval_offset(                              \
+            __shader, sysval_offset(graphics, __name))                         \
+       : PANLIB_JM_NO_SYSVAL)
+
 /* What a Valhall COMPUTE job is made of, for panvk_jm_fill_compute_job(). */
 struct panvk_jm_compute_job_info {
    /* Any shader compiled as a compute shader: the compute shader of a
