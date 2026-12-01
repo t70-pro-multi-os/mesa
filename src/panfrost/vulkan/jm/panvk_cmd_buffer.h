@@ -189,6 +189,12 @@ struct panvk_jm_draw {
 
    /* Everything below is filled by jm_draw_prepare(). */
 
+   /* Rasterization is discarded: the framebuffer, blend, depth/stencil and
+    * DCD parts of the state below are not prepared, and jm_draw_emit()
+    * queues nothing. The draw is still worth preparing if something gives
+    * it an effect of its own, see jm_draw_has_pre_raster_effects(). */
+   bool skip_raster;
+
    /* Shader of the hardware vertex stage (see get_hw_vs()) and fragment
     * shader, NULL if the draw doesn't need one. */
    const struct panvk_shader_variant *hw_vs;
@@ -202,7 +208,7 @@ struct panvk_jm_draw {
 
    /* Descriptors shared by all the layers of the draw. The DCD is complete
     * but for the shader environments of the vertex stage, which live in the
-    * job. */
+    * job. Only the TLS is valid with skip_raster. */
    uint64_t tls;
    uint64_t blend;
    uint32_t blend_count;

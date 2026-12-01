@@ -32,6 +32,11 @@
  *    for indirect draws, the helper that patches it.
  *  - jm_draw_finish() does the dirty state tracking.
  *
+ * When rasterization is discarded, draw->skip_raster is set: prepare leaves
+ * out what only the rasterizer needs and emit queues nothing. Such a draw is
+ * only kept if something else gives it an effect, see
+ * jm_draw_has_pre_raster_effects().
+ *
  * Job chain of a draw, in queueing order ("dep" is dependency slot 1, the
  * tiler chain takes slot 2, see jm/panvk_cmd_jobs.h):
  *
@@ -1188,6 +1193,69 @@ prepare_instance_attrib_strides(struct panvk_cmd_buffer *cmdbuf,
    return VK_SUCCESS;
 }
 
+/* The part of the draw state that is tied to the render target and only
+ * needed if something gets rasterized: provoking vertex mode, sample count
+ * and the framebuffer descriptor of the batch. */
+static VkResult
+prepare_raster_target(struct panvk_cmd_buffer *cmdbuf)
+{
+   const struct vk_rasterization_state *rs =
+      &cmdbuf->vk.dynamic_graphics_state.rs;
+   struct panvk_batch *batch = cmdbuf->cur_batch;
+
+   if (cmdbuf->state.gfx.vk_meta) {
+      /* vk_meta doesn't care about the provoking vertex mode, we should use
+       * the same mode that the application uses. */
+      set_provoking_vertex_mode(cmdbuf, U_TRISTATE_UNSET);
+   } else {
+      set_provoking_vertex_mode(
+         cmdbuf, u_tristate_make(rs->provoking_vertex ==
+                                 VK_PROVOKING_VERTEX_MODE_FIRST_VERTEX_EXT));
+   }
+
+   {
+      ASSERTED const struct pan_fb_layout *fb =
+         &cmdbuf->state.gfx.render.fb.layout;
+      uint32_t *nr_samples = &cmdbuf->state.gfx.render.fb.nr_samples;
+      uint32_t rasterization_samples =
+         cmdbuf->vk.dynamic_graphics_state.ms.rasterization_samples;
+
+      /* If there's no attachment, and the FB descriptor hasn't been allocated
+       * yet, we patch nr_samples to match rasterization_samples, otherwise, we
+       * make sure those two numbers match. */
+      if (!batch->fb.desc.gpu && !cmdbuf->state.gfx.render.bound_attachments) {
+         assert(rasterization_samples > 0);
+         *nr_samples = rasterization_samples;
+      } else {
+         assert(rasterization_samples == *nr_samples);
+      }
+
+      assert(fb->sample_count == 0 ||
+             fb->sample_count == cmdbuf->state.gfx.render.fb.nr_samples);
+   }
+
+   VkResult result = panvk_per_arch(cmd_alloc_fb_desc)(cmdbuf);
+   if (result != VK_SUCCESS)
+      return result;
+
+   panvk_per_arch(cmd_select_tile_size)(cmdbuf);
+   return VK_SUCCESS;
+}
+
+/* Whether the draw does something that is visible even if nothing gets
+ * rasterized: capturing transform feedback, counting for a pipeline
+ * statistics or primitives generated query, writing memory from a
+ * pre-rasterization stage. None of that exists on this path. Features
+ * that add such an effect must report it here, otherwise draws with
+ * rasterizerDiscardEnable are dropped as a whole, and they must queue their
+ * own jobs between jm_draw_prepare() and jm_draw_emit() (the latter queues
+ * nothing when draw->skip_raster is set). */
+static bool
+jm_draw_has_pre_raster_effects(UNUSED const struct panvk_cmd_buffer *cmdbuf)
+{
+   return false;
+}
+
 bool
 panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
                                 struct panvk_jm_draw *draw)
@@ -1203,10 +1271,10 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
    if (!panvk_priv_mem_check_alloc(vs->spds.pos_triangles))
       return false;
 
-   /* There's no transform feedback and vertex shaders can't have side
-    * effects (vertexPipelineStoresAndAtomics is not exposed), so a draw with
-    * rasterization discarded can't have any visible effect. */
-   if (rs->rasterizer_discard_enable)
+   /* With rasterization discarded only the stages that have an effect of
+    * their own are left, and there may be none. */
+   draw->skip_raster = rs->rasterizer_discard_enable;
+   if (draw->skip_raster && !jm_draw_has_pre_raster_effects(cmdbuf))
       return false;
 
    /* Valhall only has memory-allocated IDVS on JM. */
@@ -1241,46 +1309,16 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
     * helper and the draw). They must land in the same batch as the jobs the
     * caller queues for this draw, and nothing that is prepared below
     * survives a batch split. */
-   struct panvk_batch *batch = panvk_jm_reserve_jobs(
-      cmdbuf,
-      (MAX2(draw->max_emits, 1) * 2 * draw->layer_count) + draw->extra_jobs);
+   const uint32_t raster_jobs =
+      draw->skip_raster ? 0 : MAX2(draw->max_emits, 1) * 2 * draw->layer_count;
+   struct panvk_batch *batch =
+      panvk_jm_reserve_jobs(cmdbuf, raster_jobs + draw->extra_jobs);
 
-   if (cmdbuf->state.gfx.vk_meta) {
-      /* vk_meta doesn't care about the provoking vertex mode, we should use
-       * the same mode that the application uses. */
-      set_provoking_vertex_mode(cmdbuf, U_TRISTATE_UNSET);
-   } else {
-      set_provoking_vertex_mode(
-         cmdbuf, u_tristate_make(rs->provoking_vertex ==
-                                 VK_PROVOKING_VERTEX_MODE_FIRST_VERTEX_EXT));
+   if (!draw->skip_raster) {
+      result = prepare_raster_target(cmdbuf);
+      if (result != VK_SUCCESS)
+         return false;
    }
-
-   {
-      ASSERTED const struct pan_fb_layout *fb =
-         &cmdbuf->state.gfx.render.fb.layout;
-      uint32_t *nr_samples = &cmdbuf->state.gfx.render.fb.nr_samples;
-      uint32_t rasterization_samples =
-         cmdbuf->vk.dynamic_graphics_state.ms.rasterization_samples;
-
-      /* If there's no attachment, and the FB descriptor hasn't been allocated
-       * yet, we patch nr_samples to match rasterization_samples, otherwise, we
-       * make sure those two numbers match. */
-      if (!batch->fb.desc.gpu && !cmdbuf->state.gfx.render.bound_attachments) {
-         assert(rasterization_samples > 0);
-         *nr_samples = rasterization_samples;
-      } else {
-         assert(rasterization_samples == *nr_samples);
-      }
-
-      assert(fb->sample_count == 0 ||
-             fb->sample_count == cmdbuf->state.gfx.render.fb.nr_samples);
-   }
-
-   result = panvk_per_arch(cmd_alloc_fb_desc)(cmdbuf);
-   if (result != VK_SUCCESS)
-      return false;
-
-   panvk_per_arch(cmd_select_tile_size)(cmdbuf);
 
    result = panvk_per_arch(cmd_alloc_tls_desc)(cmdbuf, true);
    if (result != VK_SUCCESS)
@@ -1306,21 +1344,28 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
    batch->tlsinfo.tls.size = MAX3(vs->info.tls_size, fs ? fs->info.tls_size : 0,
                                   batch->tlsinfo.tls.size);
 
-   result = prepare_blend(cmdbuf, fs, draw);
-   if (result != VK_SUCCESS)
-      return false;
+   /* The blend descriptors feed the fragment shader sysvals, so they come
+    * before cmd_prepare_draw_sysvals(). */
+   if (!draw->skip_raster) {
+      result = prepare_blend(cmdbuf, fs, draw);
+      if (result != VK_SUCCESS)
+         return false;
 
-   result = prepare_zsd(cmdbuf, fs, draw);
-   if (result != VK_SUCCESS)
-      return false;
+      result = prepare_zsd(cmdbuf, fs, draw);
+      if (result != VK_SUCCESS)
+         return false;
+   }
 
    panvk_per_arch(cmd_prepare_draw_sysvals)(cmdbuf, &draw->info, fs);
 
-   result = prepare_fs_push_uniforms(cmdbuf, fs);
-   if (result != VK_SUCCESS)
-      return false;
+   if (!draw->skip_raster) {
+      result = prepare_fs_push_uniforms(cmdbuf, fs);
+      if (result != VK_SUCCESS)
+         return false;
 
-   prepare_dcd(cmdbuf, fs, draw);
+      prepare_dcd(cmdbuf, fs, draw);
+   }
+
    return true;
 }
 
@@ -1335,6 +1380,13 @@ panvk_per_arch(jm_draw_emit)(struct panvk_cmd_buffer *cmdbuf,
    VkResult result;
 
    assert(draw->emitted < MAX2(draw->max_emits, 1));
+
+   /* Nothing gets rasterized. What the draw still does, if anything, was
+    * queued by the caller. */
+   if (draw->skip_raster) {
+      draw->emitted++;
+      return VK_SUCCESS;
+   }
 
    /* jm_draw_prepare() baked those in the descriptors. */
    assert(info.instance.base == (int32_t)cmdbuf->state.gfx.vi.base_instance);
