@@ -1756,6 +1756,31 @@ panvk_per_arch(jm_draw_finish)(struct panvk_cmd_buffer *cmdbuf,
    }
 }
 
+/* A v9 job has no index buffer size: nothing stops the hardware from
+ * reading indices past the end of the bound range, and what is there may not
+ * even be mapped. So a direct draw doesn't ask for more indices than the
+ * range holds after firstIndex. This is the CPU twin of what
+ * panlib_draw_indirect_array_helper does for indirect draws.
+ *
+ * The indices that are left out would have read as undefined values at best
+ * (reading them is only defined with robustBufferAccess2, which is not
+ * exposed on v9, and would give zeros there). A null index buffer, whose
+ * address is zero, is not a range to stay in: jm_draw_emit() replaces it
+ * with as many zeros as the draw wants. */
+static uint32_t
+clamp_index_count(const struct panvk_cmd_buffer *cmdbuf, uint32_t first_index,
+                  uint32_t index_count)
+{
+   if (!cmdbuf->state.gfx.ib.dev_addr)
+      return index_count;
+
+   const uint32_t range_el =
+      cmdbuf->state.gfx.ib.size / cmdbuf->state.gfx.ib.index_size;
+
+   return MIN2(index_count,
+               first_index < range_el ? range_el - first_index : 0);
+}
+
 static void
 panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
 {
@@ -1815,20 +1840,10 @@ panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
    assert(firstInstance < INT32_MAX);
 
    /* Unlike Bifrost, the hardware consumes the index buffer directly, so
-    * there's no need to look for the index range. But a v9 job has no index
-    * buffer size either: nothing stops the hardware from reading indices
-    * past the end of the bound range, so don't ask for more than it holds.
-    * The indirect draw helper does the same on the GPU. A null index buffer
-    * (dev_addr is zero then) is replaced by zeros in jm_draw_emit(). */
-   if (cmdbuf->state.gfx.ib.dev_addr) {
-      const uint32_t range_el =
-         cmdbuf->state.gfx.ib.size / cmdbuf->state.gfx.ib.index_size;
-
-      indexCount =
-         MIN2(indexCount, firstIndex < range_el ? range_el - firstIndex : 0);
-      if (indexCount == 0)
-         return;
-   }
+    * there's no need to look for the index range. */
+   indexCount = clamp_index_count(cmdbuf, firstIndex, indexCount);
+   if (indexCount == 0)
+      return;
 
    struct panvk_jm_draw draw = {
       .info = {
