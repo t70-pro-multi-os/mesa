@@ -91,12 +91,20 @@ jm_inc_dir = ['jm']
 jm_files = [
   'jm/panvk_vX_cmd_buffer.c',
   'jm/panvk_vX_cmd_dispatch.c',
-  'jm/panvk_vX_cmd_draw.c',
   'jm/panvk_vX_cmd_event.c',
   'jm/panvk_vX_cmd_query.c',
   'jm/panvk_vX_cmd_precomp.c',
   'jm/panvk_vX_event.c',
   'jm/panvk_vX_gpu_queue.c',
+]
+
+# Bifrost and Valhall share the job manager, but draws are built from
+# completely different job and descriptor types.
+jm_bifrost_files = [
+  'jm/panvk_vX_cmd_draw.c',
+]
+jm_valhall_files = [
+  'jm/panvk_vX_cmd_draw_valhall.c',
 ]
 
 csf_archs = [10, 11, 12, 13, 14]
@@ -161,6 +169,11 @@ foreach arch : [6, 7, 10, 11, 12, 13, 14]
   if arch in jm_archs
     inc_panvk_per_arch += jm_inc_dir
     per_arch_files += jm_files
+    if arch in bifrost_archs
+      per_arch_files += jm_bifrost_files
+    else
+      per_arch_files += jm_valhall_files
+    endif
   elif arch in csf_archs
     inc_panvk_per_arch += csf_inc_dir
     per_arch_files += csf_files
