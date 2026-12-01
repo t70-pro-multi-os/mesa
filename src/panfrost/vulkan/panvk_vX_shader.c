@@ -153,7 +153,10 @@ panvk_lower_sysvals(nir_builder *b, nir_instr *instr, void *data)
       if (PAN_ARCH >= 10)
          return false;
 
-      assert(b->shader->info.stage == MESA_SHADER_VERTEX);
+      /* The vertex shader, or its compute variant when it feeds a geometry
+       * shader: that one is a compute shader by the time it gets here. */
+      assert(b->shader->info.stage == MESA_SHADER_VERTEX ||
+             b->shader->info.stage == MESA_SHADER_COMPUTE);
 #if PAN_ARCH == 9
       /* There is no draw ID in a MALLOC_VERTEX job. The indirect draw
        * helper writes it in the FAUs along with the other draw
