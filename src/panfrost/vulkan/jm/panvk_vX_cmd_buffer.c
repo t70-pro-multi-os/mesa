@@ -181,7 +181,12 @@ panvk_per_arch(cmd_close_batch)(struct panvk_cmd_buffer *cmdbuf)
 
          fbd_info.layer = layer_id;
          fbd_info.frame_shaders = fs;
+#if PAN_ARCH < 9
+         /* Bifrost frame shaders read the layer from a sysval, so each layer
+          * gets its own set of DCDs. Valhall passes the layer through the
+          * FBD frame argument and shares a single set across layers. */
          fbd_info.frame_shaders.dcd_pointer += layer_id * 3 * pan_size(DRAW);
+#endif
 
          const struct pan_fb_descs fb_descs = {
             .fbd = fbd.cpu,
@@ -234,7 +239,17 @@ panvk_per_arch(cmd_alloc_fb_desc)(struct panvk_cmd_buffer *cmdbuf)
                               pan_alignment(FRAMEBUFFER));
    batch->fb.desc_stride = fbd_size;
 
-   return batch->fb.desc.gpu ? VK_SUCCESS : VK_ERROR_OUT_OF_DEVICE_MEMORY;
+   if (!batch->fb.desc.gpu)
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+#if PAN_ARCH >= 9
+   /* Valhall frame shaders (preload/resolve) are plain DCDs that carry a
+    * thread storage pointer. Make sure the batch has one before the batch
+    * is closed, since the frame shader DCDs are emitted at that point. */
+   return panvk_per_arch(cmd_alloc_tls_desc)(cmdbuf, true);
+#else
+   return VK_SUCCESS;
+#endif
 }
 
 VkResult
@@ -293,6 +308,12 @@ panvk_per_arch(cmd_prepare_tiler_context)(struct panvk_cmd_buffer *cmdbuf,
       cfg.fb_height = fb->height_px;
       cfg.heap = batch->tiler.heap_desc.gpu;
       cfg.sample_pattern = pan_sample_pattern(fb->sample_count);
+#if PAN_ARCH >= 9
+      /* Valhall selects the provoking vertex in the tiler context, not per
+       * draw. It must agree with the FBD, see cmd_close_batch(). */
+      cfg.first_provoking_vertex =
+         cmdbuf->state.gfx.render.first_provoking_vertex != U_TRISTATE_NO;
+#endif
    }
 
    memcpy(batch->tiler.heap_desc.cpu, &batch->tiler.heap_templ,
@@ -309,10 +330,15 @@ panvk_per_arch(cmd_prepare_tiler_context)(struct panvk_cmd_buffer *cmdbuf,
    }
 
 out_set_layer_ctx:
-   if (PAN_ARCH >= 9)
-      batch->tiler.ctx.valhall.desc = tiler_desc;
-   else
-      batch->tiler.ctx.bifrost.desc = tiler_desc;
+#if PAN_ARCH >= 9
+   /* Each layer has its own single-layer tiler context, so the FBD of layer
+    * N must select primitive list 0 of the context bound for layer N. The
+    * FBD emission computes internal_layer_index = layer - layer_offset. */
+   batch->tiler.ctx.valhall.desc = tiler_desc;
+   batch->tiler.ctx.valhall.layer_offset = layer_idx;
+#else
+   batch->tiler.ctx.bifrost.desc = tiler_desc;
+#endif
 
    return VK_SUCCESS;
 }

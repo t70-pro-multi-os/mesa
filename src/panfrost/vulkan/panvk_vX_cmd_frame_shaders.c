@@ -598,6 +598,19 @@ cmd_emit_dcd(struct panvk_cmd_buffer *cmdbuf,
    return VK_SUCCESS;
 }
 #else
+static uint64_t
+get_frame_shader_tsd(struct panvk_cmd_buffer *cmdbuf)
+{
+#if PAN_ARCH >= 10
+   return cmdbuf->state.gfx.tsd;
+#else
+   /* On JM, frame shaders are emitted when the batch is closed, and the
+    * batch owns the thread storage descriptor. */
+   assert(cmdbuf->cur_batch && cmdbuf->cur_batch->tls.gpu);
+   return cmdbuf->cur_batch->tls.gpu;
+#endif
+}
+
 static VkResult
 cmd_emit_dcd(struct panvk_cmd_buffer *cmdbuf,
              const struct pan_fb_layout *fb,
@@ -647,9 +660,9 @@ cmd_emit_dcd(struct panvk_cmd_buffer *cmdbuf,
 
    fill_textures(cmdbuf, iviews, key, descs.cpu + PANVK_DESCRIPTOR_SIZE);
 
-   uint32_t rt_written =
+   UNUSED uint32_t rt_written =
       (locations_written >> FRAG_RESULT_DATA0) & BITFIELD_MASK(PAN_MAX_RTS);
-   uint32_t rt_read =
+   UNUSED uint32_t rt_read =
       (locations_read >> FRAG_RESULT_DATA0) & BITFIELD_MASK(PAN_MAX_RTS);
 
    if (preload_color)
@@ -752,17 +765,20 @@ cmd_emit_dcd(struct panvk_cmd_buffer *cmdbuf,
       cfg.fragment_shader = panvk_priv_mem_dev_addr(shader->spd);
       cfg.fragment_fau.pointer = faus.gpu;
       cfg.fragment_fau.count = sizeof(struct panvk_fb_sysvals) / FAU_WORD_SIZE;
-      cfg.thread_storage = cmdbuf->state.gfx.tsd;
+      cfg.thread_storage = get_frame_shader_tsd(cmdbuf);
 #else
       cfg.maximum_z = 1.0;
       cfg.shader.resources = res_table.gpu | res_table_size;
       cfg.shader.shader = panvk_priv_mem_dev_addr(shader->spd);
-      cfg.shader.thread_storage = cmdbuf->state.gfx.tsd;
+      cfg.shader.thread_storage = get_frame_shader_tsd(cmdbuf);
       cfg.shader.fau_count = sizeof(struct panvk_fb_sysvals) / FAU_WORD_SIZE;
       cfg.shader.fau = faus.gpu;
 #endif
+#if PAN_ARCH >= 10
+      /* v9 has no DCD flags 2 word, RT read/write tracking starts with v10. */
       cfg.flags_2.write_mask = rt_written;
       cfg.flags_2.read_mask = rt_read;
+#endif
 #if PAN_ARCH >= 11
       cfg.flags_2.no_shader_depth_read =
          !(locations_read & BITFIELD_BIT(FRAG_RESULT_DEPTH));
