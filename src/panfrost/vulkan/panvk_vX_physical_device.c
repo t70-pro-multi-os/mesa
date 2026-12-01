@@ -36,9 +36,7 @@
 static bool
 has_geometry_shaders(const struct panvk_instance *instance)
 {
-   /* Geometry shaders are emulated with compute jobs through src/poly, which
-    * the v9 draw path doesn't implement yet. */
-   return PAN_ARCH != 9 && instance->drirc.misc.enable_gs_xfb;
+   return instance->drirc.misc.enable_gs_xfb;
 }
 
 void
