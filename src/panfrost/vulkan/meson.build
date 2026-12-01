@@ -104,6 +104,7 @@ jm_bifrost_files = [
   'jm/panvk_vX_cmd_draw.c',
 ]
 jm_valhall_files = [
+  'jm/panvk_vX_cmd_draw_poly.c',
   'jm/panvk_vX_cmd_draw_valhall.c',
 ]
 
