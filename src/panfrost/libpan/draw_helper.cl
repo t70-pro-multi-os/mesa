@@ -637,91 +637,12 @@ panlib_draw_index_minmax_search_helper(global uint8_t *index_buffer_ptr,
 /* Valhall JM has no indirect draw support in hardware either, but unlike
  * Bifrost, a draw is a single MALLOC_VERTEX job whose varying memory is
  * allocated by the tiler from the heap, so there's no need to know the vertex
- * range ahead of time. The CPU emits the whole job, and those helpers patch
- * the few fields that depend on the indirect parameters.
+ * range ahead of time. The CPU emits the whole job, and the helper below
+ * patches the few fields that depend on the indirect parameters, along with
+ * what the vertex shader reads of them.
  *
- * Unused sysval pointers point to the memory sink (bit 63 set).
- *
- * The job patching itself lives in jm_patch.h. Both kernels take a predicate
- * (see panlib_jm_predicate_pass(), a null address means none): when it fails
- * the job becomes a Null job and nothing else is touched.
+ * The patching primitives live in jm_patch.h.
  */
-
-/* Per-instance attributes have the base instance folded in their offset,
- * because the instance offset of the job is kept at zero (instance_id has to
- * be zero-based for divisors to work). */
-static void
-panlib_patch_instance_attribs(global uint32_t *attribs,
-                              constant uint32_t *attrib_strides,
-                              uint32_t attribs_mask, uint32_t first_instance)
-{
-   if (!first_instance)
-      return;
-
-   for (uint32_t i = 0; i < 32; i++) {
-      if (!(attribs_mask & (1u << i)))
-         continue;
-
-      /* The offset is the third word of the attribute descriptor. */
-      global uint32_t *offset =
-         &attribs[(i * pan_size(ATTRIBUTE) / sizeof(uint32_t)) + 2];
-
-      *offset += first_instance * attrib_strides[i];
-   }
-}
-
-KERNEL(1)
-panlib_draw_indirect_helper(constant VkDrawIndirectCommand *cmd,
-                            global uint8_t *job,
-                            global int32_t *first_vertex_sysval,
-                            global int32_t *first_instance_sysval,
-                            global uint32_t *attribs,
-                            constant uint32_t *attrib_strides,
-                            uint32_t instance_attribs_mask,
-                            uint64_t pred_addr, uint32_t pred_inverted)
-{
-   if (!panlib_jm_predicate_pass(pred_addr, pred_inverted)) {
-      panlib_jm_job_set_enabled(job, MALI_JOB_TYPE_MALLOC_VERTEX, false);
-      return;
-   }
-
-   panlib_patch_malloc_vertex_job(job, cmd->vertexCount, cmd->instanceCount,
-                                  cmd->firstVertex, 0);
-   panlib_patch_instance_attribs(attribs, attrib_strides,
-                                 instance_attribs_mask, cmd->firstInstance);
-
-   *first_vertex_sysval = cmd->firstVertex;
-   *first_instance_sysval = cmd->firstInstance;
-}
-
-KERNEL(1)
-panlib_draw_indexed_indirect_helper(constant VkDrawIndexedIndirectCommand *cmd,
-                                    global uint8_t *job,
-                                    uint64_t index_buffer,
-                                    uint32_t index_size_log2__3,
-                                    global int32_t *first_vertex_sysval,
-                                    global int32_t *first_instance_sysval,
-                                    global uint32_t *attribs,
-                                    constant uint32_t *attrib_strides,
-                                    uint32_t instance_attribs_mask,
-                                    uint64_t pred_addr, uint32_t pred_inverted)
-{
-   if (!panlib_jm_predicate_pass(pred_addr, pred_inverted)) {
-      panlib_jm_job_set_enabled(job, MALI_JOB_TYPE_MALLOC_VERTEX, false);
-      return;
-   }
-
-   uint64_t indices =
-      index_buffer + ((uint64_t)cmd->firstIndex << index_size_log2__3);
-
-   panlib_patch_malloc_vertex_job(job, cmd->indexCount, cmd->instanceCount,
-                                  cmd->vertexOffset, indices);
-   panlib_patch_instance_attribs(attribs, attrib_strides,
-                                 instance_attribs_mask, cmd->firstInstance);
-
-   *first_vertex_sysval = cmd->vertexOffset;
-   *first_instance_sysval = cmd->firstInstance;
-}
 
 /* GPU-side draw parameters for an array of draws: one invocation per draw,
  * dispatched with panlib_1d(number of draws in the array). Invocation i
