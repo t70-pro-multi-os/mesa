@@ -923,14 +923,43 @@ emit_shader_env(struct MALI_SHADER_ENVIRONMENT *cfg, uint64_t res_table,
    cfg->fau_count = fau_count;
 }
 
-/* Emit the MALLOC_VERTEX job of one layer of a draw. info holds the draw
+/* What a MALLOC_VERTEX job doesn't share with the other jobs of its draw
+ * call: the resource table and the FAUs of the hardware vertex stage. They
+ * differ between layers when the shader reads the layer, and between the
+ * draws of an indirect draw call, whose parameters are written by the GPU. */
+struct jm_vertex_job_env {
+   uint64_t res_table;
+   uint64_t fau;
+};
+
+/* Fill the MALLOC_VERTEX job of one layer of a draw. info holds the draw
  * parameters to use, which are draw->info except for what jm_draw_emit()
- * substituted. The tiler context of the layer must be current. */
-static VkResult
-emit_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
+ * substituted. The tiler context of the layer must be current.
+ *
+ * Layout of the job (v9), for whoever patches it from the GPU, see
+ * panlib_patch_malloc_vertex_job():
+ *
+ *    JOB_HEADER       type, dependencies, next job (jm/panvk_cmd_jobs.h)
+ *    PRIMITIVE        draw mode, index type, restart, base vertex offset,
+ *                     index (or vertex) count        <- patched
+ *    INSTANCE_COUNT                                  <- patched
+ *    ALLOCATION       vertex packet/attribute stride
+ *    TILER            tiler context of the layer
+ *    SCISSOR
+ *    PRIMITIVE_SIZE   fixed point size/line width
+ *    INDICES          address of the first index     <- patched
+ *    DRAW             the DCD, with the fragment shader environment
+ *    POSITION         shader environment of the position shader
+ *    VARYING          shader environment of the varying shader
+ *
+ * There is no index buffer size, no first index and no instance offset
+ * that we could use: the first index is folded in the INDICES address, the
+ * base instance in the per-instance attribute descriptors. */
+static void
+fill_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
                        const struct panvk_jm_draw *draw,
                        const struct panvk_draw_info *info,
-                       struct pan_ptr *job_out)
+                       const struct jm_vertex_job_env *env, void *job)
 {
    struct panvk_batch *batch = cmdbuf->cur_batch;
    const struct panvk_shader_variant *vs = draw->hw_vs;
@@ -938,8 +967,6 @@ emit_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
    const struct vk_dynamic_graphics_state *dyns =
       &cmdbuf->vk.dynamic_graphics_state;
    const struct vk_rasterization_state *rs = &dyns->rs;
-   const struct panvk_shader_desc_state *vs_desc_state =
-      get_hw_vs_desc_state(cmdbuf);
    enum mesa_prim reduced_prim = u_reduced_prim(info->prim);
    bool writes_point_size =
       vs->info.vs.writes_point_size && info->prim == MESA_PRIM_POINTS;
@@ -950,16 +977,12 @@ emit_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
    bool secondary_shader = vs->info.vs.secondary_enable && fs != NULL;
    assert(!secondary_shader || panvk_priv_mem_check_alloc(vs->spds.var));
 
-   struct pan_ptr job = panvk_cmd_alloc_desc(cmdbuf, MALLOC_VERTEX_JOB);
-   if (!job.gpu)
-      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
-
    /* Some sections, or parts of sections, are left untouched below, and the
     * command buffer memory is recycled. Don't let the hardware see stale
     * data there. */
-   memset(job.cpu, 0, pan_size(MALLOC_VERTEX_JOB));
+   memset(job, 0, pan_size(MALLOC_VERTEX_JOB));
 
-   pan_section_pack(job.cpu, MALLOC_VERTEX_JOB, PRIMITIVE, cfg) {
+   pan_section_pack(job, MALLOC_VERTEX_JOB, PRIMITIVE, cfg) {
       cfg.draw_mode = translate_prim(info->prim);
       cfg.index_type = index_size_to_index_type(info->index.index_size);
       if (writes_point_size)
@@ -985,11 +1008,11 @@ emit_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       cfg.index_count = info->vertex.count;
    }
 
-   pan_section_pack(job.cpu, MALLOC_VERTEX_JOB, INSTANCE_COUNT, cfg) {
+   pan_section_pack(job, MALLOC_VERTEX_JOB, INSTANCE_COUNT, cfg) {
       cfg.count = info->instance.count;
    }
 
-   pan_section_pack(job.cpu, MALLOC_VERTEX_JOB, ALLOCATION, cfg) {
+   pan_section_pack(job, MALLOC_VERTEX_JOB, ALLOCATION, cfg) {
       if (secondary_shader) {
          unsigned sz = vs->info.varyings.formats.generic_size_B;
 
@@ -1002,13 +1025,13 @@ emit_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       }
    }
 
-   pan_section_pack(job.cpu, MALLOC_VERTEX_JOB, TILER, cfg) {
+   pan_section_pack(job, MALLOC_VERTEX_JOB, TILER, cfg) {
       cfg.address = batch->tiler.ctx.valhall.desc;
    }
 
-   emit_scissor(cmdbuf, pan_section_ptr(job.cpu, MALLOC_VERTEX_JOB, SCISSOR));
+   emit_scissor(cmdbuf, pan_section_ptr(job, MALLOC_VERTEX_JOB, SCISSOR));
 
-   pan_section_pack(job.cpu, MALLOC_VERTEX_JOB, PRIMITIVE_SIZE, cfg) {
+   pan_section_pack(job, MALLOC_VERTEX_JOB, PRIMITIVE_SIZE, cfg) {
       /* If the point size is written, the hardware takes it from the vertex
        * packet. "If maintenance5 is enabled and a value is not written to a
        * variable decorated with PointSize, a value of 1.0 is used as the
@@ -1019,7 +1042,7 @@ emit_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       }
    }
 
-   pan_section_pack(job.cpu, MALLOC_VERTEX_JOB, INDICES, cfg) {
+   pan_section_pack(job, MALLOC_VERTEX_JOB, INDICES, cfg) {
       if (info->index.index_size) {
          cfg.address = info->index.buffer_dev_addr +
                        (uint64_t)info->index.offset *
@@ -1027,31 +1050,26 @@ emit_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       }
    }
 
-   memcpy(pan_section_ptr(job.cpu, MALLOC_VERTEX_JOB, DRAW), &draw->dcd,
+   memcpy(pan_section_ptr(job, MALLOC_VERTEX_JOB, DRAW), &draw->dcd,
           pan_size(DRAW));
 
    const uint64_t pos_spd = info->prim == MESA_PRIM_POINTS
                                ? panvk_priv_mem_dev_addr(vs->spds.pos_points)
                                : panvk_priv_mem_dev_addr(vs->spds.pos_triangles);
 
-   pan_section_pack(job.cpu, MALLOC_VERTEX_JOB, POSITION, cfg) {
-      emit_shader_env(&cfg, vs_desc_state->res_table, pos_spd, draw->tls,
-                      cmdbuf->state.gfx.hw_vs.push_uniforms,
+   pan_section_pack(job, MALLOC_VERTEX_JOB, POSITION, cfg) {
+      emit_shader_env(&cfg, env->res_table, pos_spd, draw->tls, env->fau,
                       vs->fau.total_count);
    }
 
    if (secondary_shader) {
       /* The varying shader shares the environment of the position shader. */
-      pan_section_pack(job.cpu, MALLOC_VERTEX_JOB, VARYING, cfg) {
-         emit_shader_env(&cfg, vs_desc_state->res_table,
+      pan_section_pack(job, MALLOC_VERTEX_JOB, VARYING, cfg) {
+         emit_shader_env(&cfg, env->res_table,
                          panvk_priv_mem_dev_addr(vs->spds.var), draw->tls,
-                         cmdbuf->state.gfx.hw_vs.push_uniforms,
-                         vs->fau.total_count);
+                         env->fau, vs->fau.total_count);
       }
    }
-
-   *job_out = job;
-   return VK_SUCCESS;
 }
 
 static VkResult
@@ -1451,10 +1469,16 @@ panvk_per_arch(jm_draw_emit)(struct panvk_cmd_buffer *cmdbuf,
       if (result != VK_SUCCESS)
          return result;
 
-      struct pan_ptr job;
-      result = emit_malloc_vertex_job(cmdbuf, draw, &info, &job);
-      if (result != VK_SUCCESS)
-         return result;
+      struct pan_ptr job = panvk_cmd_alloc_desc(cmdbuf, MALLOC_VERTEX_JOB);
+      if (!job.gpu)
+         return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+      const struct jm_vertex_job_env env = {
+         .res_table = get_hw_vs_desc_state(cmdbuf)->res_table,
+         .fau = cmdbuf->state.gfx.hw_vs.push_uniforms,
+      };
+
+      fill_malloc_vertex_job(cmdbuf, draw, &info, &env, job.cpu);
 
       if (indirect) {
          /* All the layers share the attribute descriptors, only the first
