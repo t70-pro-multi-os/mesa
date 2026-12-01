@@ -153,11 +153,18 @@ panvk_lower_sysvals(nir_builder *b, nir_instr *instr, void *data)
       if (PAN_ARCH >= 10)
          return false;
 
+      assert(b->shader->info.stage == MESA_SHADER_VERTEX);
+#if PAN_ARCH == 9
+      /* There is no draw ID in a MALLOC_VERTEX job. The indirect draw
+       * helper writes it in the FAUs along with the other draw
+       * parameters. */
+      val = load_sysval(b, graphics, bit_size, vs.draw_id);
+#else
       /* TODO: We only implement single-draw direct and indirect draws, so this
        * is sufficient. We'll revisit this when we get around to implementing
        * multidraw. */
-      assert(b->shader->info.stage == MESA_SHADER_VERTEX);
       val = nir_imm_int(b, 0);
+#endif
       break;
 
    case nir_intrinsic_load_printf_buffer_address:

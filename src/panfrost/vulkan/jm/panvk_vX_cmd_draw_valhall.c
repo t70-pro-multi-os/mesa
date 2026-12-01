@@ -1308,8 +1308,7 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
       .faus_per_draw = faus->per_draw,
       .first_vertex_offset = shader_sysval_fau_offset(vs, vs.first_vertex),
       .base_instance_offset = shader_sysval_fau_offset(vs, vs.base_instance),
-      /* gl_DrawID is a constant zero in the shader. */
-      .draw_id_offset = PANLIB_JM_NO_SYSVAL,
+      .draw_id_offset = shader_sysval_fau_offset(vs, vs.draw_id),
 
       /* The attribute descriptors are at the start of the driver set of the
        * API vertex shader, one set per draw. */
@@ -1816,7 +1815,21 @@ panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
    assert(firstInstance < INT32_MAX);
 
    /* Unlike Bifrost, the hardware consumes the index buffer directly, so
-    * there's no need to look for the index range. */
+    * there's no need to look for the index range. But a v9 job has no index
+    * buffer size either: nothing stops the hardware from reading indices
+    * past the end of the bound range, so don't ask for more than it holds.
+    * The indirect draw helper does the same on the GPU. A null index buffer
+    * (dev_addr is zero then) is replaced by zeros in jm_draw_emit(). */
+   if (cmdbuf->state.gfx.ib.dev_addr) {
+      const uint32_t range_el =
+         cmdbuf->state.gfx.ib.size / cmdbuf->state.gfx.ib.index_size;
+
+      indexCount =
+         MIN2(indexCount, firstIndex < range_el ? range_el - firstIndex : 0);
+      if (indexCount == 0)
+         return;
+   }
+
    struct panvk_jm_draw draw = {
       .info = {
          .index = panvk_draw_info_index(cmdbuf, firstIndex),
