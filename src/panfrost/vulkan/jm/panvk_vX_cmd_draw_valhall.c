@@ -83,6 +83,7 @@
 #include "panvk_cmd_draw.h"
 #include "panvk_cmd_jobs.h"
 #include "panvk_cmd_meta.h"
+#include "panvk_cmd_poly.h"
 #include "panvk_cmd_precomp.h"
 #include "panvk_device.h"
 #include "panvk_entrypoints.h"
@@ -750,10 +751,11 @@ prepare_descs(struct panvk_cmd_buffer *cmdbuf,
    if (result != VK_SUCCESS)
       return result;
 
-   /* Geometry and tessellation shaders are not supported. Supporting them
-    * takes preparing their descriptor state (see get_hw_vs_desc_state())
-    * here, like prepare_{tes,tcs,gs}_desc() do on CSF. */
-   assert(!tcs && !tes && !gs);
+   /* The stages that only exist as compute jobs, or behind the hardware
+    * vertex stage (see get_hw_vs_desc_state()). */
+   result = panvk_per_arch(jm_poly_prepare_descs)(cmdbuf);
+   if (result != VK_SUCCESS)
+      return result;
 
    return prepare_fs_desc(cmdbuf);
 }

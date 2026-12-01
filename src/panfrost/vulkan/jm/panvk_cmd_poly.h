@@ -74,4 +74,10 @@ unsigned panvk_per_arch(jm_launch_gfx_cs)(
    struct panvk_cmd_buffer *cmdbuf, const struct panvk_jm_gfx_cs_info *info,
    unsigned dep);
 
+/* Driver sets and resource tables of the stages that only exist as compute
+ * jobs or behind the hardware vertex stage: tessellation control,
+ * tessellation evaluation, geometry. Called by the draw path when it prepares
+ * the descriptors of a draw, after those of the vertex shader. */
+VkResult panvk_per_arch(jm_poly_prepare_descs)(struct panvk_cmd_buffer *cmdbuf);
+
 #endif
