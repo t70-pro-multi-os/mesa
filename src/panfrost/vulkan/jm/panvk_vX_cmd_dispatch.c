@@ -46,14 +46,23 @@ panvk_per_arch(cmd_dispatch_prepare_tls)(
    panvk_per_arch(cmd_alloc_tls_desc)(cmdbuf, false);
 
    batch->tlsinfo.tls.size = MAX2(cs->info.tls_size, batch->tlsinfo.tls.size);
-   batch->tlsinfo.wls.size = cs->info.wls_size;
 
-   if (batch->tlsinfo.wls.size) {
+   /* All the jobs of a batch share one local storage descriptor, and a batch
+    * can hold several compute jobs: the precompiled kernel that patches an
+    * indirect dispatch next to the dispatch itself, or the compute jobs of a
+    * render pass. Keep the largest workgroup storage any of them asked for,
+    * both in size and in number of instances: a shader is fine with more of
+    * either than it needs. */
+   if (cs->info.wls_size) {
       unsigned core_id_range =
          pan_query_core_id_range(&phys_dev->kmod.dev->props);
-
-      batch->tlsinfo.wls.instances = pan_calc_wls_instances(
+      unsigned instances = pan_calc_wls_instances(
          &cs->cs.local_size, &phys_dev->kmod.dev->props, indirect ? NULL : dim);
+
+      batch->tlsinfo.wls.size =
+         MAX2(cs->info.wls_size, batch->tlsinfo.wls.size);
+      batch->tlsinfo.wls.instances =
+         MAX2(instances, batch->tlsinfo.wls.instances);
       batch->wls_total_size = pan_calc_total_wls_size(
          batch->tlsinfo.wls.size, batch->tlsinfo.wls.instances, core_id_range);
    }
