@@ -53,7 +53,7 @@ The following hardware is currently supported:
      - Valhall (v9)
      - 3.1 [*]_
      - 3.1
-     -
+     - 1.3
      - 3.0
    * - G310, G610
      - Valhall (v10)

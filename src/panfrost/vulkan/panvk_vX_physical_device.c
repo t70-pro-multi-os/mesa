@@ -33,6 +33,14 @@
 #define RESERVED_UBO_COUNT                   6
 #define MAX_INLINE_UNIFORM_BLOCK_DESCRIPTORS (32 - RESERVED_UBO_COUNT)
 
+static bool
+has_geometry_shaders(const struct panvk_instance *instance)
+{
+   /* Geometry shaders are emulated with compute jobs through src/poly, which
+    * the v9 draw path doesn't implement yet. */
+   return PAN_ARCH != 9 && instance->drirc.misc.enable_gs_xfb;
+}
+
 void
 panvk_per_arch(get_physical_device_extensions)(
    const struct panvk_instance *instance,
@@ -313,7 +321,7 @@ panvk_per_arch(get_physical_device_features)(
       .fullDrawIndexUint32 = true,
       .imageCubeArray = true,
       .independentBlend = true,
-      .geometryShader = instance->drirc.misc.enable_gs_xfb,
+      .geometryShader = has_geometry_shaders(instance),
       .tessellationShader = false,
       .sampleRateShading = true,
       .dualSrcBlend = true,
@@ -341,7 +349,7 @@ panvk_per_arch(get_physical_device_features)(
          instance->drirc.misc.force_enable_shader_atomics,
       .fragmentStoresAndAtomics = true,
       .shaderTessellationAndGeometryPointSize =
-        instance->drirc.misc.enable_gs_xfb,
+        has_geometry_shaders(instance),
       .shaderImageGatherExtended = true,
       .shaderStorageImageExtendedFormats = true,
       .shaderStorageImageMultisample = false,
@@ -1448,7 +1456,7 @@ panvk_per_arch(get_physical_device_properties)(
    snprintf(properties->driverInfo, VK_MAX_DRIVER_INFO_SIZE,
             "Mesa " PACKAGE_VERSION MESA_GIT_SHA1);
 
-   if (instance->drirc.misc.enable_gs_xfb) {
+   if (has_geometry_shaders(instance)) {
       properties->maxGeometryShaderInvocations = 32;
       /* These are the same as maxVertexOutputComponents. GS outputs
        * components is only limited by the HW VS limit. GS input is limited by
