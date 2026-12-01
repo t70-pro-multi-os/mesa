@@ -1324,10 +1324,12 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
    };
 
    /* The helper must be done with the jobs before the job manager fetches
-    * them, hence PANVK_JM_PATCHER_BARRIER. */
+    * them, hence PANVK_JM_PATCHER_BARRIER. It reads the commands itself, so
+    * if a job of this batch writes them, it has to wait for that job. */
+   assert(draw->indirect_dep <= panvk_jm_last_job(batch));
    panlib_draw_indirect_array_helper_struct(
-      &precomp_ctx, panlib_1d(draw_count), PANVK_JM_PATCHER_BARRIER, args,
-      indexed);
+      &precomp_ctx, panlib_1d_with_jm_deps(draw_count, draw->indirect_dep, 0),
+      PANVK_JM_PATCHER_BARRIER, args, indexed);
 
    return panvk_jm_last_job(batch);
 }

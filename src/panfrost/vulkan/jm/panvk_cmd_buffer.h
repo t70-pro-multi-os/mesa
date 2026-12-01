@@ -198,6 +198,13 @@ struct panvk_jm_draw {
     * what is compared with the count buffer. */
    uint32_t first_draw;
 
+   /* For indirect draws whose commands (or count) are written by a job of
+    * the current batch: index of that job, which the helper then depends
+    * on. Zero if they come from outside the batch, as with the indirect
+    * draws of the API. Read by jm_draw_emit(), so it can be set after
+    * jm_draw_prepare(), once the job is queued. */
+   uint32_t indirect_dep;
+
    /* How many times jm_draw_emit() will be called before jm_draw_finish(),
     * zero meaning once, and how many jobs the caller queues itself. Both are
     * only used to reserve job indices in jm_draw_prepare(). */

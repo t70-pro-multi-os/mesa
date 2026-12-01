@@ -699,7 +699,10 @@ panlib_draw_index_minmax_search_helper(global uint8_t *index_buffer_ptr,
  * cmds with a zero cmd_stride and max_draw_count = 1. If the draw is indexed
  * (poly_gs_indexed()), index_buffer is the base of the poly heap,
  * index_range_el its size in indices and index_size_log2 is 2: first_index
- * is an offset in the heap. vertexOffset and firstInstance read as zero.
+ * is an offset in the heap. The base instance reads as zero, and so does the
+ * vertex offset of an indexed draw. The job that writes the command must be
+ * done before this one starts: make the helper depend on it (struct
+ * panvk_jm_draw::indirect_dep in PanVK).
  *
  * The CPU side of the contract is in src/panfrost/vulkan/jm/panvk_cmd_jobs.h,
  * rule 4: the helper is queued with Suppress Prefetch, the jobs right after
