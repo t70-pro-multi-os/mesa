@@ -158,6 +158,90 @@ void panvk_per_arch(cmd_bind_shaders)(struct vk_command_buffer *vk_cmd,
                                       const mesa_shader_stage *stages,
                                       struct vk_shader **const shaders);
 
+#if PAN_ARCH >= 9
+/* A draw on the Valhall JM draw path, jm/panvk_vX_cmd_draw_valhall.c.
+ *
+ *    struct panvk_jm_draw draw = {.info = {...}};
+ *
+ *    if (!panvk_per_arch(jm_draw_prepare)(cmdbuf, &draw))
+ *       return;
+ *    if (panvk_per_arch(jm_draw_emit)(cmdbuf, &draw) != VK_SUCCESS)
+ *       return;
+ *    panvk_per_arch(jm_draw_finish)(cmdbuf, &draw);
+ *
+ * Nothing that closes the batch may happen between prepare and finish:
+ * cmdbuf->cur_batch stays the same. Jobs the caller queues itself in
+ * between, with panvk_jm_add_job() or a precompiled kernel, must be announced
+ * in extra_jobs.
+ */
+struct panvk_jm_draw {
+   /* Draw parameters, set by the caller. For indirect draws
+    * (info.indirect.buffer_dev_addr != 0) the counts, offsets and the base
+    * instance come from the GPU: set vertex.count and instance.count to 1
+    * and leave the rest at zero. */
+   struct panvk_draw_info info;
+
+   /* How many times jm_draw_emit() will be called before jm_draw_finish(),
+    * zero meaning once, and how many jobs the caller queues itself. Both are
+    * only used to reserve job indices in jm_draw_prepare(). */
+   uint32_t max_emits;
+   uint32_t extra_jobs;
+
+   /* Everything below is filled by jm_draw_prepare(). */
+
+   /* Shader of the hardware vertex stage (see get_hw_vs()) and fragment
+    * shader, NULL if the draw doesn't need one. */
+   const struct panvk_shader_variant *hw_vs;
+   const struct panvk_shader_variant *fs;
+
+   /* The draw is replayed on layer_count layers: the views of view_mask
+    * with multiview, layers 0 to layer_count - 1 otherwise. */
+   uint32_t view_mask;
+   uint32_t layer_count;
+   bool hw_vs_uses_layer_id;
+
+   /* Descriptors shared by all the layers of the draw. The DCD is complete
+    * but for the shader environments of the vertex stage, which live in the
+    * job. */
+   uint64_t tls;
+   uint64_t blend;
+   uint32_t blend_count;
+   uint64_t zsd;
+   struct mali_draw_packed dcd;
+
+   /* Strides of the per-instance attributes, for the indirect draw helper.
+    * Zero if there is nothing to patch. */
+   uint64_t instance_attrib_strides;
+
+   /* jm_draw_emit() bookkeeping. */
+   uint32_t emitted;
+   bool vs_desc_patched;
+};
+
+/* Prepare everything that doesn't depend on the vertex/index range of the
+ * draw. Returns false if there is nothing to emit, either because the draw
+ * can't have any effect or because an allocation failed (the error is
+ * recorded on the command buffer). Don't call the other stages then.
+ *
+ * May start a new batch: read cmdbuf->cur_batch after this call. */
+bool panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
+                                     struct panvk_jm_draw *draw);
+
+/* Queue the jobs of the draw on the current batch: on each layer, a
+ * MALLOC_VERTEX job and, for indirect draws, the helper that patches it.
+ *
+ * Can be called up to max_emits times for one jm_draw_prepare(), with
+ * different info.vertex, info.instance.count, info.index and
+ * info.indirect.buffer_dev_addr each time. info.prim, info.instance.base and
+ * whether the draw is indirect must not change. */
+VkResult panvk_per_arch(jm_draw_emit)(struct panvk_cmd_buffer *cmdbuf,
+                                      struct panvk_jm_draw *draw);
+
+/* Dirty state tracking, once the jobs of the draw are queued. */
+void panvk_per_arch(jm_draw_finish)(struct panvk_cmd_buffer *cmdbuf,
+                                    const struct panvk_jm_draw *draw);
+#endif
+
 /* If a job was added to reset the heap, it's job id is returned in 'job_id'
  * so that it can be used in dependencies */
 VkResult panvk_per_arch(cmd_init_poly_heap)(struct panvk_cmd_buffer *cmdbuf,
