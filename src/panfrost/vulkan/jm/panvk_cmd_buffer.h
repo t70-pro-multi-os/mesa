@@ -175,11 +175,28 @@ void panvk_per_arch(cmd_bind_shaders)(struct vk_command_buffer *vk_cmd,
  * in extra_jobs.
  */
 struct panvk_jm_draw {
-   /* Draw parameters, set by the caller. For indirect draws
-    * (info.indirect.buffer_dev_addr != 0) the counts, offsets and the base
-    * instance come from the GPU: set vertex.count and instance.count to 1
-    * and leave the rest at zero. */
+   /* Draw parameters, set by the caller.
+    *
+    * Indirect draws (info.indirect.buffer_dev_addr != 0) are arrays of
+    * info.indirect.draw_count draws whose commands
+    * (VkDraw[Indexed]IndirectCommand, or a struct poly_indirect_draw
+    * written by an earlier job of the batch) are info.indirect.stride bytes
+    * apart. The counts, offsets and the base instance come from the GPU: set
+    * vertex.count and instance.count to 1 and leave the rest at zero. For
+    * indexed ones, info.index gives the index buffer (address, size, index
+    * size, restart) and index.offset must be zero. Both
+    * info.indirect.count_buffer_dev_addr and the predicate of the command
+    * buffer are honoured.
+    *
+    * An array can't hold more than panvk_jm_draws_per_helper(layer count)
+    * draws. Bigger draw calls must be cut in several arrays, each with its
+    * own jm_draw_prepare(), using first_draw below. */
    struct panvk_draw_info info;
+
+   /* For indirect draws, index of the first draw of the array in its draw
+    * call: draw i of the array has gl_DrawID first_draw + i, and that is
+    * what is compared with the count buffer. */
+   uint32_t first_draw;
 
    /* How many times jm_draw_emit() will be called before jm_draw_finish(),
     * zero meaning once, and how many jobs the caller queues itself. Both are
@@ -215,9 +232,9 @@ struct panvk_jm_draw {
    uint64_t zsd;
    struct mali_draw_packed dcd;
 
-   /* Strides of the per-instance attributes, for the indirect draw helper.
-    * Zero if there is nothing to patch. */
-   uint64_t instance_attrib_strides;
+   /* Table of struct panlib_jm_instance_attrib for the indirect draw
+    * helper, zero if the GPU has no attribute descriptor to patch. */
+   uint64_t instance_attribs;
 
    /* jm_draw_emit() bookkeeping. */
    uint32_t emitted;
@@ -233,12 +250,15 @@ struct panvk_jm_draw {
 bool panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
                                      struct panvk_jm_draw *draw);
 
-/* Queue the jobs of the draw on the current batch: on each layer, a
- * MALLOC_VERTEX job and, for indirect draws, the helper that patches it.
+/* Queue the jobs of the draw on the current batch: a MALLOC_VERTEX job on
+ * each layer and, for an array of indirect draws, one helper followed by a
+ * MALLOC_VERTEX job per draw and layer that it patches.
  *
  * Can be called up to max_emits times for one jm_draw_prepare(), with
- * different info.vertex, info.instance.count, info.index and
- * info.indirect.buffer_dev_addr each time. info.prim, info.instance.base and
+ * different info.vertex, info.instance.count, info.index,
+ * info.indirect.buffer_dev_addr, info.indirect.count_buffer_dev_addr and
+ * first_draw each time. info.indirect.draw_count may change too but must not
+ * exceed what it was in jm_draw_prepare(). info.prim, info.instance.base and
  * whether the draw is indirect must not change. */
 VkResult panvk_per_arch(jm_draw_emit)(struct panvk_cmd_buffer *cmdbuf,
                                       struct panvk_jm_draw *draw);

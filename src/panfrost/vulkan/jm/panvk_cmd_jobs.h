@@ -98,6 +98,16 @@
  *    job manager looking one job ahead. Nothing says that it never looks
  *    further, so every job of the run carries the bit. Rule e is an
  *    assumption as well: that prefetch stops at the job descriptor.
+ *
+ * 5. Arrays of GPU-patched jobs. A patcher that is dispatched with one
+ *    invocation per element (the indirect draw helper, one invocation per
+ *    draw) takes its jobs as an array: same type, a constant stride, queued
+ *    in array order right after the patcher. Allocate the array in one go
+ *    (panvk_cmd_alloc_desc_array()), fill the jobs, dispatch the patcher,
+ *    then queue the whole array with panvk_jm_add_patched_job_array(), which
+ *    applies rule 4. The reservation (rule 1) is the array plus the
+ *    patcher. Keep arrays reasonably small, see
+ *    panvk_jm_draws_per_helper().
  */
 
 /* Job index 0 means "no dependency", and UINT16_MAX is left unused, as
@@ -196,6 +206,47 @@ panvk_jm_add_patched_job(struct panvk_batch *batch, enum mali_job_type type,
    assert(batch->no_prefetch_from != 0 && batch->no_prefetch_from <= patcher);
 
    return panvk_jm_add_job(batch, type, flags, patcher, dep2, job);
+}
+
+/* Queue an array of count jobs that are all patched by the job whose index
+ * is patcher (rules 4 and 5). The jobs are stride bytes apart, in the order
+ * they must run. Every job but the last gets Suppress Prefetch, so that the
+ * job manager fetches none of them before the patcher is done. */
+static inline void
+panvk_jm_add_patched_job_array(struct panvk_batch *batch,
+                               enum mali_job_type type, unsigned patcher,
+                               const struct pan_ptr *jobs, uint32_t stride,
+                               uint32_t count)
+{
+   for (uint32_t i = 0; i < count; i++) {
+      const struct pan_ptr job = {
+         .cpu = (uint8_t *)jobs->cpu + ((size_t)i * stride),
+         .gpu = jobs->gpu + ((uint64_t)i * stride),
+      };
+
+      panvk_jm_add_patched_job(
+         batch, type, i + 1 < count ? PANVK_JM_JOB_SUPPRESS_PREFETCH : 0,
+         patcher, 0, &job);
+   }
+}
+
+/* How many draws one indirect draw helper is given at most. Each draw costs
+ * jobs_per_draw job descriptors, FAU blocks and maybe attribute descriptors
+ * whether it ends up drawing something or not, and a draw call with a count
+ * buffer can ask for many more draws than it uses, so don't make this
+ * large. */
+#define PANVK_JM_MAX_DRAWS_PER_HELPER 256
+
+/* The number of draws to put in one array of GPU-patched draws when each
+ * draw takes jobs_per_draw jobs (one per layer or view): what fits in an
+ * empty job chain along with the helper, capped. */
+static inline uint32_t
+panvk_jm_draws_per_helper(uint32_t jobs_per_draw)
+{
+   assert(jobs_per_draw > 0 && jobs_per_draw < PANVK_JM_MAX_JOB_INDEX);
+
+   return MIN2(PANVK_JM_MAX_DRAWS_PER_HELPER,
+               (PANVK_JM_MAX_JOB_INDEX - 1) / jobs_per_draw);
 }
 
 /* What GPU-patched jobs are predicated on, see panlib_jm_predicate_pass() in
