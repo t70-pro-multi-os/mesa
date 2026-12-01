@@ -260,43 +260,76 @@ panvk_lower_sysvals(nir_builder *b, nir_instr *instr, void *data)
 }
 
 #if PAN_ARCH < 10
+struct lower_layer_writes_ctx {
+   nir_variable *layer_var;
+   nir_variable *pos_var;
+};
+
+/* Move the vertex being output out of the way if it doesn't belong to the
+ * layer the draw is replayed for. */
+static void
+filter_layer(nir_builder *b, const struct lower_layer_writes_ctx *ctx)
+{
+   nir_def *layer = nir_load_var(b, ctx->layer_var);
+   nir_def *ref_layer = load_sysval(b, graphics, 32, layer_id);
+
+   nir_push_if(b, nir_ine(b, layer, ref_layer));
+   nir_def *inf_pos = nir_imm_vec4(b, INFINITY, INFINITY, INFINITY, 1.0f);
+   nir_store_var(b, ctx->pos_var, inf_pos, 0xf);
+   nir_pop_if(b, NULL);
+}
+
+static bool
+filter_layer_at_emit_vertex(nir_builder *b, nir_intrinsic_instr *intr,
+                            void *data)
+{
+   if (intr->intrinsic != nir_intrinsic_emit_vertex)
+      return false;
+
+   b->cursor = nir_before_instr(&intr->instr);
+   filter_layer(b, data);
+   return true;
+}
+
 static bool
 lower_layer_writes(nir_shader *nir)
 {
    if (nir->info.stage == MESA_SHADER_FRAGMENT)
       return false;
 
-   nir_variable *layer_var = NULL;
-   nir_variable *pos_var = NULL;
+   struct lower_layer_writes_ctx ctx = {0};
 
    nir_foreach_variable_with_modes(var, nir, nir_var_shader_out) {
       if (var->data.location == VARYING_SLOT_LAYER)
-         layer_var = var;
+         ctx.layer_var = var;
 
       if (var->data.location == VARYING_SLOT_POS)
-         pos_var = var;
+         ctx.pos_var = var;
    }
 
    nir_function_impl *impl = nir_shader_get_entrypoint(nir);
-   if (!layer_var || !pos_var)
+   if (!ctx.layer_var || !ctx.pos_var)
       return nir_no_progress(impl);
 
    /* Clear nir_variable_data and make it a temporary */
-   layer_var->data = (nir_variable_data) {
+   ctx.layer_var->data = (nir_variable_data) {
       .mode = nir_var_shader_temp,
    };
 
-   nir_builder b = nir_builder_create(impl);
-   nir_foreach_pred(block, impl->end_block) {
-      b.cursor = nir_after_block_before_jump(block);
-
-      nir_def *layer = nir_load_var(&b, layer_var);
-      nir_def *ref_layer = load_sysval(&b, graphics, 32, layer_id);
-
-      nir_push_if(&b, nir_ine(&b, layer, ref_layer));
-      nir_def *inf_pos = nir_imm_vec4(&b, INFINITY, INFINITY, INFINITY, 1.0f);
-      nir_store_var(&b, pos_var, inf_pos, 0xf);
-      nir_pop_if(&b, NULL);
+   if (nir->info.stage == MESA_SHADER_GEOMETRY) {
+      /* A geometry shader has no single place where its outputs are final:
+       * each EmitVertex() outputs a vertex with the layer and the position
+       * written so far. Filter there. The vertices of a primitive are
+       * expected to agree on the layer (only the one of the provoking vertex
+       * counts), so a primitive goes away as a whole. */
+      nir_shader_intrinsics_pass(nir, filter_layer_at_emit_vertex,
+                                 nir_metadata_none, &ctx);
+   } else {
+      nir_builder b = nir_builder_create(impl);
+      nir_foreach_pred(block, impl->end_block) {
+         b.cursor = nir_after_block_before_jump(block);
+         filter_layer(&b, &ctx);
+      }
    }
 
    nir_progress(true, impl, nir_metadata_none);
