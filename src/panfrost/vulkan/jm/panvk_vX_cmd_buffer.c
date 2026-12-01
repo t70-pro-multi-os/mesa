@@ -15,6 +15,7 @@
 #include "panvk_cmd_alloc.h"
 #include "panvk_cmd_buffer.h"
 #include "panvk_cmd_desc_state.h"
+#include "panvk_cmd_jobs.h"
 #include "panvk_cmd_draw.h"
 #include "panvk_cmd_frame_shaders.h"
 #include "panvk_cmd_pool.h"
@@ -87,11 +88,8 @@ panvk_per_arch(cmd_close_batch)(struct panvk_cmd_buffer *cmdbuf)
           */
          struct pan_ptr ptr = panvk_cmd_alloc_desc(cmdbuf, JOB_HEADER);
 
-         if (ptr.gpu) {
-            util_dynarray_append(&batch->jobs, ptr.cpu);
-            pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_NULL, false, false, 0,
-                           0, &ptr, false);
-         }
+         if (ptr.gpu)
+            panvk_jm_add_job(batch, MALI_JOB_TYPE_NULL, 0, 0, 0, &ptr);
 
          list_addtail(&batch->node, &cmdbuf->batches);
       }
@@ -383,10 +381,7 @@ panvk_per_arch(cmd_init_poly_heap)(struct panvk_cmd_buffer *cmdbuf,
       payload.immediate_value = 0;
    }
 
-   *job_id =
-      pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_WRITE_VALUE, false, false,
-                     0, 0, &job, false);
-   util_dynarray_append(&batch->jobs, job.cpu);
+   *job_id = panvk_jm_add_job(batch, MALI_JOB_TYPE_WRITE_VALUE, 0, 0, 0, &job);
 
    cmdbuf->state.uses_poly_heap = true;
 

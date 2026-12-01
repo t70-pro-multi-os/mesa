@@ -37,6 +37,13 @@ struct panvk_batch {
    struct util_dynarray event_ops;
    struct pan_jc vtc_jc;
    struct pan_jc frag_jc;
+
+   /* Index of the first job of the run of Suppress Prefetch jobs the
+    * vertex/tiler/compute chain currently ends with, zero if the last job
+    * doesn't have the bit. Maintained by panvk_jm_add_job() to check that
+    * GPU-patched jobs are queued the right way, see panvk_cmd_jobs.h. */
+   unsigned no_prefetch_from;
+
    struct {
       struct pan_ptr desc;
       uint32_t desc_stride;

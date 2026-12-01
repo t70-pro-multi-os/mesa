@@ -29,6 +29,7 @@
 #include "panvk_cmd_buffer.h"
 #include "panvk_cmd_desc_state.h"
 #include "panvk_cmd_draw.h"
+#include "panvk_cmd_jobs.h"
 #include "panvk_cmd_meta.h"
 #include "panvk_cmd_precomp.h"
 #include "panvk_device.h"
@@ -971,7 +972,6 @@ emit_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       }
    }
 
-   util_dynarray_append(&batch->jobs, job.cpu);
    *job_out = job;
    return VK_SUCCESS;
 }
@@ -1025,7 +1025,8 @@ vs_sysval_addr(struct panvk_cmd_buffer *cmdbuf,
 }
 
 /* Queue the helper that patches an indirect draw job. Returns the index of
- * the helper job, which the draw job must depend on. */
+ * the helper job, which is the patcher to pass to panvk_jm_add_patched_job()
+ * when queueing the draw job right after. */
 static unsigned
 emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
                           const struct panvk_draw_data *draw,
@@ -1048,7 +1049,7 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
          : 0;
 
    /* The helper must have finished patching the job before the job manager
-    * fetches it, hence the prefetch suppression. */
+    * fetches it, hence PANVK_JM_PATCHER_BARRIER. */
    if (draw->info.index.index_size) {
       const struct panlib_draw_indexed_indirect_helper_args args = {
          .cmd = draw->info.indirect.buffer_dev_addr,
@@ -1061,8 +1062,8 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
          .instance_attribs_mask = instance_attribs_mask,
       };
       panlib_draw_indexed_indirect_helper_struct(
-         &precomp_ctx, panlib_1d(1), PANLIB_BARRIER_JM_SUPPRESS_PREFETCH,
-         args, util_logbase2(draw->info.index.index_size));
+         &precomp_ctx, panlib_1d(1), PANVK_JM_PATCHER_BARRIER, args,
+         util_logbase2(draw->info.index.index_size));
    } else {
       const struct panlib_draw_indirect_helper_args args = {
          .cmd = draw->info.indirect.buffer_dev_addr,
@@ -1074,11 +1075,10 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
          .instance_attribs_mask = instance_attribs_mask,
       };
       panlib_draw_indirect_helper_struct(&precomp_ctx, panlib_1d(1),
-                                         PANLIB_BARRIER_JM_SUPPRESS_PREFETCH,
-                                         args);
+                                         PANVK_JM_PATCHER_BARRIER, args);
    }
 
-   return batch->vtc_jc.job_index;
+   return panvk_jm_last_job(batch);
 }
 
 static VkResult
@@ -1152,13 +1152,10 @@ panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_draw_data *draw)
       view_mask ? util_bitcount(view_mask)
                 : (vs_uses_layer_id ? layer_count : 1);
 
-   /* There are only 16 bits in the job header for the job index. We need up
-    * to two jobs per layer (the indirect helper and the draw). */
-   struct panvk_batch *batch = cmdbuf->cur_batch;
-   if (batch->vtc_jc.job_index + (2 * draw_layer_count) >= UINT16_MAX) {
-      panvk_per_arch(cmd_close_batch)(cmdbuf);
-      batch = panvk_per_arch(cmd_open_batch)(cmdbuf);
-   }
+   /* We need up to two jobs per layer (the indirect helper and the draw),
+    * and they must all land in the same batch. */
+   struct panvk_batch *batch =
+      panvk_jm_reserve_jobs(cmdbuf, 2 * draw_layer_count);
 
    if (cmdbuf->state.gfx.vk_meta) {
       /* vk_meta doesn't care about the provoking vertex mode, we should use
@@ -1280,15 +1277,15 @@ panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_draw_data *draw)
       if (result != VK_SUCCESS)
          return;
 
-      /* The helper job is a dependency of the draw. Tiler jobs are chained
-       * through the global dependency slot, so use the local one. */
-      unsigned helper_dep = 0;
-      if (indirect)
-         helper_dep =
+      if (indirect) {
+         unsigned helper =
             emit_indirect_draw_helper(cmdbuf, draw, vs, job.gpu, i == 0);
 
-      pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_MALLOC_VERTEX, false, false,
-                     helper_dep, 0, &job, false);
+         panvk_jm_add_patched_job(batch, MALI_JOB_TYPE_MALLOC_VERTEX, 0,
+                                  helper, 0, &job);
+      } else {
+         panvk_jm_add_job(batch, MALI_JOB_TYPE_MALLOC_VERTEX, 0, 0, 0, &job);
+      }
    }
 
    clear_dirty_after_draw(cmdbuf);

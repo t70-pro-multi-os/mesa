@@ -16,6 +16,7 @@
 #include "panvk_cmd_alloc.h"
 #include "panvk_cmd_buffer.h"
 #include "panvk_cmd_desc_state.h"
+#include "panvk_cmd_jobs.h"
 #include "panvk_cmd_precomp.h"
 #include "panvk_device.h"
 #include "panvk_entrypoints.h"
@@ -167,9 +168,6 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
          cs_desc_state, 0, &copy_desc_job);
       if (result != VK_SUCCESS)
          return;
-
-      if (copy_desc_job.cpu)
-         util_dynarray_append(&batch->jobs, copy_desc_job.cpu);
 #endif
    }
 
@@ -185,8 +183,6 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
    struct pan_ptr job = panvk_cmd_alloc_desc(cmdbuf, COMPUTE_JOB);
    if (!job.gpu)
       return;
-
-   util_dynarray_append(&batch->jobs, job.cpu);
 
 #if PAN_ARCH >= 9
    struct panvk_physical_device *phys_dev =
@@ -291,20 +287,22 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
          cs->cs.local_size.y, cs->cs.local_size.z, job.gpu,
          num_work_groups_x_sysval_addr, num_work_groups_y_sysval_addr,
          num_work_groups_z_sysval_addr);
-      indirect_dep = batch->vtc_jc.job_index;
+      indirect_dep = panvk_jm_last_job(batch);
    }
 
-   util_dynarray_append(&batch->jobs, job.cpu);
-
+   /* The job is patched by the indirect helper, which has Suppress Prefetch
+    * set if the job comes right after it. If the descriptor copy job sits in
+    * between (Bifrost only), it gets the bit instead. */
    unsigned copy_desc_dep =
       copy_desc_job.gpu
-         ? pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_COMPUTE, false,
-                          indirect, 0, indirect_dep, &copy_desc_job, false)
+         ? panvk_jm_add_job(batch, MALI_JOB_TYPE_COMPUTE,
+                            indirect ? PANVK_JM_JOB_SUPPRESS_PREFETCH : 0, 0,
+                            indirect_dep, &copy_desc_job)
          : indirect_dep;
 
-   pan_jc_add_job(&batch->vtc_jc,
-                  indirect ? MALI_JOB_TYPE_NOT_STARTED : MALI_JOB_TYPE_COMPUTE,
-                  false, false, 0, copy_desc_dep, &job, false);
+   panvk_jm_add_job(batch,
+                    indirect ? MALI_JOB_TYPE_NOT_STARTED : MALI_JOB_TYPE_COMPUTE,
+                    0, 0, copy_desc_dep, &job);
 
    panvk_per_arch(cmd_close_batch)(cmdbuf);
    clear_dirty_after_dispatch(cmdbuf);

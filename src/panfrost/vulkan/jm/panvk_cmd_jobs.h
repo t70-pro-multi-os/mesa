@@ -1,0 +1,197 @@
+/*
+ * Copyright © 2026 lexia lim
+ * SPDX-License-Identifier: MIT
+ */
+
+#ifndef PANVK_CMD_JOBS_H
+#define PANVK_CMD_JOBS_H
+
+#ifndef PAN_ARCH
+#error "PAN_ARCH must be defined"
+#endif
+
+#include "panvk_cmd_buffer.h"
+
+#include "pan_jc.h"
+
+#include "util/u_dynarray.h"
+
+/*
+ * Queueing jobs on the vertex/tiler/compute chain of a batch
+ * ==========================================================
+ *
+ * This is the one place that knows how jobs get on batch->vtc_jc on the Job
+ * Manager architectures (v6, v7, v9). The job header has the same layout on
+ * all of them:
+ *
+ *    word 0-3  exception status, first incomplete task, fault pointer.
+ *              Written by the GPU, zeroed by the queue when a batch is
+ *              submitted again (hence batch->jobs).
+ *    word 4    type (bits 1-7), barrier (bit 8), suppress prefetch (bit 11),
+ *              index (bits 16-31)
+ *    word 5    dependency 1 (bits 0-15), dependency 2 (bits 16-31): indices
+ *              of jobs that must have completed before this one starts,
+ *              0 for none
+ *    word 6-7  next job in the chain
+ *
+ * Rules:
+ *
+ * 1. Job indices are 16 bits wide and zero means "no dependency", so a chain
+ *    can't hold more than PANVK_JM_MAX_JOB_INDEX jobs. A job can only depend
+ *    on jobs of its own chain. Before queueing a group of jobs that depend
+ *    on each other, call panvk_jm_reserve_jobs() with the size of the group:
+ *    it starts a new batch if the group doesn't fit. Splitting a batch
+ *    throws away everything that is tied to it (framebuffer descriptor, TLS,
+ *    tiler contexts), so reserve first and allocate those after.
+ *
+ * 2. Every job goes through panvk_jm_add_job(), which links it in the chain
+ *    and records it in batch->jobs. Don't call pan_jc_add_job() and
+ *    util_dynarray_append() by hand.
+ *
+ * 3. Jobs that feed the tiler (MALLOC_VERTEX on v9, TILER and INDEXED_VERTEX
+ *    on Bifrost) must run in the order they were queued: pan_jc_add_job()
+ *    writes the index of the previous tiler job in dependency slot 2,
+ *    overwriting whatever the caller passed there (the first tiler job of a
+ *    chain is the only exception). Only dependency slot 1 is available to
+ *    such jobs, and panvk_jm_add_job() asserts that slot 2 is left alone.
+ *
+ * 4. GPU-patched jobs. Some jobs are completed on the GPU by an earlier job
+ *    of the same chain, the patcher: indirect draws and dispatches (counts,
+ *    addresses, the job type) and anything that is predicated (the type is
+ *    rewritten to Null). The job manager may read a job descriptor before
+ *    the jobs it depends on have completed (prefetch), and would then run
+ *    the job as the CPU left it. So:
+ *
+ *    a. The patcher has Suppress Prefetch set (PANVK_JM_PATCHER_BARRIER for
+ *       a precompiled kernel, PANVK_JM_JOB_SUPPRESS_PREFETCH otherwise).
+ *
+ *    b. The patched job is queued right after its patcher. If something has
+ *       to sit in between, or if one patcher patches several jobs, every job
+ *       from the patcher up to the one before the last patched job must have
+ *       Suppress Prefetch set too. panvk_jm_add_patched_job() asserts this.
+ *
+ *    c. The patched job depends on its patcher, through dependency slot 1 if
+ *       it feeds the tiler (rule 3). panvk_jm_add_patched_job() takes care
+ *       of it.
+ *
+ *    d. The patcher writes the final job type every time it runs, with
+ *       panlib_jm_job_set_enabled() (libpan/jm_patch.h). A batch can be
+ *       submitted several times and only words 0-3 are reset in between, so
+ *       the type left by the previous run can't be trusted, and OR-ing a
+ *       type in is wrong.
+ *
+ *    e. Things that only shaders read (FAUs, attribute and buffer
+ *       descriptors) are fetched when the job runs. Patching those only
+ *       needs the dependency.
+ *
+ *    Why rule b asks for the bit on the whole run: in every upstream user
+ *    the job queued right before a patched job has the bit. That is the
+ *    patcher itself for gallium indirect dispatches on v9 and for the
+ *    Bifrost indirect draws, and the descriptor copy job that Bifrost
+ *    indirect dispatches put between the two, in which case the patcher
+ *    doesn't have the bit at all (panvk_vX_cmd_dispatch.c). This reads as
+ *    "job N has the bit: job N+1 isn't fetched before N is done", with the
+ *    job manager looking one job ahead. Nothing says that it never looks
+ *    further, so every job of the run carries the bit. Rule e is an
+ *    assumption as well: that prefetch stops at the job descriptor.
+ */
+
+/* Job index 0 means "no dependency", and UINT16_MAX is left unused, as
+ * by the batch split of the Bifrost draw path (panvk_vX_cmd_draw.c). */
+#define PANVK_JM_MAX_JOB_INDEX (UINT16_MAX - 1)
+
+enum panvk_jm_job_flags {
+   /* Wait for all the jobs queued before this one. */
+   PANVK_JM_JOB_BARRIER = 1 << 0,
+
+   /* Don't let the job manager fetch what follows before this job is done,
+    * see rule 4. */
+   PANVK_JM_JOB_SUPPRESS_PREFETCH = 1 << 1,
+};
+
+/* Barrier to pass to a precompiled kernel that patches the job(s) queued
+ * after it (rule 4a). */
+#define PANVK_JM_PATCHER_BARRIER PANLIB_BARRIER_JM_SUPPRESS_PREFETCH
+
+/* Make sure the current batch can take job_count more jobs, starting a new
+ * batch if it can't (or if there is none). Returns the batch to use: don't
+ * keep a batch pointer across this call. */
+static inline struct panvk_batch *
+panvk_jm_reserve_jobs(struct panvk_cmd_buffer *cmdbuf, unsigned job_count)
+{
+   struct panvk_batch *batch = cmdbuf->cur_batch;
+
+   assert(job_count <= PANVK_JM_MAX_JOB_INDEX);
+
+   if (batch && batch->vtc_jc.job_index + job_count >= UINT16_MAX) {
+      panvk_per_arch(cmd_close_batch)(cmdbuf);
+      batch = NULL;
+   }
+
+   if (!batch)
+      batch = panvk_per_arch(cmd_open_batch)(cmdbuf);
+
+   return batch;
+}
+
+/* Index of the last job queued on the chain, zero if the chain is empty. This
+ * is how to get the index of a job that was queued by something that doesn't
+ * return it, a precompiled kernel for instance. */
+static inline unsigned
+panvk_jm_last_job(const struct panvk_batch *batch)
+{
+   return batch->vtc_jc.job_index;
+}
+
+/* Queue a job on the vertex/tiler/compute chain. dep1 and dep2 are the
+ * indices of the jobs this one depends on, or zero. Returns the index of the
+ * job. */
+static inline unsigned
+panvk_jm_add_job(struct panvk_batch *batch, enum mali_job_type type,
+                 unsigned flags, unsigned dep1, unsigned dep2,
+                 const struct pan_ptr *job)
+{
+   const bool suppress_prefetch = flags & PANVK_JM_JOB_SUPPRESS_PREFETCH;
+
+   /* Rule 1 */
+   assert(batch->vtc_jc.job_index < PANVK_JM_MAX_JOB_INDEX);
+   assert(dep1 <= batch->vtc_jc.job_index && dep2 <= batch->vtc_jc.job_index);
+
+   /* Rule 3 */
+   assert(!job_uses_tiling(type) || dep2 == 0);
+
+   unsigned index =
+      pan_jc_add_job(&batch->vtc_jc, type, flags & PANVK_JM_JOB_BARRIER,
+                     suppress_prefetch, dep1, dep2, job, false);
+
+   /* Rule 2 */
+   util_dynarray_append(&batch->jobs, job->cpu);
+
+   /* Rule 4b bookkeeping */
+   if (!suppress_prefetch)
+      batch->no_prefetch_from = 0;
+   else if (!batch->no_prefetch_from)
+      batch->no_prefetch_from = index;
+
+   return index;
+}
+
+/* Queue a job that is patched on the GPU by the job whose index is patcher
+ * (rule 4). The job is queued with the type the CPU wants it to have if the
+ * patcher lets it run, so that the tiler chain is right. Tiler jobs must pass
+ * zero for dep2 (rule 3). Set PANVK_JM_JOB_SUPPRESS_PREFETCH in flags if
+ * another job patched by the same patcher follows. */
+static inline unsigned
+panvk_jm_add_patched_job(struct panvk_batch *batch, enum mali_job_type type,
+                         unsigned flags, unsigned patcher, unsigned dep2,
+                         const struct pan_ptr *job)
+{
+   /* Rule 4b: every job from the patcher to the last one queued has Suppress
+    * Prefetch set. */
+   assert(patcher != 0 && patcher <= batch->vtc_jc.job_index);
+   assert(batch->no_prefetch_from != 0 && batch->no_prefetch_from <= patcher);
+
+   return panvk_jm_add_job(batch, type, flags, patcher, dep2, job);
+}
+
+#endif

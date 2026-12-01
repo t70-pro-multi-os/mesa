@@ -16,6 +16,7 @@
 
 #include "panvk_buffer.h"
 #include "panvk_cmd_buffer.h"
+#include "panvk_cmd_jobs.h"
 #include "panvk_cmd_meta.h"
 #include "panvk_cmd_precomp.h"
 #include "panvk_device.h"
@@ -54,9 +55,8 @@ panvk_emit_write_job(struct panvk_cmd_buffer *cmd, struct panvk_batch *batch,
       payload.immediate_value = value;
    };
 
-   pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_WRITE_VALUE, true, false, 0, 0,
-                  &job, false);
-   util_dynarray_append(&batch->jobs, job.cpu);
+   panvk_jm_add_job(batch, MALI_JOB_TYPE_WRITE_VALUE, PANVK_JM_JOB_BARRIER, 0,
+                    0, &job);
 }
 
 static struct panvk_batch *

@@ -8,6 +8,7 @@
 #include "pan_encoder.h"
 #include "panvk_cmd_alloc.h"
 #include "panvk_cmd_buffer.h"
+#include "panvk_cmd_jobs.h"
 #include "panvk_cmd_precomp.h"
 #include "panvk_macros.h"
 #include "panvk_mempool.h"
@@ -111,13 +112,16 @@ panvk_per_arch(dispatch_precomp)(struct panvk_precomp_ctx *ctx,
    }
 #endif
 
-   util_dynarray_append(&batch->jobs, job.cpu);
+   unsigned flags = 0;
 
-   bool job_barrier = (barrier & PANLIB_BARRIER_JM_BARRIER) != 0;
-   bool suppress_prefetch =
-      (barrier & PANLIB_BARRIER_JM_SUPPRESS_PREFETCH) != 0;
+   if (barrier & PANLIB_BARRIER_JM_BARRIER)
+      flags |= PANVK_JM_JOB_BARRIER;
 
-   pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_COMPUTE, job_barrier,
-                  suppress_prefetch, grid.jm.local_dep, grid.jm.global_dep,
-                  &job, false);
+   /* Kernels that patch the job(s) queued after them ask for this one, see
+    * PANVK_JM_PATCHER_BARRIER. */
+   if (barrier & PANLIB_BARRIER_JM_SUPPRESS_PREFETCH)
+      flags |= PANVK_JM_JOB_SUPPRESS_PREFETCH;
+
+   panvk_jm_add_job(batch, MALI_JOB_TYPE_COMPUTE, flags, grid.jm.local_dep,
+                    grid.jm.global_dep, &job);
 }
