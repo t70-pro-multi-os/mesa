@@ -10,6 +10,10 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <errno.h>
+#include <fcntl.h>
+#include <string.h>
+
 #include "drm-uapi/panthor_drm.h"
 
 #include "vk_cmd_enqueue_entrypoints.h"
@@ -477,6 +481,35 @@ cleanup_va_heaps(struct panvk_device *device)
       util_vma_heap_finish(&device->as.heaps[i].heap);
 }
 
+/* The panfrost kernel driver (Job Manager GPUs) keeps one GPU address space
+ * per open file, and a dup()ed descriptor shares the file: every VkDevice
+ * of a process would share the 4 GiB of the physical device's file (and its
+ * job scheduling entities). Opening the render node again gives each
+ * VkDevice an address space of its own, as each process has. Panthor
+ * creates VMs explicitly, so a duplicate is enough there.
+ */
+static int
+open_device_fd(const struct panvk_physical_device *physical_device)
+{
+#if PAN_ARCH < 10
+   if (physical_device->drm.render_path) {
+      int fd = open(physical_device->drm.render_path, O_RDWR | O_CLOEXEC);
+      if (fd >= 0) {
+         if (PANVK_DEBUG(STARTUP))
+            mesa_logi("%s opened again for a new device (fd %d)",
+                      physical_device->drm.render_path, fd);
+         return fd;
+      }
+
+      mesa_logw("cannot open %s again (%s): this device shares the GPU "
+                "address space of the physical device",
+                physical_device->drm.render_path, strerror(errno));
+   }
+#endif
+
+   return os_dupfd_cloexec(physical_device->kmod.dev->fd);
+}
+
 VkResult
 panvk_per_arch(create_device)(struct panvk_physical_device *physical_device,
                               const VkDeviceCreateInfo *pCreateInfo,
@@ -543,9 +576,9 @@ panvk_per_arch(create_device)(struct panvk_physical_device *physical_device,
       .free = panvk_kmod_free,
       .priv = &device->vk.alloc,
    };
-   device->kmod.dev = pan_kmod_dev_create(
-      os_dupfd_cloexec(physical_device->kmod.dev->fd),
-      physical_device->kmod.dev->flags, &device->kmod.allocator);
+   device->kmod.dev =
+      pan_kmod_dev_create(open_device_fd(physical_device),
+                          physical_device->kmod.dev->flags, &device->kmod.allocator);
 
    if (!device->kmod.dev) {
       result = panvk_errorf(instance, VK_ERROR_OUT_OF_HOST_MEMORY,

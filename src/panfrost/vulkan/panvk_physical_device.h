@@ -49,6 +49,10 @@ struct panvk_physical_device {
    struct {
       dev_t primary_rdev;
       dev_t render_rdev;
+
+      /* The render node, opened again for each logical device on the
+       * panfrost kernel driver (open_device_fd() in panvk_vX_device.c). */
+      char *render_path;
    } drm;
 
    struct {

@@ -108,6 +108,15 @@ create_kmod_dev(struct panvk_physical_device *device,
                           "cannot create device");
    }
 
+   device->drm.render_path =
+      vk_strdup(&instance->vk.alloc, path, VK_SYSTEM_ALLOCATION_SCOPE_INSTANCE);
+   if (!device->drm.render_path) {
+      pan_kmod_dev_destroy(device->kmod.dev);
+      device->kmod.dev = NULL;
+      return panvk_errorf(instance, VK_ERROR_OUT_OF_HOST_MEMORY,
+                          "cannot create device");
+   }
+
    if (PANVK_DEBUG(STARTUP))
       mesa_logi("Found compatible device '%s'.", path);
 
@@ -388,11 +397,14 @@ panvk_get_gpu_system_timestamp_period(const struct panvk_physical_device *device
 void
 panvk_physical_device_finish(struct panvk_physical_device *device)
 {
+   struct panvk_instance *instance = to_panvk_instance(device->vk.instance);
+
    panvk_wsi_finish(device);
 
    free_disk_cache(device);
 
    pan_kmod_dev_destroy(device->kmod.dev);
+   vk_free(&instance->vk.alloc, device->drm.render_path);
 
    vk_memory_budget_release(device->memory.budget);
 
@@ -530,6 +542,7 @@ fail:
       vk_physical_device_finish(&device->vk);
 
    pan_kmod_dev_destroy(device->kmod.dev);
+   vk_free(&instance->vk.alloc, device->drm.render_path);
 
    return result;
 }
