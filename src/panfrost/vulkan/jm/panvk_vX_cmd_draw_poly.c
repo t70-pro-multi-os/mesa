@@ -2,15 +2,17 @@
  * Copyright © 2024 Collabora Ltd.
  * Copyright © 2026 lexia lim
  *
- * Derived from csf/panvk_vX_cmd_draw.c (launch_gfx_cs() and the
- * prepare_*_desc() helpers).
+ * Derived from csf/panvk_vX_cmd_draw.c (prepare_poly(), launch_gfx_cs(),
+ * unroll_restart(), launch_gs() and the prepare_*_desc() helpers).
  *
  * SPDX-License-Identifier: MIT
  */
 
 /*
- * Compute jobs of render batches for Valhall GPUs with a Job Manager frontend
- * (v9), see jm/panvk_cmd_poly.h.
+ * Geometry shader emulation for Valhall GPUs with a Job Manager frontend
+ * (v9), through src/poly. The design, the job chain and the helper API are
+ * described in jm/panvk_cmd_poly.h; the CSF backend is the reference for what
+ * the stages compute.
  */
 
 #include "genxml/gen_macros.h"
@@ -212,4 +214,689 @@ panvk_per_arch(jm_poly_prepare_descs)(struct panvk_cmd_buffer *cmdbuf)
       return result;
 
    return prepare_gs_desc(cmdbuf);
+}
+
+/*
+ * The poly chain
+ */
+
+/* Whether primitive restart has to be unrolled: the geometry kernels walk
+ * the primitives of a list or strip by index and know nothing about restart
+ * indices. */
+static bool
+poly_needs_unroll(const struct panvk_draw_info *api)
+{
+   return api->index.index_size != 0 && api->index.restart_enable;
+}
+
+/* Vertex and geometry parameters of the draw, uploaded for the shaders and
+ * the kernels to read (and, with gpu_params, for the setup kernel to
+ * complete), along with the buffers a direct draw can size on the CPU.
+ *
+ * This is prepare_poly() of the CSF backend, minus the heap initialization
+ * which is a job here (poly_stage_heap_init()). It runs before
+ * jm_draw_prepare() because the addresses end up in sysvals.
+ *
+ * There are no dirty checks: the buffers are written by the compute jobs of
+ * the chain, each draw needs its own. */
+static VkResult
+poly_prepare_params(struct panvk_cmd_buffer *cmdbuf,
+                    struct panvk_jm_poly_chain *chain)
+{
+   const struct panvk_draw_info *api = &chain->api;
+   const struct poly_gs_info *gsi = &chain->gs->gs_info;
+   const struct panvk_shader_variant *vs = chain->sw_vs;
+
+   /* We use 1x1x1 workgroups, and require workgroup merging on all libpoly
+    * shaders, validated after shader compilation. */
+   const uint32_t wg_size[3] = {1, 1, 1};
+
+   struct poly_vertex_params *vp = &cmdbuf->state.gfx.poly.vp;
+   poly_vertex_params_init(vp, vs->info.outputs_written, wg_size);
+
+   /* Unrolling restarts keeps the index size. */
+   vp->index_size_B = api->index.index_size;
+
+   if (!chain->gpu_params) {
+      if (api->index.index_size) {
+         const uint32_t range_el =
+            api->index.buffer_size / api->index.index_size;
+
+         /* A null or too short index buffer reads as zeros from the sink. */
+         vp->index_buffer = poly_index_buffer(
+            api->index.buffer_dev_addr, range_el, api->index.offset,
+            api->index.index_size, PAN_SHADER_OOB_ADDRESS);
+         vp->index_buffer_range_el =
+            poly_index_buffer_range_el(range_el, api->index.offset);
+      }
+
+      poly_vertex_params_set_draw(vp, api->vertex.count, api->instance.count);
+
+      const uint32_t vb_size = poly_tcs_in_size(
+         api->vertex.count * api->instance.count, vs->info.outputs_written);
+      struct pan_ptr vb = panvk_cmd_alloc_dev_mem(cmdbuf, varying, vb_size, 16);
+      if (vb_size && !vb.gpu)
+         return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+      /* Allocate if there are any outputs, or use the null sink to trap
+       * reads if there aren't. Those reads are undefined but should not
+       * fault. */
+      vp->output_buffer = vb_size ? vb.gpu : PAN_SHADER_OOB_ADDRESS;
+   }
+
+   struct pan_ptr vp_mem =
+      panvk_cmd_upload_dev_mem(cmdbuf, desc, vp, sizeof(*vp), 8);
+   if (!vp_mem.gpu)
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+   cmdbuf->state.gfx.poly.vp_addr = vp_mem.gpu;
+
+   /* The geometry shader sees lists once restarts are unrolled. */
+   enum mesa_prim prim = api->prim;
+   if (poly_needs_unroll(api))
+      prim = u_decomposed_prim(prim);
+
+   struct poly_geometry_params *gp = &cmdbuf->state.gfx.poly.gp;
+   poly_geometry_params_init(gp, prim, wg_size);
+
+   if (chain->gpu_params) {
+      /* The setup kernel computes the draw and, for dynamic topologies,
+       * takes the index buffer from the heap. */
+      if (gsi->shape != POLY_GS_SHAPE_DYNAMIC_INDEXED) {
+         gp->draw.index_count =
+            poly_gs_rast_vertices(gsi->shape, gsi->max_indices, 1, 0);
+      }
+   } else {
+      poly_geometry_params_set_draw(gp, prim, gsi->shape, gsi->max_indices,
+                                    api->vertex.count, api->instance.count);
+
+      if (gsi->shape == POLY_GS_SHAPE_DYNAMIC_INDEXED) {
+         const uint32_t index_size = poly_gs_index_size(gsi->shape);
+         struct pan_ptr gs_index_buffer = panvk_cmd_alloc_dev_mem(
+            cmdbuf, varying, gp->draw.index_count * index_size, index_size);
+         if (gp->draw.index_count && !gs_index_buffer.gpu)
+            return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+         gp->output_index_buffer = gs_index_buffer.gpu;
+      }
+   }
+
+   if (gsi->shape == POLY_GS_SHAPE_STATIC_INDEXED) {
+      const uint32_t index_size = poly_gs_index_size(gsi->shape);
+      struct pan_ptr gs_index_buffer =
+         panvk_cmd_upload_dev_mem(cmdbuf, desc, gsi->topology,
+                                  gsi->max_indices * index_size, index_size);
+      if (!gs_index_buffer.gpu)
+         return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+      gp->output_index_buffer = gs_index_buffer.gpu;
+   }
+
+   struct pan_ptr gp_mem =
+      panvk_cmd_upload_dev_mem(cmdbuf, desc, gp, sizeof(*gp), 8);
+   if (!gp_mem.gpu)
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+   cmdbuf->state.gfx.poly.gp_addr = gp_mem.gpu;
+   return VK_SUCCESS;
+}
+
+/* The draw that the rasterizer gets: what the rasterization variant of the
+ * geometry shader is run on. For a direct draw everything is known here.
+ * With gpu_params it is an indirect draw whose command is
+ * poly_geometry_params::draw, written by the setup stage.
+ *
+ * This is what launch_gs() returns on CSF, with one difference: an indirect
+ * draw with a static index buffer (POLY_GS_SHAPE_STATIC_INDEXED) reads its
+ * indices from the topology that poly_prepare_params() uploaded, not from the
+ * heap, which only holds the indices of dynamic topologies. */
+static void
+poly_init_raster_draw(struct panvk_cmd_buffer *cmdbuf,
+                      struct panvk_jm_poly_chain *chain)
+{
+   struct panvk_device *dev = to_panvk_device(cmdbuf->vk.base.device);
+   const struct poly_gs_info *gsi = &chain->gs->gs_info;
+   const struct poly_geometry_params *gp = &cmdbuf->state.gfx.poly.gp;
+   const uint32_t index_size = poly_gs_index_size(gsi->shape);
+   struct panvk_draw_info *info = &chain->draw.info;
+
+   *info = (struct panvk_draw_info){
+      .prim = gsi->mode,
+   };
+
+   if (poly_gs_indexed(gsi->shape)) {
+      info->index.index_size = index_size;
+      info->index.restart_enable = true;
+
+      if (gsi->shape == POLY_GS_SHAPE_STATIC_INDEXED) {
+         info->index.buffer_dev_addr = (uint64_t)gp->output_index_buffer;
+         info->index.buffer_size = gsi->max_indices * index_size;
+      } else if (chain->gpu_params) {
+         /* poly_geometry_params::draw::first_index is an offset in the
+          * heap. */
+         info->index.buffer_dev_addr = dev->poly_heap.buffer->addr.dev;
+         info->index.buffer_size = pan_kmod_bo_size(dev->poly_heap.buffer->bo);
+      } else {
+         info->index.buffer_dev_addr = (uint64_t)gp->output_index_buffer;
+         info->index.buffer_size = gp->draw.index_count * index_size;
+      }
+   }
+
+   if (chain->gpu_params) {
+      /* The counts come from the GPU, see struct panvk_jm_draw. */
+      info->vertex.count = 1;
+      info->instance.count = 1;
+      info->indirect.buffer_dev_addr =
+         cmdbuf->state.gfx.poly.gp_addr +
+         offsetof(struct poly_geometry_params, draw);
+      info->indirect.draw_count = 1;
+   } else if (poly_gs_indexed(gsi->shape)) {
+      info->index.offset = gp->draw.first_index;
+      info->vertex.count = gp->draw.index_count;
+      info->instance.count = gp->draw.instance_count;
+   } else {
+      info->vertex.base = gp->draw.first_vertex;
+      info->vertex.count = gp->draw.vertex_count;
+      info->instance.count = gp->draw.instance_count;
+   }
+}
+
+/* Stage: reset the poly heap. The first chain of a batch that takes memory
+ * from the heap starts with a WRITE_VALUE job that rewinds it, see the
+ * memory notes in jm/panvk_cmd_poly.h. */
+static VkResult
+poly_stage_heap_init(struct panvk_cmd_buffer *cmdbuf,
+                     struct panvk_jm_poly_chain *chain)
+{
+   struct panvk_batch *batch = cmdbuf->cur_batch;
+
+   if (!chain->uses_heap)
+      return VK_SUCCESS;
+
+   /* cmd_init_poly_heap() only resets the heap the first time a command
+    * buffer uses it, which suits Bifrost (its fragment jobs read varyings
+    * from the heap). Here each batch can start over. */
+   if (!batch->poly.heap_ready)
+      cmdbuf->state.uses_poly_heap = false;
+
+   unsigned job_id;
+   VkResult result = panvk_per_arch(cmd_init_poly_heap)(cmdbuf, &job_id);
+   if (result != VK_SUCCESS)
+      return result;
+
+   batch->poly.heap_ready = true;
+   batch->poly.heap_draws++;
+
+   if (job_id) {
+      /* First user of the heap in this batch: nothing of this chain is
+       * queued yet, and whatever chain came before didn't use the heap. */
+      assert(chain->last_job == batch->poly.last_job);
+      panvk_jm_poly_job_queued(cmdbuf, chain);
+   }
+
+   return VK_SUCCESS;
+}
+
+/* Stage: unroll primitive restart. The input assembly draw becomes an
+ * indexed indirect draw of lists whose indices are in the heap. */
+static VkResult
+poly_stage_unroll_restart(struct panvk_cmd_buffer *cmdbuf,
+                          struct panvk_jm_poly_chain *chain)
+{
+   struct panvk_device *dev = to_panvk_device(cmdbuf->vk.base.device);
+   const struct vk_dynamic_graphics_state *dyns =
+      &cmdbuf->vk.dynamic_graphics_state;
+   const struct panvk_draw_info *api = &chain->api;
+
+   if (!poly_needs_unroll(api))
+      return VK_SUCCESS;
+
+   assert(chain->gpu_params && chain->uses_heap);
+
+   uint64_t in_draw = api->indirect.buffer_dev_addr;
+
+   if (!in_draw) {
+      /* If it's not indirect yet, make it indirect */
+      const VkDrawIndexedIndirectCommand cmd = {
+         .indexCount = api->vertex.count,
+         .instanceCount = api->instance.count,
+         .firstIndex = api->index.offset,
+         .vertexOffset = api->vertex.base,
+         .firstInstance = api->instance.base,
+      };
+
+      in_draw =
+         panvk_cmd_upload_dev_mem(cmdbuf, desc, &cmd, sizeof(cmd), 4).gpu;
+      if (!in_draw)
+         return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+   }
+
+   struct pan_ptr out_draw = panvk_cmd_alloc_dev_mem(
+      cmdbuf, desc, sizeof(VkDrawIndexedIndirectCommand), 4);
+   if (!out_draw.gpu)
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+   /* A null index buffer has no range: every index reads as zero from the
+    * sink. */
+   const struct panlib_unroll_restart_args unroll = {
+      .out_draw = out_draw.gpu,
+      .heap = panvk_priv_mem_dev_addr(dev->poly_heap.state),
+      .in_draw = in_draw,
+      .index_buffer = api->index.buffer_dev_addr,
+      .index_buffer_range_el = api->index.buffer_size / api->index.index_size,
+      .index_size_log2 = util_logbase2(api->index.index_size),
+      .restart_index = u_uintN_max(api->index.index_size * 8),
+      .flatshade_first =
+         dyns->rs.provoking_vertex == VK_PROVOKING_VERTEX_MODE_FIRST_VERTEX_EXT,
+   };
+
+   struct panvk_precomp_ctx ctx = panvk_per_arch(precomp_cs)(cmdbuf);
+   panlib_unroll_restart_struct(&ctx, panvk_jm_poly_kernel_grid(chain, 1),
+                                panvk_jm_poly_kernel_barrier(chain), unroll,
+                                poly_compact_prim(api->prim));
+   panvk_jm_poly_job_queued(cmdbuf, chain);
+
+   chain->ia = (struct panvk_draw_info){
+      .index.index_size = api->index.index_size,
+      .index.buffer_dev_addr = dev->poly_heap.buffer->addr.dev,
+      .index.buffer_size = pan_kmod_bo_size(dev->poly_heap.buffer->bo),
+      .indirect.buffer_dev_addr = out_draw.gpu,
+      .indirect.draw_count = 1,
+      .prim = u_decomposed_prim(api->prim),
+   };
+
+   return VK_SUCCESS;
+}
+
+/* Stage: the draw parameters of the software vertex shader when the
+ * application's draw is indirect. gl_BaseVertex, gl_BaseInstance and
+ * gl_DrawID are FAUs, and the base instance is also folded in the offsets of
+ * the per-instance attributes: one invocation of the indirect draw helper
+ * writes all of that, without any job to patch. */
+static VkResult
+poly_stage_vs_params(struct panvk_cmd_buffer *cmdbuf,
+                     struct panvk_jm_poly_chain *chain)
+{
+   const struct panvk_shader_variant *vs = chain->sw_vs;
+   const struct panvk_draw_info *api = &chain->api;
+   const struct panvk_shader_desc_state *vs_desc_state =
+      &cmdbuf->state.gfx.vs.desc;
+
+   if (!api->indirect.buffer_dev_addr || !vs->bin_size)
+      return VK_SUCCESS;
+
+   /* The FAUs are allocated here, for the helper to have their address, and
+    * handed to the job in poly_prepare_sw_vs_job(). */
+   struct pan_ptr faus;
+   VkResult result =
+      panvk_per_arch(cmd_prepare_gfx_push_uniforms)(cmdbuf, vs, &faus, 1);
+   if (result != VK_SUCCESS)
+      return result;
+
+   chain->sw_vs_faus = faus.gpu;
+
+   const uint32_t first_vertex_offset =
+      shader_sysval_fau_offset(vs, vs.first_vertex);
+   const uint32_t base_instance_offset =
+      shader_sysval_fau_offset(vs, vs.base_instance);
+   const uint32_t draw_id_offset = shader_sysval_fau_offset(vs, vs.draw_id);
+   const bool patch_faus =
+      faus.gpu && (first_vertex_offset != PANLIB_JM_NO_SYSVAL ||
+                   base_instance_offset != PANLIB_JM_NO_SYSVAL ||
+                   draw_id_offset != PANLIB_JM_NO_SYSVAL);
+   const bool patch_attribs = chain->draw.instance_attribs != 0;
+
+   if (!patch_faus && !patch_attribs)
+      return VK_SUCCESS;
+
+   const bool indexed = api->index.index_size != 0;
+   const struct panvk_jm_predicate pred = panvk_jm_cmd_predicate(cmdbuf);
+   const struct panlib_draw_indirect_array_helper_args args = {
+      /* No job: the draw this command leads to is patched later, from the
+       * command the setup stage writes. */
+      .jobs_per_draw = 0,
+
+      .cmds = api->indirect.buffer_dev_addr,
+      .cmd_stride = 0,
+      .max_draw_count = chain->first_draw + 1,
+      .first_draw = chain->first_draw,
+
+      /* Only used to place the vertex offset and the base instance in the
+       * command, which unrolling restarts doesn't change. */
+      .index_size_log2 = indexed ? util_logbase2(api->index.index_size) : 0,
+      .index_buffer = api->index.buffer_dev_addr,
+      .index_range_el =
+         indexed ? api->index.buffer_size / api->index.index_size : 0,
+
+      .faus = patch_faus ? faus.gpu : 0,
+      .fau_stride = vs->fau.total_count * sizeof(uint64_t),
+      .faus_per_draw = patch_faus ? 1 : 0,
+      .first_vertex_offset = first_vertex_offset,
+      .base_instance_offset = base_instance_offset,
+      .draw_id_offset = draw_id_offset,
+
+      .attribs_stride = patch_attribs ? vs_desc_state->driver_set.size : 0,
+      .attribs = patch_attribs ? vs_desc_state->driver_set.dev_addr : 0,
+      .instance_attribs = chain->draw.instance_attribs,
+      .instance_attribs_mask =
+         patch_attribs ? cmdbuf->state.gfx.vi.attribs_changing_on_base_instance
+                       : 0,
+
+      .pred_addr = pred.addr,
+      .pred_inverted = pred.inverted,
+   };
+
+   /* Only things that shaders read are written: the dependency is enough
+    * (rule 4e of jm/panvk_cmd_jobs.h). */
+   struct panvk_precomp_ctx ctx = panvk_per_arch(precomp_cs)(cmdbuf);
+   panlib_draw_indirect_array_helper_struct(
+      &ctx, panvk_jm_poly_kernel_grid(chain, 1),
+      panvk_jm_poly_kernel_barrier(chain), args, indexed);
+   panvk_jm_poly_job_queued(cmdbuf, chain);
+
+   return VK_SUCCESS;
+}
+
+/* The COMPUTE job of the software vertex shader: one workgroup per vertex and
+ * instance (vp->grid), with the descriptors of the API vertex shader, vertex
+ * attributes included. */
+static VkResult
+poly_prepare_sw_vs_job(struct panvk_cmd_buffer *cmdbuf,
+                       struct panvk_jm_poly_chain *chain)
+{
+   const struct poly_vertex_params *vp = &cmdbuf->state.gfx.poly.vp;
+
+   chain->vs_job = (struct pan_ptr){0};
+   if (!chain->sw_vs->bin_size)
+      return VK_SUCCESS;
+
+   assert(vp->grid[2] == 1);
+
+   const struct panvk_jm_gfx_cs_info info = {
+      .cs = chain->sw_vs,
+      .desc = &cmdbuf->state.gfx.vs.desc,
+      .push_uniforms = chain->sw_vs_faus,
+      .wg_count = {vp->grid[0], vp->grid[1], vp->grid[2]},
+      .gpu_wg_count = chain->gpu_params,
+   };
+
+   return panvk_per_arch(jm_prepare_gfx_cs)(cmdbuf, &info, &chain->vs_job);
+}
+
+/* The COMPUTE job of the main variant of the geometry shader: one workgroup
+ * per input primitive and instance (gp->grid). */
+static VkResult
+poly_prepare_gs_main_job(struct panvk_cmd_buffer *cmdbuf,
+                         struct panvk_jm_poly_chain *chain)
+{
+   const struct poly_geometry_params *gp = &cmdbuf->state.gfx.poly.gp;
+
+   chain->gs_job = (struct pan_ptr){0};
+   if (!chain->gs_main->bin_size)
+      return VK_SUCCESS;
+
+   assert(gp->grid[2] == 1);
+
+   const struct panvk_jm_gfx_cs_info info = {
+      .cs = chain->gs_main,
+      .desc = &cmdbuf->state.gfx.gs.desc,
+      .wg_count = {gp->grid[0], gp->grid[1], gp->grid[2]},
+      .gpu_wg_count = chain->gpu_params,
+   };
+
+   return panvk_per_arch(jm_prepare_gfx_cs)(cmdbuf, &info, &chain->gs_job);
+}
+
+/* Stage: fill the vertex and geometry parameters on the GPU, from the
+ * command of the input assembly draw, and complete the compute jobs whose
+ * size depends on it. Those jobs are prepared here, for the kernel to have
+ * their address, and queued by their own stages. */
+static VkResult
+poly_stage_setup_indirect(struct panvk_cmd_buffer *cmdbuf,
+                          struct panvk_jm_poly_chain *chain)
+{
+   struct panvk_device *dev = to_panvk_device(cmdbuf->vk.base.device);
+   const struct poly_gs_info *gsi = &chain->gs->gs_info;
+   const struct panvk_draw_info *ia = &chain->ia;
+   VkResult result;
+
+   if (!chain->gpu_params)
+      return VK_SUCCESS;
+
+   assert(ia->indirect.buffer_dev_addr && chain->uses_heap);
+
+   result = poly_prepare_sw_vs_job(cmdbuf, chain);
+   if (result != VK_SUCCESS)
+      return result;
+
+   result = poly_prepare_gs_main_job(cmdbuf, chain);
+   if (result != VK_SUCCESS)
+      return result;
+
+   const struct panvk_jm_predicate pred = panvk_jm_cmd_predicate(cmdbuf);
+   struct panlib_gs_setup_indirect_jm_args setup = {
+      .vp = cmdbuf->state.gfx.poly.vp_addr,
+      .gp = cmdbuf->state.gfx.poly.gp_addr,
+      .heap = panvk_priv_mem_dev_addr(dev->poly_heap.state),
+      .draw = ia->indirect.buffer_dev_addr,
+      .vs_outputs = chain->sw_vs->info.outputs_written,
+      .prim = ia->prim,
+      .is_prefix_summing = gsi->prefix_sum,
+      .max_indices = gsi->max_indices,
+      .shape = gsi->shape,
+      .vs_job = chain->vs_job.gpu,
+      .gs_job = chain->gs_job.gpu,
+      .pred_addr = pred.addr,
+      .pred_inverted = pred.inverted,
+   };
+
+   if (ia->index.index_size) {
+      setup.index_buffer = ia->index.buffer_dev_addr;
+      setup.index_size_B = ia->index.index_size;
+      setup.index_buffer_range_el =
+         ia->index.buffer_size / ia->index.index_size;
+   }
+
+   /* From here on, and until the last of them is queued, the jobs this
+    * kernel patches must not be fetched early. */
+   chain->patched_jobs_left =
+      (chain->vs_job.gpu ? 1 : 0) + (chain->gs_job.gpu ? 1 : 0);
+
+   struct panvk_precomp_ctx ctx = panvk_per_arch(precomp_cs)(cmdbuf);
+   panlib_gs_setup_indirect_jm_struct(&ctx, panvk_jm_poly_kernel_grid(chain, 1),
+                                      panvk_jm_poly_kernel_barrier(chain),
+                                      setup);
+   panvk_jm_poly_job_queued(cmdbuf, chain);
+   chain->setup_job = chain->last_job;
+
+   return VK_SUCCESS;
+}
+
+/* Stage: run the vertex shader as a compute job. It writes its outputs to
+ * poly_vertex_params::output_buffer for the next stages to read. */
+static VkResult
+poly_stage_sw_vs(struct panvk_cmd_buffer *cmdbuf,
+                 struct panvk_jm_poly_chain *chain)
+{
+   if (!chain->gpu_params) {
+      VkResult result = poly_prepare_sw_vs_job(cmdbuf, chain);
+      if (result != VK_SUCCESS)
+         return result;
+   }
+
+   if (chain->vs_job.gpu) {
+      panvk_jm_poly_add_compute_job(cmdbuf, chain, &chain->vs_job,
+                                    chain->gpu_params);
+   }
+
+   return VK_SUCCESS;
+}
+
+/* Stage: run the main variant of the geometry shader. It reads the vertex
+ * outputs, and writes what the rasterization variant will fetch: its own
+ * outputs and, for dynamic topologies, the index buffer of the draw. */
+static VkResult
+poly_stage_gs_main(struct panvk_cmd_buffer *cmdbuf,
+                   struct panvk_jm_poly_chain *chain)
+{
+   if (!chain->gpu_params) {
+      VkResult result = poly_prepare_gs_main_job(cmdbuf, chain);
+      if (result != VK_SUCCESS)
+         return result;
+   }
+
+   if (chain->gs_job.gpu) {
+      panvk_jm_poly_add_compute_job(cmdbuf, chain, &chain->gs_job,
+                                    chain->gpu_params);
+   }
+
+   return VK_SUCCESS;
+}
+
+/* Stage: rasterize. The draw waits for the last compute job of the chain,
+ * through its helper if it is indirect. */
+static VkResult
+poly_stage_draw(struct panvk_cmd_buffer *cmdbuf,
+                struct panvk_jm_poly_chain *chain)
+{
+   /* Nothing may be left for the setup stage to patch: the draw has its own
+    * patcher. */
+   assert(chain->patched_jobs_left == 0);
+
+   chain->draw.indirect_dep = chain->last_job;
+
+   return panvk_per_arch(jm_draw_emit)(cmdbuf, &chain->draw);
+}
+
+static bool
+poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
+                const struct panvk_draw_info *info, uint32_t first_draw,
+                struct panvk_jm_poly_chain *chain)
+{
+   const struct panvk_shader *gs = cmdbuf->state.gfx.gs.shader;
+   const bool indirect = info->indirect.buffer_dev_addr != 0;
+
+   /* TODO: tessellation */
+   assert(!cmdbuf->state.gfx.tcs.shader && !cmdbuf->state.gfx.tes.shader);
+
+   /* TODO: multiview. The feature (multiviewGeometryShader) is off. */
+   assert(cmdbuf->state.gfx.render.view_mask == 0);
+
+   /* TODO: multidraw. The caller hands indirect draws over one by one, and a
+    * count buffer can't be honoured by the setup stage. */
+   assert(!indirect || (info->indirect.draw_count == 1 &&
+                        info->indirect.count_buffer_dev_addr == 0));
+
+   *chain = (struct panvk_jm_poly_chain){
+      .api = *info,
+      .first_draw = first_draw,
+      .ia = *info,
+      .gpu_params = indirect || poly_needs_unroll(info),
+      .sw_vs = panvk_sw_vs_variant(cmdbuf->state.gfx.vs.shader),
+      .gs = gs,
+      .gs_main = panvk_main_gs_variant(gs),
+   };
+
+   /* With gpu_params the setup kernel takes the vertex outputs and the
+    * indices of dynamic topologies from the heap, and so do unrolled
+    * indices. A direct draw doesn't touch it: its buffers are sized on the
+    * CPU (the CSF backend still initializes the heap for direct draws with a
+    * dynamic topology, which nothing reads). */
+   chain->uses_heap = chain->gpu_params;
+
+   chain->draw = (struct panvk_jm_draw){
+      .api_info = &chain->api,
+      .first_draw = first_draw,
+      .extra_jobs = PANVK_JM_POLY_MAX_PRE_RASTER_JOBS,
+   };
+
+   return true;
+}
+
+void
+panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
+                             const struct panvk_draw_info *info,
+                             uint32_t first_draw)
+{
+   struct panvk_jm_poly_chain chain;
+   VkResult result;
+
+   assert(panvk_jm_poly_needed(cmdbuf));
+
+   if (!poly_chain_init(cmdbuf, info, first_draw, &chain))
+      return;
+
+   result = poly_prepare_params(cmdbuf, &chain);
+   if (result != VK_SUCCESS)
+      return;
+
+   poly_init_raster_draw(cmdbuf, &chain);
+
+   /* A direct draw that leaves the rasterizer nothing has no effect at all,
+    * as long as nothing observes the stages in front of it. */
+   if (!chain.gpu_params && (chain.draw.info.vertex.count == 0 ||
+                             chain.draw.info.instance.count == 0))
+      return;
+
+   /* The FAUs of the rasterization variant hold the addresses of the
+    * parameters, which are new for every draw. Push constants of the
+    * geometry stage alone don't dirty them either. */
+   gfx_state_set_dirty(cmdbuf, GS_PUSH_UNIFORMS);
+
+   /* Reserves the job indices of the whole chain, may start a new batch,
+    * and prepares the descriptors and sysvals of all the stages. */
+   if (!panvk_per_arch(jm_draw_prepare)(cmdbuf, &chain.draw))
+      return;
+
+   struct panvk_batch *batch = cmdbuf->cur_batch;
+   const unsigned first_job = panvk_jm_last_job(batch);
+
+   /* The chains of a batch run one after the other. */
+   chain.last_job = batch->poly.last_job;
+
+   /* The stages, in the order their jobs are queued. Each returns early if
+    * the draw doesn't need it. Other features add their stages here, see the
+    * slots in jm/panvk_cmd_poly.h. */
+   static VkResult (*const stages[])(struct panvk_cmd_buffer *,
+                                     struct panvk_jm_poly_chain *) = {
+      poly_stage_heap_init,
+      poly_stage_unroll_restart,
+      poly_stage_vs_params,
+      poly_stage_setup_indirect,
+      /* slot: tessellation */
+      poly_stage_sw_vs,
+      /* slot: GS count, prefix sum, pre-GS */
+      poly_stage_gs_main,
+   };
+
+   for (unsigned i = 0; i < ARRAY_SIZE(stages); i++) {
+      result = stages[i](cmdbuf, &chain);
+      if (result != VK_SUCCESS) {
+         /* Out of memory. The jobs that are queued already are harmless:
+          * nothing draws from what they write. If the setup stage is among
+          * them, the jobs it patches that didn't get queued are only memory
+          * it writes to. */
+         vk_command_buffer_set_error(&cmdbuf->vk, result);
+         batch->poly.last_job = chain.last_job;
+         return;
+      }
+   }
+
+   assert(panvk_jm_last_job(batch) - first_job <=
+          PANVK_JM_POLY_MAX_PRE_RASTER_JOBS);
+   batch->poly.last_job = chain.last_job;
+
+   if (poly_stage_draw(cmdbuf, &chain) != VK_SUCCESS)
+      return;
+
+   panvk_per_arch(jm_draw_finish)(cmdbuf, &chain.draw);
+
+   /* Bound what a batch takes from the heap (it doesn't grow, and a kernel
+    * that runs out of it aborts), like the Bifrost indirect draws do. The
+    * next batch starts with an empty heap. */
+   if (batch->poly.heap_draws >= PANVK_JM_POLY_MAX_HEAP_DRAWS_PER_BATCH) {
+      panvk_per_arch(cmd_close_batch)(cmdbuf);
+      panvk_per_arch(cmd_open_batch)(cmdbuf);
+      cmdbuf->state.uses_poly_heap = false;
+   }
 }

@@ -19,20 +19,93 @@
 #include "panvk_cmd_precomp.h"
 
 /*
- * Compute jobs inside a render batch (v9)
- * =======================================
+ * Geometry shaders on the Job Manager (v9)
+ * ========================================
  *
  * The hardware has a vertex stage and nothing else in front of the
- * rasterizer. Stages it doesn't have (geometry shaders) are
- * emulated the way the CSF backend does it, with the shader lowering and the
- * kernels of src/poly: they run as compute jobs that write their output to
- * memory, queued in the vertex/tiler/compute chain of the render batch in
- * front of the draw that consumes it.
+ * rasterizer. Geometry shaders are emulated the way the CSF backend does it,
+ * with the shader lowering and the kernels of src/poly: the stages run as
+ * compute jobs that write their output to memory, and the hardware vertex
+ * stage of the draw that follows only fetches it (the "rasterization"
+ * variant of the geometry shader, see get_hw_vs()).
  *
- * panvk_per_arch(jm_prepare_gfx_cs)() and panvk_per_arch(jm_launch_gfx_cs)()
- * build such jobs: they run a compute variant of a graphics stage with the
- * descriptors and sysvals of the graphics pipeline.
+ * This header has two layers:
+ *
+ *  1. Compute jobs inside a render batch: panvk_per_arch(jm_prepare_gfx_cs)()
+ *     and panvk_per_arch(jm_launch_gfx_cs)(). They run a compute variant of
+ *     a graphics stage with the descriptors and sysvals of the graphics
+ *     pipeline, in the vertex/tiler/compute chain of the current batch.
+ *
+ *  2. The poly chain, panvk_per_arch(jm_poly_draw)(): what a draw becomes
+ *     when a geometry shader is bound. It is laid out as a list of stages in
+ *     jm/panvk_vX_cmd_draw_poly.c, each of which queues at most a couple of
+ *     jobs, and ends with the three stages of an ordinary draw
+ *     (jm_draw_prepare/emit/finish in jm/panvk_cmd_buffer.h).
+ *
+ * The chain, in queueing order. "SP" is Suppress Prefetch, "d1"/"d2" the
+ * dependency slots (jm/panvk_cmd_jobs.h). Stages in brackets only run when
+ * needed, slots are where other features plug in:
+ *
+ *    direct draw (everything is known to the CPU):
+ *
+ *       [heap init]      WRITE_VALUE, once per batch
+ *       SW VS            COMPUTE, d2 = previous job of the chain
+ *       <slot: GS count, prefix sum, pre-GS>
+ *       GS main          COMPUTE, d2 = SW VS
+ *       draw             MALLOC_VERTEX per layer, d1 = GS main
+ *
+ *    indirect draw, or anything else whose vertex count only the GPU knows
+ *    (primitive restart is unrolled on the GPU first):
+ *
+ *       [heap init]      WRITE_VALUE, once per batch
+ *       [unroll restart] COMPUTE panlib_unroll_restart
+ *       [VS parameters]  COMPUTE panlib_draw_indirect_array_helper without
+ *                        jobs: gl_BaseVertex/gl_BaseInstance/gl_DrawID and
+ *                        the per-instance attributes of the SW VS
+ *       setup            COMPUTE panlib_gs_setup_indirect_jm (SP): fills the
+ *                        vertex and geometry parameters, patches the two
+ *                        jobs below
+ *       <slot: tessellation>
+ *       SW VS            COMPUTE (SP), d1 = setup
+ *       <slot: GS count, prefix sum, pre-GS>
+ *       GS main          COMPUTE, d1 = setup, d2 = SW VS
+ *       draw             COMPUTE panlib_draw_indirect_array_helper (SP),
+ *                        d1 = GS main, reading poly_geometry_params::draw
+ *                        MALLOC_VERTEX per layer, d1 = helper
+ *
+ * Compute jobs are chained one after the other through slot 2 (slot 1 is
+ * taken by the patcher when there is one), and the chains of consecutive
+ * draws are chained too (panvk_batch::poly.last_job): the jobs of a chain
+ * share the poly heap and the parameter buffers, and nothing says the job
+ * manager runs independent jobs in the order they were queued.
+ *
+ * Memory:
+ *
+ *  - struct poly_vertex_params and struct poly_geometry_params are uploaded
+ *    for each draw (the kernels write to them) and reach the shaders through
+ *    the poly.vertex_params and poly.geometry_params sysvals.
+ *  - A direct draw gets its vertex output buffer and, for dynamic
+ *    topologies, its index buffer from the varying pool of the command
+ *    buffer: GPU-only memory that lives as long as the command buffer.
+ *  - Everything whose size only the GPU knows comes from the poly heap of
+ *    the device (128 MiB, allocated on fault, doesn't grow). The first chain
+ *    of a batch that needs it resets it: nothing on v9 reads the heap after
+ *    the vertex/tiler/compute chain of its batch has run (the hardware
+ *    vertex stage leaves what it fetched in vertex packets, which live in
+ *    the tiler heap). To bound what a batch takes from it, the batch is
+ *    split every PANVK_JM_POLY_MAX_HEAP_DRAWS_PER_BATCH draws that use the
+ *    heap.
  */
+
+/* How many jobs a chain may queue in front of the jobs of the draw itself.
+ * Only used to reserve job indices, so it is generous: the longest chain
+ * queues six, and the slots above need room for a few more. */
+#define PANVK_JM_POLY_MAX_PRE_RASTER_JOBS 16
+
+/* The batch is split when this many of its draws took memory from the poly
+ * heap, which is then reset. Same order of magnitude as the split of
+ * Bifrost indirect draws, which use the heap for their varyings. */
+#define PANVK_JM_POLY_MAX_HEAP_DRAWS_PER_BATCH 1024
 
 /* A compute job that runs a compute variant of a graphics stage (the software
  * vertex shader, the variants of a geometry shader) in a render batch. */
@@ -79,5 +152,137 @@ unsigned panvk_per_arch(jm_launch_gfx_cs)(
  * tessellation evaluation, geometry. Called by the draw path when it prepares
  * the descriptors of a draw, after those of the vertex shader. */
 VkResult panvk_per_arch(jm_poly_prepare_descs)(struct panvk_cmd_buffer *cmdbuf);
+
+/* Whether draws have to go through panvk_per_arch(jm_poly_draw)() with the
+ * shaders that are bound now. */
+static inline bool
+panvk_jm_poly_needed(const struct panvk_cmd_buffer *cmdbuf)
+{
+   return cmdbuf->state.gfx.gs.shader != NULL;
+}
+
+/* State of one chain: one draw of the application going through the stages
+ * listed at the top of this file. Stages read what the previous ones left
+ * here, and add what the next ones need. */
+struct panvk_jm_poly_chain {
+   /* The draw the application asked for. If it is indirect, it is a single
+    * draw: indirect.draw_count is 1 and there is no count buffer. */
+   struct panvk_draw_info api;
+
+   /* Index of the draw in its draw call (gl_DrawID). */
+   uint32_t first_draw;
+
+   /* The draw that input assembly works from: api, or the indexed indirect
+    * draw that unrolling primitive restart produced. */
+   struct panvk_draw_info ia;
+
+   /* The vertex and geometry parameters are filled by the GPU (setup
+    * stage), because the draw is indirect or had its restarts unrolled. The
+    * sizes of the compute jobs and the draw that gets rasterized are only
+    * known there. */
+   bool gpu_params;
+
+   /* Something in the chain allocates from the poly heap. */
+   bool uses_heap;
+
+   /* Shaders: compute variant of the vertex shader, geometry shader and its
+    * main compute variant. The count and pre-GS variants are not used
+    * (transform feedback and queries need them). */
+   const struct panvk_shader_variant *sw_vs;
+   const struct panvk_shader *gs;
+   const struct panvk_shader_variant *gs_main;
+
+   /* The draw that gets rasterized, see struct panvk_jm_draw. draw.api_info
+    * points to api. */
+   struct panvk_jm_draw draw;
+
+   /* Index of the last job the chain queued, zero if none yet. The next job
+    * waits for it. Use the helpers below to queue jobs. */
+   unsigned last_job;
+
+   /* With gpu_params: the setup job, which is the patcher of the compute
+    * jobs of the stages, how many of those are still to be queued, and the
+    * two jobs it knows about. */
+   unsigned setup_job;
+   unsigned patched_jobs_left;
+   struct pan_ptr vs_job;
+   struct pan_ptr gs_job;
+
+   /* FAUs of the software vertex shader, for the job that writes its draw
+    * parameters. */
+   uint64_t sw_vs_faus;
+};
+
+/* Barrier and grid for a precompiled kernel queued as the next job of the
+ * chain (panlib_*_struct(&precomp_ctx, grid, barrier, args)): it waits for
+ * the previous job of the chain, and keeps the job manager from fetching
+ * what follows if jobs patched by the setup stage are still to come (rule 4b
+ * of jm/panvk_cmd_jobs.h). Call panvk_jm_poly_job_queued() afterwards. */
+static inline enum panlib_barrier
+panvk_jm_poly_kernel_barrier(const struct panvk_jm_poly_chain *chain)
+{
+   return chain->patched_jobs_left > 0 ? PANVK_JM_PATCHER_BARRIER
+                                       : PANLIB_BARRIER_NONE;
+}
+
+static inline struct panlib_precomp_grid
+panvk_jm_poly_kernel_grid(const struct panvk_jm_poly_chain *chain, uint32_t x)
+{
+   return panlib_1d_with_jm_deps(x, 0, chain->last_job);
+}
+
+/* Record that the last job on the chain of the batch belongs to this poly
+ * chain. */
+static inline void
+panvk_jm_poly_job_queued(struct panvk_cmd_buffer *cmdbuf,
+                         struct panvk_jm_poly_chain *chain)
+{
+   chain->last_job = panvk_jm_last_job(cmdbuf->cur_batch);
+}
+
+/* Queue a compute job of the chain that was prepared with
+ * jm_prepare_gfx_cs(). patched says whether it is one of the jobs the setup
+ * stage completes (info.gpu_wg_count). Returns its index. */
+static inline unsigned
+panvk_jm_poly_add_compute_job(struct panvk_cmd_buffer *cmdbuf,
+                              struct panvk_jm_poly_chain *chain,
+                              const struct pan_ptr *job, bool patched)
+{
+   struct panvk_batch *batch = cmdbuf->cur_batch;
+
+   if (patched) {
+      assert(chain->setup_job != 0 && chain->patched_jobs_left > 0);
+      chain->patched_jobs_left--;
+   }
+
+   /* Every job between the setup stage and the last job it patches keeps
+    * the job manager from looking ahead, whether it is patched itself or
+    * not. */
+   const unsigned flags =
+      chain->patched_jobs_left > 0 ? PANVK_JM_JOB_SUPPRESS_PREFETCH : 0;
+
+   if (patched) {
+      /* The patcher takes slot 1. The chain is linear, so the setup job
+       * already waited for everything before it. */
+      const unsigned dep2 =
+         chain->last_job != chain->setup_job ? chain->last_job : 0;
+
+      chain->last_job = panvk_jm_add_patched_job(
+         batch, MALI_JOB_TYPE_COMPUTE, flags, chain->setup_job, dep2, job);
+   } else {
+      chain->last_job = panvk_jm_add_job(batch, MALI_JOB_TYPE_COMPUTE, flags, 0,
+                                         chain->last_job, job);
+   }
+
+   return chain->last_job;
+}
+
+/* Draw with the current state, which has a geometry shader bound
+ * (panvk_jm_poly_needed()). info is the draw of the application: direct, or
+ * a single indirect draw (indirect.draw_count == 1, no count buffer) whose
+ * index in its draw call is first_draw. */
+void panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
+                                  const struct panvk_draw_info *info,
+                                  uint32_t first_draw);
 
 #endif

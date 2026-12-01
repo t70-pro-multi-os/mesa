@@ -67,6 +67,20 @@ struct panvk_batch {
    struct pan_tls_info tlsinfo;
    unsigned wls_total_size;
    bool issued;
+
+#if PAN_ARCH >= 9
+   /* Geometry shader emulation, see jm/panvk_cmd_poly.h. */
+   struct {
+      /* Index of the last job the last poly chain queued in front of its
+       * draw, zero if the batch has none. The next chain waits for it. */
+      unsigned last_job;
+
+      /* The poly heap was reset by a job of this batch, and how many draws
+       * took memory from it since. */
+      bool heap_ready;
+      uint32_t heap_draws;
+   } poly;
+#endif
 };
 
 enum panvk_cmd_event_op_type {
@@ -210,8 +224,8 @@ struct panvk_jm_draw {
    uint32_t indirect_dep;
 
    /* Set when info is not the draw of the application but one that was
-    * generated for the rasterizer (geometry shader emulation): the
-    * draw the application asked for. It is what
+    * generated for the rasterizer, by geometry shader emulation
+    * (jm/panvk_cmd_poly.h): the draw the application asked for. It is what
     * the API vertex shader, which is not the hardware vertex stage then,
     * goes by: its vertex attributes (base instance), the draw parameter
     * sysvals, and whether those are written by the GPU because the draw is

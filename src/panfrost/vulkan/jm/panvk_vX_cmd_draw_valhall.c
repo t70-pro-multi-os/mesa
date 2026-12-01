@@ -536,8 +536,8 @@ jm_draw_api_info(const struct panvk_jm_draw *draw)
  * hw_vs_attribs_gpu_patched(). With a geometry or tessellation shader, the
  * hardware vertex stage has no vertex attributes and the command it draws
  * from is a generated one, with a zero base instance: whoever runs the API
- * vertex shader has to see to it (the helper can be dispatched with
- * jobs_per_draw = 0 to do just that). */
+ * vertex shader has to see to it (jm/panvk_vX_cmd_draw_poly.c dispatches
+ * the helper with jobs_per_draw = 0 to do just that). */
 static bool
 gpu_patches_instance_attribs(struct panvk_cmd_buffer *cmdbuf, bool indirect)
 {
@@ -1821,6 +1821,28 @@ clamp_index_count(const struct panvk_cmd_buffer *cmdbuf, uint32_t first_index,
 static void
 panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
 {
+   /* Stages the hardware doesn't have run as compute jobs in front of the
+    * draw, which then becomes a different draw, see jm/panvk_cmd_poly.h. */
+   if (panvk_jm_poly_needed(cmdbuf)) {
+      const bool indirect = draw->info.indirect.buffer_dev_addr != 0;
+      const uint32_t draw_count = indirect ? draw->info.indirect.draw_count : 1;
+
+      /* The poly chain takes indirect draws one at a time. */
+      for (uint32_t i = 0; i < draw_count; i++) {
+         struct panvk_draw_info info = draw->info;
+
+         if (indirect) {
+            info.indirect.buffer_dev_addr +=
+               (uint64_t)i * info.indirect.stride;
+            info.indirect.draw_count = 1;
+         }
+
+         panvk_per_arch(jm_poly_draw)(cmdbuf, &info, draw->first_draw + i);
+      }
+
+      return;
+   }
+
    if (!panvk_per_arch(jm_draw_prepare)(cmdbuf, draw))
       return;
 
