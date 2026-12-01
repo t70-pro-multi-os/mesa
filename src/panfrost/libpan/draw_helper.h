@@ -39,3 +39,23 @@ struct libpan_draw_helper_attrib_info {
     uint32_t stride;
 };
 #endif
+
+#if PAN_ARCH == 9
+/* Offset to pass to panlib_draw_indirect_array_helper() for a draw parameter
+ * that the shader doesn't read: nothing is written. */
+#define PANLIB_JM_NO_SYSVAL (~0u)
+
+/* What the draw helper needs to know about a per-instance vertex attribute
+ * to fold the base instance in its attribute descriptor:
+ *
+ *    descriptor offset = offset + firstInstance * stride
+ *
+ * The helper takes a table of those, indexed by attribute location. */
+struct panlib_jm_instance_attrib {
+   /* Offset of the attribute in its vertex buffer for base instance 0. */
+   uint32_t offset;
+
+   /* Stride of the vertex buffer binding. */
+   uint32_t stride;
+};
+#endif

@@ -723,4 +723,144 @@ panlib_draw_indexed_indirect_helper(constant VkDrawIndexedIndirectCommand *cmd,
    *first_instance_sysval = cmd->firstInstance;
 }
 
+/* GPU-side draw parameters for an array of draws: one invocation per draw,
+ * dispatched with panlib_1d(number of draws in the array). Invocation i
+ * completes everything the CPU could not know about draw i:
+ *
+ *  - Jobs. The MALLOC_VERTEX jobs of the draws are laid out as an array,
+ *    jobs_per_draw consecutive jobs for each draw (one per layer or view the
+ *    draw is replayed on), job_stride bytes apart. All the jobs of a draw get
+ *    the same counts, base vertex and index address. A draw that has nothing
+ *    to draw, that is past the draw count or that fails the predicate has
+ *    its jobs turned into Null jobs. jobs_per_draw may be zero, to only
+ *    patch what the shaders read.
+ *
+ *  - Commands. Draw i reads its command at cmds + i * cmd_stride, a
+ *    VkDrawIndirectCommand, or a VkDrawIndexedIndirectCommand for the indexed
+ *    variant of the kernel (indexed__2). A zero stride gives the same command
+ *    to all the draws. struct poly_indirect_draw has the layout of both, so
+ *    the draw a geometry or tessellation kernel wrote in struct
+ *    poly_geometry_params can be passed as is, see below.
+ *
+ *  - Draw count. Draw i has index first_draw + i in its draw call: that is
+ *    its gl_DrawID, and it is only drawn if this is less than max_draw_count
+ *    and than the count at draw_count_addr if there is a count buffer (a null
+ *    address means none). first_draw lets a draw call be split over several
+ *    arrays: pass the index of the first draw of the array and
+ *    max_draw_count for the whole call.
+ *
+ *  - Indices. v9 has no index buffer size in the job, so the helper is what
+ *    keeps indexed draws inside the index buffer: indexCount is clamped to
+ *    index_range_el - firstIndex, both in indices, and the index address is
+ *    index_buffer + (firstIndex << index_size_log2). index_range_el is the
+ *    size of the bound range, not what is left after firstIndex.
+ *
+ *  - FAUs. Each draw owns faus_per_draw consecutive FAU blocks (one if all
+ *    the jobs of a draw share their push uniforms, jobs_per_draw if each job
+ *    has its own), fau_stride bytes apart, at faus. The helper writes
+ *    gl_BaseVertex, gl_BaseInstance and gl_DrawID at first_vertex_offset,
+ *    base_instance_offset and draw_id_offset in each block,
+ *    PANLIB_JM_NO_SYSVAL meaning the shader doesn't read the value.
+ *
+ *  - Attribute descriptors. Per-instance attributes (instance_attribs_mask)
+ *    get the base instance folded in their offset, see
+ *    panlib_jm_patch_instance_attribs(). Each draw has its own copy of the
+ *    descriptors, attribs_stride bytes apart, at attribs.
+ *
+ * Draws that are not drawn only get their job type written, their FAUs and
+ * attribute descriptors are left alone.
+ *
+ * Everything is written, nothing is accumulated, so the helper can run again
+ * on the same memory when the batch is submitted again.
+ *
+ * Generated draws: when the draw comes out of the geometry/tessellation
+ * kernels of src/poly, pass the address of poly_geometry_params::draw as
+ * cmds with a zero cmd_stride and max_draw_count = 1. If the draw is indexed
+ * (poly_gs_indexed()), index_buffer is the base of the poly heap,
+ * index_range_el its size in indices and index_size_log2 is 2: first_index
+ * is an offset in the heap. vertexOffset and firstInstance read as zero.
+ *
+ * The CPU side of the contract is in src/panfrost/vulkan/jm/panvk_cmd_jobs.h,
+ * rule 4: the helper is queued with Suppress Prefetch, the jobs right after
+ * it, depending on it through slot 1, all but the last with Suppress Prefetch
+ * as well.
+ */
+KERNEL(1)
+panlib_draw_indirect_array_helper(
+   global uint8_t *jobs, uint32_t job_stride, uint32_t jobs_per_draw,
+   uint64_t cmds, uint32_t cmd_stride, uint32_t max_draw_count,
+   uint64_t draw_count_addr, uint32_t first_draw, uint32_t index_size_log2,
+   uint64_t index_buffer, uint32_t index_range_el, uint32_t indexed__2,
+   global uint8_t *faus, uint32_t fau_stride, uint32_t faus_per_draw,
+   uint32_t first_vertex_offset, uint32_t base_instance_offset,
+   uint32_t draw_id_offset, uint32_t attribs_stride, uint64_t attribs,
+   constant struct panlib_jm_instance_attrib *instance_attribs,
+   uint32_t instance_attribs_mask, uint64_t pred_addr, uint32_t pred_inverted)
+{
+   const uint32_t draw = cl_global_id.x;
+   const uint32_t draw_id = first_draw + draw;
+   global uint8_t *job = jobs + ((uint64_t)draw * jobs_per_draw * job_stride);
+
+   bool enabled =
+      draw_id < panlib_jm_draw_count(draw_count_addr, max_draw_count) &&
+      panlib_jm_predicate_pass(pred_addr, pred_inverted);
+
+   uint32_t index_count = 0, instance_count = 0, first_instance = 0;
+   int32_t vertex_offset = 0;
+   uint64_t indices = 0;
+
+   if (enabled) {
+      /* VkDrawIndirectCommand and VkDrawIndexedIndirectCommand only have
+       * 32-bit members and agree on the first two. */
+      constant uint32_t *cmd =
+         (constant uint32_t *)(cmds + ((uint64_t)draw * cmd_stride));
+
+      index_count = cmd[0];
+      instance_count = cmd[1];
+
+      if (indexed__2) {
+         const uint32_t first_index = cmd[2];
+
+         vertex_offset = cmd[3];
+         first_instance = cmd[4];
+
+         index_count =
+            min(index_count,
+                poly_index_buffer_range_el(index_range_el, first_index));
+         indices = index_buffer + ((uint64_t)first_index << index_size_log2);
+      } else {
+         vertex_offset = cmd[2];
+         first_instance = cmd[3];
+      }
+
+      enabled = index_count != 0 && instance_count != 0;
+   }
+
+   for (uint32_t i = 0; i < jobs_per_draw; i++, job += job_stride) {
+      if (enabled) {
+         panlib_patch_malloc_vertex_job(job, index_count, instance_count,
+                                        vertex_offset, indices);
+      } else {
+         panlib_jm_job_set_enabled(job, MALI_JOB_TYPE_MALLOC_VERTEX, false);
+      }
+   }
+
+   if (!enabled)
+      return;
+
+   global uint8_t *fau = faus + ((uint64_t)draw * faus_per_draw * fau_stride);
+
+   for (uint32_t i = 0; i < faus_per_draw; i++, fau += fau_stride) {
+      panlib_jm_write_sysval(fau, first_vertex_offset, vertex_offset);
+      panlib_jm_write_sysval(fau, base_instance_offset, first_instance);
+      panlib_jm_write_sysval(fau, draw_id_offset, draw_id);
+   }
+
+   if (instance_attribs_mask) {
+      panlib_jm_patch_instance_attribs(
+         (global uint32_t *)(attribs + ((uint64_t)draw * attribs_stride)),
+         instance_attribs, instance_attribs_mask, first_instance);
+   }
+}
+
 #endif

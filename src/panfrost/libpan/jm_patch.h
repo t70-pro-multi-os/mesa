@@ -16,6 +16,7 @@
 
 #include "compiler/libcl/libcl.h"
 #include "genxml/gen_macros.h"
+#include "draw_helper.h"
 
 #if PAN_ARCH <= 9
 
@@ -116,6 +117,57 @@ panlib_patch_malloc_vertex_job(global uint8_t *job, uint32_t index_count,
    }
 
    return true;
+}
+
+/* How many draws of an indirect draw call are to be drawn: max_draw_count,
+ * limited by the 32-bit count at count_addr if there is a count buffer
+ * (vkCmdDraw*IndirectCount). A null address means there is none. */
+static inline uint32_t
+panlib_jm_draw_count(uint64_t count_addr, uint32_t max_draw_count)
+{
+   if (count_addr == 0)
+      return max_draw_count;
+
+   return min(*(global uint32_t *)count_addr, max_draw_count);
+}
+
+/* Write a 32-bit draw parameter where the shader reads it: offset bytes into
+ * a block of FAUs (the push uniforms of one job). Nothing is written if the
+ * shader doesn't use the parameter (offset is PANLIB_JM_NO_SYSVAL). */
+static inline void
+panlib_jm_write_sysval(global uint8_t *faus, uint32_t offset, uint32_t value)
+{
+   if (offset != PANLIB_JM_NO_SYSVAL)
+      *(global uint32_t *)(faus + offset) = value;
+}
+
+/* Fold the base instance in the offsets of per-instance attributes. The job
+ * instance offset is kept at zero (instance_id has to be zero-based for
+ * divisors to work), so this is how an attribute gets to start at
+ * firstInstance.
+ *
+ * attribs points to the attribute descriptors of the draw (the start of the
+ * VS driver set), infos to a table indexed by attribute location, mask says
+ * which attributes are per-instance.
+ *
+ * The offset is written, not added to what is there: a batch can be submitted
+ * again, and several draws may share the descriptors as long as they agree on
+ * the base instance. */
+static inline void
+panlib_jm_patch_instance_attribs(
+   global uint32_t *attribs, constant struct panlib_jm_instance_attrib *infos,
+   uint32_t mask, uint32_t first_instance)
+{
+   for (uint32_t i = 0; i < 32; i++) {
+      if (!(mask & (1u << i)))
+         continue;
+
+      /* The offset is the third word of the attribute descriptor. */
+      global uint32_t *offset =
+         &attribs[(i * pan_size(ATTRIBUTE) / sizeof(uint32_t)) + 2];
+
+      *offset = infos[i].offset + first_instance * infos[i].stride;
+   }
 }
 
 #endif /* PAN_ARCH == 9 */
