@@ -90,6 +90,54 @@ has_stencil_att(struct panvk_cmd_buffer *cmdbuf)
            MESA_VK_RP_ATTACHMENT_STENCIL_BIT) != 0;
 }
 
+/* The hardware vertex stage is whatever runs in the MALLOC_VERTEX job and
+ * feeds the rasterizer: the vertex shader, or the rasterization variant of a
+ * geometry shader or a tessellation evaluation shader when one is bound (the
+ * API vertex shader then runs as a compute job). get_hw_vs() returns its
+ * shader variant, and the three helpers below, ported from
+ * csf/panvk_vX_cmd_draw.c, give the state that goes with it. Don't read
+ * cmdbuf->state.gfx.vs for the hardware stage: that one is the API vertex
+ * shader, which owns the vertex attributes (prepare_vs_desc()) whoever
+ * consumes them. */
+static struct panvk_shader_desc_state *
+get_hw_vs_desc_state(struct panvk_cmd_buffer *cmdbuf)
+{
+   if (cmdbuf->state.gfx.gs.shader) {
+      return &cmdbuf->state.gfx.gs.desc;
+   } else if (cmdbuf->state.gfx.tes.shader) {
+      return &cmdbuf->state.gfx.tes.desc;
+   } else {
+      return &cmdbuf->state.gfx.vs.desc;
+   }
+}
+
+static bool
+hw_vs_push_uniforms_dirty(struct panvk_cmd_buffer *cmdbuf)
+{
+   if (hw_vs_user_dirty(cmdbuf))
+      return true;
+
+   if (cmdbuf->state.gfx.gs.shader)
+      return gfx_state_dirty(cmdbuf, GS_PUSH_UNIFORMS);
+   else if (cmdbuf->state.gfx.tes.shader)
+      return gfx_state_dirty(cmdbuf, TES_PUSH_UNIFORMS);
+   else
+      return gfx_state_dirty(cmdbuf, VS_PUSH_UNIFORMS);
+}
+
+/* For push uniforms the GPU wrote to (indirect draws): the next draw must not
+ * reuse them. */
+static void
+hw_vs_push_uniforms_set_dirty(struct panvk_cmd_buffer *cmdbuf)
+{
+   if (cmdbuf->state.gfx.gs.shader)
+      gfx_state_set_dirty(cmdbuf, GS_PUSH_UNIFORMS);
+   else if (cmdbuf->state.gfx.tes.shader)
+      gfx_state_set_dirty(cmdbuf, TES_PUSH_UNIFORMS);
+   else
+      gfx_state_set_dirty(cmdbuf, VS_PUSH_UNIFORMS);
+}
+
 static bool
 writes_depth(struct panvk_cmd_buffer *cmdbuf)
 {
@@ -334,7 +382,10 @@ emit_vs_attrib(struct panvk_cmd_buffer *cmdbuf, uint32_t attrib_idx,
 
 /* The VS driver set contains the attribute descriptors, a dummy sampler, the
  * dynamic buffers and the vertex buffers. This layout is shared with the CSF
- * backend and is what panvk_vX_nir_lower_descriptors.c expects. */
+ * backend and is what panvk_vX_nir_lower_descriptors.c expects.
+ *
+ * This is the driver set of the API vertex shader, which is also the
+ * hardware vertex stage unless a geometry or tessellation shader is bound. */
 static VkResult
 prepare_vs_driver_set(struct panvk_cmd_buffer *cmdbuf)
 {
@@ -554,13 +605,20 @@ static VkResult
 prepare_descs(struct panvk_cmd_buffer *cmdbuf, bool indirect)
 {
    const struct panvk_shader *vs = cmdbuf->state.gfx.vs.shader;
+   const struct panvk_shader *tcs = cmdbuf->state.gfx.tcs.shader;
+   const struct panvk_shader *tes = cmdbuf->state.gfx.tes.shader;
+   const struct panvk_shader *gs = cmdbuf->state.gfx.gs.shader;
    const struct panvk_shader *fs = get_fs(cmdbuf);
    struct panvk_descriptor_state *desc_state = &cmdbuf->state.gfx.desc_state;
    VkResult result;
 
    if (gfx_state_dirty(cmdbuf, DESC_STATE) || gfx_state_dirty(cmdbuf, VS) ||
-       fs_user_dirty(cmdbuf)) {
+       gfx_state_dirty(cmdbuf, TCS) || gfx_state_dirty(cmdbuf, TES) ||
+       gfx_state_dirty(cmdbuf, GS) || fs_user_dirty(cmdbuf)) {
       uint32_t used_set_mask = vs->desc_info.used_set_mask;
+      used_set_mask |= gs ? gs->desc_info.used_set_mask : 0;
+      used_set_mask |= tcs ? tcs->desc_info.used_set_mask : 0;
+      used_set_mask |= tes ? tes->desc_info.used_set_mask : 0;
       used_set_mask |= fs ? fs->desc_info.used_set_mask : 0;
 
       result = panvk_per_arch(cmd_prepare_push_descs)(cmdbuf, desc_state,
@@ -572,6 +630,11 @@ prepare_descs(struct panvk_cmd_buffer *cmdbuf, bool indirect)
    result = prepare_vs_desc(cmdbuf, indirect);
    if (result != VK_SUCCESS)
       return result;
+
+   /* Geometry and tessellation shaders are not supported. Supporting them
+    * takes preparing their descriptor state (see get_hw_vs_desc_state())
+    * here, like prepare_{tes,tcs,gs}_desc() do on CSF. */
+   assert(!tcs && !tes && !gs);
 
    return prepare_fs_desc(cmdbuf);
 }
@@ -861,7 +924,7 @@ emit_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       &cmdbuf->vk.dynamic_graphics_state;
    const struct vk_rasterization_state *rs = &dyns->rs;
    const struct panvk_shader_desc_state *vs_desc_state =
-      &cmdbuf->state.gfx.vs.desc;
+      get_hw_vs_desc_state(cmdbuf);
    enum mesa_prim reduced_prim = u_reduced_prim(draw->info.prim);
    bool writes_point_size =
       vs->info.vs.writes_point_size && draw->info.prim == MESA_PRIM_POINTS;
@@ -977,11 +1040,10 @@ emit_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
 }
 
 static VkResult
-prepare_vs_push_uniforms(struct panvk_cmd_buffer *cmdbuf,
-                         const struct panvk_shader_variant *vs, bool force)
+prepare_hw_vs_push_uniforms(struct panvk_cmd_buffer *cmdbuf,
+                            const struct panvk_shader_variant *vs, bool force)
 {
-   if (!force && !gfx_state_dirty(cmdbuf, VS_PUSH_UNIFORMS) &&
-       !hw_vs_user_dirty(cmdbuf))
+   if (!force && !hw_vs_push_uniforms_dirty(cmdbuf))
       return VK_SUCCESS;
 
    struct pan_ptr push_uniforms;
@@ -1041,8 +1103,9 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
    uint64_t first_instance_sysval =
       vs_sysval_addr(cmdbuf, vs, sysval_offset(graphics, vs.base_instance),
                      shader_uses_sysval(vs, graphics, vs.base_instance));
-   /* All the layers of a draw share the VS driver set, so the attribute
-    * offsets must only be adjusted once. */
+   /* The attribute descriptors are in the driver set of the API vertex
+    * shader, whatever the hardware vertex stage is. All the layers of a draw
+    * share them, so the attribute offsets must only be adjusted once. */
    uint32_t instance_attribs_mask =
       patch_attribs && draw->instance_attrib_strides
          ? cmdbuf->state.gfx.vi.attribs_changing_on_base_instance
@@ -1117,15 +1180,14 @@ prepare_instance_attrib_strides(struct panvk_cmd_buffer *cmdbuf,
 static void
 panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_draw_data *draw)
 {
-   const struct panvk_shader_variant *vs =
-      panvk_hw_vs_variant(cmdbuf->state.gfx.vs.shader);
+   const struct panvk_shader_variant *vs = get_hw_vs(cmdbuf);
    const struct vk_rasterization_state *rs =
       &cmdbuf->vk.dynamic_graphics_state.rs;
    const bool indirect = draw->info.indirect.buffer_dev_addr != 0;
    VkResult result;
 
-   /* If there's no vertex shader, nothing generates positions, skip the
-    * draw. */
+   /* If the hardware vertex stage has no shader, nothing generates
+    * positions, skip the draw. */
    if (!panvk_priv_mem_check_alloc(vs->spds.pos_triangles))
       return;
 
@@ -1269,7 +1331,8 @@ panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_draw_data *draw)
 
       /* Indirect draws get their VS sysvals patched on the GPU, give them
        * their own copy. */
-      result = prepare_vs_push_uniforms(cmdbuf, vs, force_vs_push_uniforms);
+      result =
+         prepare_hw_vs_push_uniforms(cmdbuf, vs, force_vs_push_uniforms);
       if (result != VK_SUCCESS)
          return;
 
@@ -1298,7 +1361,7 @@ panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_draw_data *draw)
    if (indirect) {
       /* The GPU patched the VS sysvals and maybe the per-instance attribute
        * offsets, don't let the next draw reuse them. */
-      gfx_state_set_dirty(cmdbuf, VS_PUSH_UNIFORMS);
+      hw_vs_push_uniforms_set_dirty(cmdbuf);
       gfx_state_set_dirty(cmdbuf, BASE_INSTANCE);
    }
 }
