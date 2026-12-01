@@ -43,10 +43,14 @@
  *    it starts a new batch if the group doesn't fit. Splitting a batch
  *    throws away everything that is tied to it (framebuffer descriptor, TLS,
  *    tiler contexts), so reserve first and allocate those after.
+ *    Precompiled kernels (panvk_per_arch(dispatch_precomp)) don't reserve
+ *    anything themselves, count them in.
  *
  * 2. Every job goes through panvk_jm_add_job(), which links it in the chain
  *    and records it in batch->jobs. Don't call pan_jc_add_job() and
- *    util_dynarray_append() by hand.
+ *    util_dynarray_append() by hand. Two things still do: the fragment jobs,
+ *    which live on their own chain (batch->frag_jc), and the Bifrost draw
+ *    path (panvk_vX_cmd_draw.c).
  *
  * 3. Jobs that feed the tiler (MALLOC_VERTEX on v9, TILER and INDEXED_VERTEX
  *    on Bifrost) must run in the order they were queued: pan_jc_add_job()
