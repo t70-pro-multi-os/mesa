@@ -249,6 +249,86 @@ panvk_jm_draws_per_helper(uint32_t jobs_per_draw)
                (PANVK_JM_MAX_JOB_INDEX - 1) / jobs_per_draw);
 }
 
+#if PAN_ARCH >= 9
+/* What a Valhall COMPUTE job is made of, for panvk_jm_fill_compute_job(). */
+struct panvk_jm_compute_job_info {
+   /* Any shader compiled as a compute shader: the compute shader of a
+    * dispatch, a precompiled kernel, or the compute variant of a graphics
+    * stage (see jm/panvk_cmd_poly.h). */
+   const struct panvk_shader_variant *shader;
+
+   /* Number of workgroups along each axis. */
+   struct pan_compute_dim wg_count;
+
+   /* The workgroup counts are only known by the GPU: an earlier job of the
+    * chain (the patcher, see rule 4 above) writes them in the job with
+    * panlib_jm_patch_compute_job() (libpan/jm_patch.h). wg_count is ignored,
+    * and the job must be queued with panvk_jm_add_patched_job(). */
+   bool gpu_wg_count;
+
+   /* Shader environment: resource table (zero if the shader has none),
+    * local storage descriptor, FAUs and how many of them there are. */
+   uint64_t res_table;
+   uint64_t tsd;
+   uint64_t fau;
+   uint32_t fau_count;
+};
+
+/* Fill a Valhall COMPUTE job. The descriptor is two sections:
+ *
+ *    JOB_HEADER   type, dependencies, next job (written when the job is
+ *                 queued)
+ *    PAYLOAD      workgroup size, "allow merging workgroups", task split
+ *                 (increment and axis), workgroup count x/y/z    <- patched
+ *                 workgroup offset x/y/z (always zero here), and the shader
+ *                 environment (resources, shader, thread storage, FAUs)
+ *
+ * This is the only place that packs the payload: dispatches, precompiled
+ * kernels and the compute jobs of render batches all come here, so they agree
+ * on the task split and on what a patcher may rewrite. job points to a
+ * COMPUTE_JOB descriptor (panvk_cmd_alloc_desc(cmdbuf, COMPUTE_JOB)). */
+static inline void
+panvk_jm_fill_compute_job(struct panvk_physical_device *phys_dev,
+                          const struct panvk_jm_compute_job_info *info,
+                          void *job)
+{
+   const struct panvk_shader_variant *shader = info->shader;
+   unsigned task_axis = MALI_TASK_AXIS_X;
+   unsigned task_increment = 1;
+
+   if (info->gpu_wg_count) {
+      /* Pick the same conservative split as the CSF backend does for
+       * indirect dispatches. The increment gets clamped by the job size
+       * along the axis. */
+      task_increment = pan_calc_workgroups_per_task(&shader->cs.local_size,
+                                                    &phys_dev->kmod.dev->props);
+   } else {
+      panvk_per_arch(calculate_task_axis_and_increment)(
+         shader, phys_dev, &info->wg_count, &task_axis, &task_increment);
+   }
+
+   pan_section_pack(job, COMPUTE_JOB, PAYLOAD, cfg) {
+      cfg.workgroup_size_x = shader->cs.local_size.x;
+      cfg.workgroup_size_y = shader->cs.local_size.y;
+      cfg.workgroup_size_z = shader->cs.local_size.z;
+      cfg.allow_merging_workgroups = shader->info.cs.allow_merging_workgroups;
+      cfg.task_increment = task_increment;
+      cfg.task_axis = task_axis;
+
+      /* A GPU-patched job must be a valid job even before it is patched. */
+      cfg.workgroup_count_x = info->gpu_wg_count ? 1 : info->wg_count.x;
+      cfg.workgroup_count_y = info->gpu_wg_count ? 1 : info->wg_count.y;
+      cfg.workgroup_count_z = info->gpu_wg_count ? 1 : info->wg_count.z;
+
+      cfg.compute.resources = info->res_table;
+      cfg.compute.shader = panvk_priv_mem_dev_addr(shader->spd);
+      cfg.compute.thread_storage = info->tsd;
+      cfg.compute.fau = info->fau;
+      cfg.compute.fau_count = info->fau_count;
+   }
+}
+#endif
+
 /* What GPU-patched jobs are predicated on, see panlib_jm_predicate_pass() in
  * libpan/jm_patch.h. A null address means "always run". */
 struct panvk_jm_predicate {

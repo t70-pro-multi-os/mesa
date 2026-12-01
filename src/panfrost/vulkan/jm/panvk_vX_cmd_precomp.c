@@ -65,34 +65,20 @@ panvk_per_arch(dispatch_precomp)(struct panvk_precomp_ctx *ctx,
    assert(tld);
 
 #if PAN_ARCH >= 9
-   struct panvk_physical_device *phys_dev =
-      to_panvk_physical_device(dev->vk.physical);
-   unsigned task_axis = MALI_TASK_AXIS_X;
-   unsigned task_increment = 1;
-
-   panvk_per_arch(calculate_task_axis_and_increment)(
-      shader, phys_dev, &dim, &task_axis, &task_increment);
-
    /* Precompiled kernels take their arguments through FAUs only, they have
     * no resource table. The FAU count covers the sysvals and the arguments,
     * like on CSF. */
-   pan_section_pack(job.cpu, COMPUTE_JOB, PAYLOAD, cfg) {
-      cfg.workgroup_size_x = shader->cs.local_size.x;
-      cfg.workgroup_size_y = shader->cs.local_size.y;
-      cfg.workgroup_size_z = shader->cs.local_size.z;
-      cfg.allow_merging_workgroups = shader->info.cs.allow_merging_workgroups;
-      cfg.task_increment = task_increment;
-      cfg.task_axis = task_axis;
-      cfg.workgroup_count_x = grid.count[0];
-      cfg.workgroup_count_y = grid.count[1];
-      cfg.workgroup_count_z = grid.count[2];
+   const struct panvk_jm_compute_job_info job_info = {
+      .shader = shader,
+      .wg_count = dim,
+      .tsd = tld,
+      .fau = push_uniforms.gpu,
+      .fau_count =
+         DIV_ROUND_UP(BIFROST_PRECOMPILED_KERNEL_SYSVALS_SIZE + data_size, 8),
+   };
 
-      cfg.compute.shader = panvk_priv_mem_dev_addr(shader->spd);
-      cfg.compute.thread_storage = tld;
-      cfg.compute.fau = push_uniforms.gpu;
-      cfg.compute.fau_count = DIV_ROUND_UP(
-         BIFROST_PRECOMPILED_KERNEL_SYSVALS_SIZE + data_size, 8);
-   }
+   panvk_jm_fill_compute_job(to_panvk_physical_device(dev->vk.physical),
+                             &job_info, job.cpu);
 #else
    pan_pack_work_groups_compute(
       pan_section_ptr(job.cpu, COMPUTE_JOB, INVOCATION), grid.count[0],

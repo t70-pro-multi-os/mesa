@@ -194,42 +194,21 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
       return;
 
 #if PAN_ARCH >= 9
-   struct panvk_physical_device *phys_dev =
-      to_panvk_physical_device(cmdbuf->vk.base.device->physical);
-   unsigned task_axis = MALI_TASK_AXIS_X;
-   unsigned task_increment;
-
-   if (indirect) {
-      /* The workgroup count is only known by the GPU, pick the same
-       * conservative split as the CSF backend does for indirect dispatches.
-       * The increment gets clamped by the job size along the axis. */
-      task_increment = pan_calc_workgroups_per_task(&cs->cs.local_size,
-                                                    &phys_dev->kmod.dev->props);
-   } else {
-      panvk_per_arch(calculate_task_axis_and_increment)(
-         cs, phys_dev, &wg_count, &task_axis, &task_increment);
-   }
-
    /* Valhall has a single flat payload section. For indirect dispatches the
     * workgroup counts are patched by panlib_indirect_dispatch(). */
-   pan_section_pack(job.cpu, COMPUTE_JOB, PAYLOAD, cfg) {
-      cfg.workgroup_size_x = cs->cs.local_size.x;
-      cfg.workgroup_size_y = cs->cs.local_size.y;
-      cfg.workgroup_size_z = cs->cs.local_size.z;
-      cfg.allow_merging_workgroups = cs->info.cs.allow_merging_workgroups;
-      cfg.task_increment = task_increment;
-      cfg.task_axis = task_axis;
+   const struct panvk_jm_compute_job_info job_info = {
+      .shader = cs,
+      .wg_count = wg_count,
+      .gpu_wg_count = indirect,
+      .res_table = cs_desc_state->res_table,
+      .tsd = tsd,
+      .fau = cmdbuf->state.compute.push_uniforms,
+      .fau_count = cs->fau.total_count,
+   };
 
-      cfg.workgroup_count_x = indirect ? 1 : wg_count.x;
-      cfg.workgroup_count_y = indirect ? 1 : wg_count.y;
-      cfg.workgroup_count_z = indirect ? 1 : wg_count.z;
-
-      cfg.compute.resources = cs_desc_state->res_table;
-      cfg.compute.shader = panvk_priv_mem_dev_addr(cs->spd);
-      cfg.compute.thread_storage = tsd;
-      cfg.compute.fau = cmdbuf->state.compute.push_uniforms;
-      cfg.compute.fau_count = cs->fau.total_count;
-   }
+   panvk_jm_fill_compute_job(
+      to_panvk_physical_device(cmdbuf->vk.base.device->physical), &job_info,
+      job.cpu);
 #else
    if (!indirect) {
       pan_pack_work_groups_compute(
