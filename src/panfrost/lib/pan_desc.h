@@ -329,6 +329,18 @@ pan_calc_total_wls_size(unsigned wls_size, unsigned wls_instances,
    return size * wls_instances * max_core_id_plus_one;
 }
 
+static inline struct pan_image_block_size
+pan_effective_tile_block_size(unsigned tile_size)
+{
+   /* Tile is either a square or a rect whose width is twice the height. */
+   unsigned shift_h = util_logbase2(tile_size);
+   unsigned shift_w = shift_h + 1;
+   unsigned h = 1 << (shift_h >> 1);
+   unsigned w = 1 << (shift_w >> 1);
+
+   return (struct pan_image_block_size){w, h};
+}
+
 #ifdef PAN_ARCH
 
 static inline enum mali_sample_pattern
@@ -352,18 +364,6 @@ pan_sample_pattern(unsigned samples)
    default:
       UNREACHABLE("Unsupported sample count");
    }
-}
-
-static inline struct pan_image_block_size
-pan_effective_tile_block_size(unsigned tile_size)
-{
-   /* Tile is either a square or a rect whose width is twice the height. */
-   unsigned shift_h = util_logbase2(tile_size);
-   unsigned shift_w = shift_h + 1;
-   unsigned h = 1 << (shift_h >> 1);
-   unsigned w = 1 << (shift_w >> 1);
-
-   return (struct pan_image_block_size){w, h};
 }
 
 #if PAN_ARCH >= 7
