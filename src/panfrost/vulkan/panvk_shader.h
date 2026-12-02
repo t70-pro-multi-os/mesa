@@ -29,7 +29,16 @@
 extern const struct vk_device_shader_ops panvk_per_arch(device_shader_ops);
 
 #define MAX_RTS 8
+
+/* Vertex attribute descriptors at the start of the VS driver set (Valhall) or
+ * of the VS attribute table (Bifrost), one per vertex input location. Indices
+ * above 15 don't fit the immediate form of LD_ATTR: the compiler loads them
+ * through a register handle. */
+#if PAN_ARCH == 9
+#define MAX_VS_ATTRIBS 32
+#else
 #define MAX_VS_ATTRIBS 16
+#endif
 
 #if PAN_ARCH < 9
 

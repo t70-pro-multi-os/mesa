@@ -28,7 +28,14 @@
 #include "pan_fb.h"
 #include "pan_props.h"
 
+/* One vertex buffer per attribute at most, see MAX_VS_ATTRIBS.
+ * csf/panvk_cmd_buffer.h also defines MAX_VBS as 16, the value used here on
+ * every architecture but v9. */
+#if PAN_ARCH == 9
+#define MAX_VBS 32
+#else
 #define MAX_VBS 16
+#endif
 
 #if PAN_ARCH < 10
 #define MAX_FRAMEBUFFER_DIMENSION (1 << 14)

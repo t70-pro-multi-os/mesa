@@ -549,6 +549,20 @@ prepare_vs_driver_set(struct panvk_cmd_buffer *cmdbuf, uint32_t repeat_count)
    uint32_t vb_offset = vs_desc_info->dyn_bufs.count + MAX_VS_ATTRIBS + 1;
    uint32_t desc_count = vb_offset + vb_count;
 
+   /* The layout of the set is fixed, but the vertex shader only loads the
+    * attribute descriptors of the inputs it reads, and the indirect draw
+    * helper only patches those of the vertex input state: the slots above
+    * both are left as they are. */
+   const struct panvk_shader *vs = cmdbuf->state.gfx.vs.shader;
+   uint64_t inputs_read = 0;
+   for (unsigned v = 0; v < panvk_shader_num_variants(MESA_SHADER_VERTEX); v++)
+      inputs_read |= vs->variants[v].info.attributes_read;
+
+   const uint32_t attrib_count =
+      MIN2(util_last_bit(vi->attributes_valid |
+                         (uint32_t)(inputs_read >> VERT_ATTRIB_GENERIC0)),
+           MAX_VS_ATTRIBS);
+
    const struct panvk_descriptor_state *desc_state =
       &cmdbuf->state.gfx.desc_state;
    struct pan_ptr driver_set = panvk_cmd_alloc_dev_mem(
@@ -560,7 +574,7 @@ prepare_vs_driver_set(struct panvk_cmd_buffer *cmdbuf, uint32_t repeat_count)
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
 
    for (uint32_t r = 0; r < repeat_count; r++) {
-      for (uint32_t i = 0; i < MAX_VS_ATTRIBS; i++) {
+      for (uint32_t i = 0; i < attrib_count; i++) {
          if (vi->attributes_valid & BITFIELD_BIT(i)) {
             emit_vs_attrib(cmdbuf, i, vb_offset,
                            (struct mali_attribute_packed *)(&descs[i]));
@@ -573,6 +587,14 @@ prepare_vs_driver_set(struct panvk_cmd_buffer *cmdbuf, uint32_t repeat_count)
             }
          }
       }
+
+      /* pandecode decodes every slot of the resource table entry: zero the
+       * unused ones so that recycled descriptor pool memory holds valid null
+       * descriptors when tracing or dumping. */
+      if ((PANVK_DEBUG(TRACE) || PANVK_DEBUG(DUMP)) &&
+          attrib_count < MAX_VS_ATTRIBS)
+         memset(&descs[attrib_count], 0,
+                (MAX_VS_ATTRIBS - attrib_count) * sizeof(*descs));
 
       /* Dummy sampler always comes right after the vertex attribs. */
       pan_cast_and_pack(&descs[MAX_VS_ATTRIBS], SAMPLER, cfg) {
