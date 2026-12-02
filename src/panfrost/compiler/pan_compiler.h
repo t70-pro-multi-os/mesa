@@ -540,7 +540,8 @@ struct pan_shader_info {
    unsigned ubo_count;
    unsigned attributes_read_count;
    unsigned attribute_count;
-   unsigned attributes_read;
+   /* nir_shader_info::inputs_read of a vertex shader */
+   uint64_t attributes_read;
    uint64_t images_used;
 
    struct {
