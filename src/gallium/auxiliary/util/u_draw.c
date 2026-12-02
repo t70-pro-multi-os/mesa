@@ -227,13 +227,15 @@ util_draw_indirect(struct pipe_context *pipe,
    if (!draw_count)
       return;
 
-   if (indirect->stride)
-      num_params = MIN2(indirect->stride / 4, num_params);
+   /* Draw i reads num_params words at i * stride. A stride smaller than a
+    * command makes the commands overlap, a larger one leaves gaps, so the
+    * last command is what bounds the range. */
    params = (uint32_t *)
       pipe_buffer_map_range(pipe,
                             indirect->buffer,
                             indirect->offset,
-                            (num_params * indirect->draw_count) * sizeof(uint32_t),
+                            (draw_count - 1) * indirect->stride +
+                               num_params * sizeof(uint32_t),
                             PIPE_MAP_READ,
                             &transfer);
    if (!transfer) {
