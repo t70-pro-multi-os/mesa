@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <assert.h>
+
 #include "util/macros.h"
 
 #include "kmod/pan_kmod.h"
@@ -84,6 +86,41 @@ uint32_t
 pan_query_compressed_formats(const struct pan_kmod_dev_props *props)
 {
    return props->texture_features[0];
+}
+
+static bool
+pan_query_texture_format(const struct pan_kmod_dev_props *props,
+                         unsigned format)
+{
+   assert(format < 32 * ARRAY_SIZE(props->texture_features));
+   return props->texture_features[format / 32] & BITFIELD_BIT(format % 32);
+}
+
+/* Check for narrow (8-bit per channel) ASTC decoding, the RGBA8 decode mode of
+ * EXT_texture_compression_astc_decode_mode and VK_EXT_astc_decode_mode. It is
+ * introduced in v7 and advertised through the TEXTURE_FEATURES bits of the
+ * ASTC 2D and 3D NARROW formats. Those are formats 62 and 63
+ * (TEXTURE_FEATURES_1 bits 30 and 31) up to v9 and formats 30 and 31
+ * (TEXTURE_FEATURES_0) from v10 on, as the Format enums of the genxml files
+ * say. With with_3d, the decode mode also applies to 3D ASTC textures, so 3D
+ * narrow decoding is required too when 3D ASTC is supported.
+ */
+bool
+pan_query_astc_narrow_decode(const struct pan_kmod_dev_props *props,
+                             bool with_3d)
+{
+   const unsigned astc_3d_ldr = 20;
+   unsigned arch = pan_arch(props->gpu_id);
+
+   if (arch < 7)
+      return false;
+
+   unsigned narrow_2d = arch >= 10 ? 30 : 62;
+   unsigned narrow_3d = narrow_2d + 1;
+
+   return pan_query_texture_format(props, narrow_2d) &&
+          (!with_3d || !pan_query_texture_format(props, astc_3d_ldr) ||
+           pan_query_texture_format(props, narrow_3d));
 }
 
 /* Check for AFBC hardware support. AFBC is introduced in v5. Implementations

@@ -30,6 +30,9 @@ unsigned pan_query_thread_tls_alloc(const struct pan_kmod_dev_props *props);
 
 uint32_t pan_query_compressed_formats(const struct pan_kmod_dev_props *props);
 
+bool pan_query_astc_narrow_decode(const struct pan_kmod_dev_props *props,
+                                  bool with_3d);
+
 unsigned pan_query_core_count(const struct pan_kmod_dev_props *props);
 unsigned pan_query_core_id_range(const struct pan_kmod_dev_props *props);
 
