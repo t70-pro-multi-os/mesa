@@ -29,9 +29,12 @@
 
 #include "kmod/pan_kmod.h"
 
+#include "util/libsync.h"
+
 #include "drm-uapi/panfrost_drm.h"
 
-static void
+/* Returns whether a job chain was submitted. */
+static bool
 panvk_queue_submit_batch(struct panvk_gpu_queue *queue,
                          struct panvk_cmd_buffer *cmdbuf,
                          struct panvk_batch *batch, uint32_t *bos,
@@ -153,6 +156,8 @@ panvk_queue_submit_batch(struct panvk_gpu_queue *queue,
       pandecode_next_frame(dev->debug.decode_ctx);
 
    batch->issued = true;
+
+   return batch->vtc_jc.first_job || batch->frag_jc.first_job;
 }
 
 static void
@@ -176,6 +181,57 @@ panvk_queue_transfer_sync(struct panvk_gpu_queue *queue, uint32_t syncobj)
    assert(!ret);
 
    close(handle.fd);
+}
+
+/* Replace the fence of the queue sync object with one that signals when all
+ * the fences of syncobjs[] have, syncobjs[0] being the queue sync object
+ * itself. A submission that queues no job has its waits merged this way, so
+ * that its signal operations and everything submitted after it on the queue
+ * come after them. If the fences can't be merged, wait for them here. */
+static void
+panvk_queue_merge_waits(struct panvk_gpu_queue *queue, uint32_t *syncobjs,
+                        unsigned count)
+{
+   struct panvk_device *dev = to_panvk_device(queue->vk.base.device);
+   int merged_fd = -1;
+   int ret = 0;
+
+   assert(count > 0 && syncobjs[0] == queue->sync);
+
+   for (unsigned i = 0; i < count; i++) {
+      int fd = -1;
+
+      ret = pan_kmod_sync_export_file(dev->kmod.dev, syncobjs[i], &fd);
+      if (ret)
+         break;
+
+      if (merged_fd < 0) {
+         merged_fd = fd;
+         continue;
+      }
+
+      const int new_fd = sync_merge("panvk", merged_fd, fd);
+      close(fd);
+      if (new_fd < 0) {
+         ret = -1;
+         break;
+      }
+
+      close(merged_fd);
+      merged_fd = new_fd;
+   }
+
+   if (!ret)
+      ret = pan_kmod_sync_import_file(dev->kmod.dev, queue->sync, merged_fd);
+
+   if (merged_fd >= 0)
+      close(merged_fd);
+
+   if (ret) {
+      ret = pan_kmod_sync_wait(dev->kmod.dev, syncobjs, count, INT64_MAX,
+                               DRM_SYNCOBJ_WAIT_FLAGS_WAIT_ALL, NULL);
+      assert(!ret);
+   }
 }
 
 static void
@@ -250,6 +306,8 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
       semaphores[i + 1] = syncobj->syncobj;
    }
 
+   bool queued_jobs = false;
+
    for (uint32_t j = 0; j < submit->command_buffer_count; ++j) {
       struct panvk_cmd_buffer *cmdbuf =
          container_of(submit->command_buffers[j], struct panvk_cmd_buffer, vk);
@@ -312,12 +370,18 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
 
          panvk_add_wait_event_syncobjs(batch, in_fences, &nr_in_fences);
 
-         panvk_queue_submit_batch(queue, cmdbuf, batch, bos, nr_bos, in_fences,
-                                  nr_in_fences);
+         queued_jobs |= panvk_queue_submit_batch(queue, cmdbuf, batch, bos,
+                                                 nr_bos, in_fences,
+                                                 nr_in_fences);
 
          panvk_signal_event_syncobjs(queue, batch);
       }
    }
+
+   /* The waits of a submission that queued nothing must still come before
+    * its signal operations, which take the queue sync object. */
+   if (!queued_jobs && submit->wait_count > 0)
+      panvk_queue_merge_waits(queue, semaphores, nr_semaphores);
 
    /* Transfer the out fence to signal semaphores */
    for (unsigned i = 0; i < submit->signal_count; i++) {
