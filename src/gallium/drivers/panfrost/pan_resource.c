@@ -1617,8 +1617,6 @@ panfrost_ptr_map(struct pipe_context *pctx, struct pipe_resource *resource,
       return staging->bo->ptr.cpu;
    }
 
-   bool already_mapped = bo->ptr.cpu != NULL;
-
    /* If we haven't already mmaped, now's the time */
    if (panfrost_bo_mmap(bo))
       return NULL;
@@ -1669,9 +1667,14 @@ panfrost_ptr_map(struct pipe_context *pctx, struct pipe_resource *resource,
       copy_resource = false;
    }
 
+   /* The BO of a persistently mappable resource is not replaced once a map
+    * has returned a pointer into it. Whether the BO has a CPU mapping does
+    * not tell: a BO from the BO cache may keep the mapping of its previous
+    * user.
+    */
    if (create_new_bo &&
        (!(resource->flags & PIPE_RESOURCE_FLAG_MAP_PERSISTENT) ||
-        !already_mapped)) {
+        !rsrc->bo_mapped)) {
       /* Make sure we re-emit any descriptors using this resource */
       panfrost_dirty_state_all(ctx);
 
@@ -1782,6 +1785,9 @@ panfrost_ptr_map(struct pipe_context *pctx, struct pipe_resource *resource,
             rsrc->index_cache, util_format_get_blocksize(rsrc->base.format),
             transfer->base.box.x, transfer->base.box.width);
       }
+
+      if (resource->flags & PIPE_RESOURCE_FLAG_MAP_PERSISTENT)
+         rsrc->bo_mapped = true;
 
       return bo->ptr.cpu + rsrc->plane.layout.slices[level].offset_B +
              box->z * transfer->base.layer_stride +

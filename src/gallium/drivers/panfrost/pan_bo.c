@@ -121,9 +121,27 @@ err_alloc:
 }
 
 static void
+panfrost_bo_munmap(struct panfrost_bo *bo)
+{
+   PAN_TRACE_FUNC(PAN_TRACE_GL_BO);
+
+   if (!bo->ptr.cpu)
+      return;
+
+   if (os_munmap((void *)(uintptr_t)bo->ptr.cpu, panfrost_bo_size(bo))) {
+      mesa_loge("munmap failed: %s", strerror(errno));
+      abort();
+   }
+
+   bo->ptr.cpu = NULL;
+}
+
+static void
 panfrost_bo_free(struct panfrost_bo *bo)
 {
    PAN_TRACE_FUNC(PAN_TRACE_GL_BO);
+
+   panfrost_bo_munmap(bo);
 
    struct pan_kmod_bo *kmod_bo = bo->kmod_bo;
    struct pan_kmod_vm *vm = bo->dev->kmod.vm;
@@ -193,6 +211,11 @@ panfrost_bo_cache_mark_purgeable(struct panfrost_device *dev,
 {
    list_del(&bo->unmarked_link);
    dev->bo_cache.unmarked_size -= panfrost_bo_size(bo);
+
+   /* The kernel cannot reclaim the pages of a GEM shmem object while a CPU
+    * mapping of it exists, so the mapping goes first.
+    */
+   panfrost_bo_munmap(bo);
    pan_kmod_bo_make_evictable(bo->kmod_bo);
 }
 
@@ -376,22 +399,6 @@ panfrost_bo_mmap(struct panfrost_bo *bo)
    return 0;
 }
 
-static void
-panfrost_bo_munmap(struct panfrost_bo *bo)
-{
-   PAN_TRACE_FUNC(PAN_TRACE_GL_BO);
-
-   if (!bo->ptr.cpu)
-      return;
-
-   if (os_munmap((void *)(uintptr_t)bo->ptr.cpu, panfrost_bo_size(bo))) {
-      mesa_loge("munmap failed: %s", strerror(errno));
-      abort();
-   }
-
-   bo->ptr.cpu = NULL;
-}
-
 struct panfrost_bo *
 panfrost_bo_create(struct panfrost_device *dev, size_t size, uint32_t flags,
                    const char *label)
@@ -498,8 +505,15 @@ panfrost_bo_unreference(struct panfrost_bo *bo)
     * the slot has been returned already.
     */
    if (bo->dev && p_atomic_read(&bo->refcnt) == 0) {
-      /* When the reference count goes to zero, we need to cleanup */
-      panfrost_bo_munmap(bo);
+      /* A BO that goes to the cache keeps its CPU mapping until the cache
+       * marks it purgeable, see panfrost_bo_cache_mark_purgeable(): taking it
+       * back before that costs no mmap and no page faults on the pages it had
+       * touched. The mapping is dropped here on 32-bit systems, whose address
+       * space is too small to hold the mappings of unused BOs, and when
+       * overflow checking has changed the protection of pool BO pages.
+       */
+      if (sizeof(void *) < 8 || (dev->debug & PAN_DBG_OVERFLOW))
+         panfrost_bo_munmap(bo);
 
       if (dev->debug & (PAN_DBG_TRACE | PAN_DBG_SYNC))
          pandecode_inject_free(dev->decode_ctx, bo->ptr.gpu,

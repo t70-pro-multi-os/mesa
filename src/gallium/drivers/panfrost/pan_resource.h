@@ -97,6 +97,12 @@ struct panfrost_resource {
    /* Whether the resource owns the backing BO's label */
    bool owns_label;
 
+   /* Whether a map of the resource has returned a pointer into bo. Only
+    * tracked for resources created for persistent mapping: a persistent map
+    * may still use bo, which must then stay the resource's BO.
+    */
+   bool bo_mapped;
+
    /* CRC state */
    struct pan_crc_state crc_state;
 
