@@ -371,6 +371,43 @@ set_provoking_vertex_mode(struct panvk_cmd_buffer *cmdbuf,
       state->render.first_provoking_vertex = U_TRISTATE_YES;
 }
 
+/* All the draws of a batch share the provoking vertex mode of its tiler
+ * contexts and framebuffer descriptors. A draw that wants the other mode
+ * after the batch got its tiler contexts starts a new batch: the render pass
+ * goes on there, its attachments stored and loaded again as after a barrier.
+ * This lets the mode change within a render pass, from one pipeline to the
+ * next or through vkCmdSetProvokingVertexModeEXT(). vk_meta draws take the
+ * mode of the batch. Call this before anything of the draw is queued: it may
+ * close the current batch. */
+static void
+split_batch_on_provoking_vertex_change(struct panvk_cmd_buffer *cmdbuf)
+{
+   struct panvk_cmd_graphics_state *state = &cmdbuf->state.gfx;
+
+   if (state->vk_meta ||
+       state->render.first_provoking_vertex == U_TRISTATE_UNSET)
+      return;
+
+   /* Draws with rasterization discarded don't reach the tiler: they keep
+    * the mode of the batch. */
+   if (cmdbuf->vk.dynamic_graphics_state.rs.rasterizer_discard_enable)
+      return;
+
+   const enum u_tristate first_provoking_vertex = u_tristate_make(
+      cmdbuf->vk.dynamic_graphics_state.rs.provoking_vertex ==
+      VK_PROVOKING_VERTEX_MODE_FIRST_VERTEX_EXT);
+
+   if (state->render.first_provoking_vertex == first_provoking_vertex)
+      return;
+
+   if (cmdbuf->cur_batch && cmdbuf->cur_batch->tiler.ctx_descs.gpu) {
+      panvk_per_arch(cmd_close_batch)(cmdbuf);
+      panvk_per_arch(cmd_open_batch)(cmdbuf);
+   }
+
+   state->render.first_provoking_vertex = first_provoking_vertex;
+}
+
 static void
 prepare_vi(struct panvk_cmd_buffer *cmdbuf)
 {
@@ -2302,6 +2339,8 @@ clamp_index_count(const struct panvk_cmd_buffer *cmdbuf, uint32_t first_index,
 static void
 panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
 {
+   split_batch_on_provoking_vertex_change(cmdbuf);
+
    /* Statistics count the draw of the application, whatever it becomes,
     * rasterizer discard included. */
    panvk_per_arch(jm_query_count_draw)(cmdbuf, &draw->info, draw->first_draw);
