@@ -62,6 +62,9 @@
  *    (primitive restart is unrolled on the GPU first):
  *
  *       [heap init]      WRITE_VALUE, once per batch
+ *       [draw count]     COMPUTE panlib_resolve_indirect_draws: the command
+ *                        of a draw with a count buffer, emptied if the draw
+ *                        is past the count
  *       [unroll restart] COMPUTE panlib_unroll_restart
  *       [VS parameters]  COMPUTE panlib_draw_indirect_array_helper without
  *                        jobs: gl_BaseVertex/gl_BaseInstance/gl_DrawID and
@@ -112,7 +115,7 @@
 
 /* How many jobs the stages of a chain may queue in front of the jobs of the
  * draw itself. Only used to reserve job indices, so it is generous: the
- * longest chain queues ten, and the slots above need room for a few more.
+ * longest chain queues eleven, and the slots above need room for a few more.
  * Under conditional rendering, panvk_jm_add_predicated_job() may queue a
  * predicate patcher in front of a stage's job: those patchers are not part
  * of this bound, jm_draw_prepare() reserves one for each of the jobs on top
@@ -183,7 +186,9 @@ panvk_jm_poly_needed(const struct panvk_cmd_buffer *cmdbuf)
  * here, and add what the next ones need. */
 struct panvk_jm_poly_chain {
    /* The draw the application asked for. If it is indirect, it is a single
-    * draw: indirect.draw_count is 1 and there is no count buffer. */
+    * draw: indirect.draw_count is 1. A count buffer only lives until the
+    * draw count stage, which replaces the command by one that carries the
+    * outcome. */
    struct panvk_draw_info api;
 
    /* Index of the draw in its draw call (gl_DrawID). */
@@ -329,8 +334,9 @@ panvk_jm_poly_add_compute_job(struct panvk_cmd_buffer *cmdbuf,
 
 /* Draw with the current state, which has a geometry shader bound
  * (panvk_jm_poly_needed()). info is the draw of the application: direct, or
- * a single indirect draw (indirect.draw_count == 1, no count buffer) whose
- * index in its draw call is first_draw. */
+ * a single indirect draw (indirect.draw_count == 1) whose index in its draw
+ * call is first_draw. If it has a count buffer, the draw only happens when
+ * first_draw is below the count. */
 void panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
                                   const struct panvk_draw_info *info,
                                   uint32_t first_draw);

@@ -494,6 +494,61 @@ poly_stage_heap_init(struct panvk_cmd_buffer *cmdbuf,
    return VK_SUCCESS;
 }
 
+/* Stage: resolve the draw count. A draw of vkCmdDraw*IndirectCount only
+ * happens if its index is below the count in the count buffer, which is for
+ * the GPU to read. The stages below size their jobs and take heap memory
+ * from the command of the draw, so they are given a copy of it that a
+ * kernel leaves empty when the draw doesn't happen: an empty command runs
+ * no shader and rasterizes nothing. From here on the chain has an ordinary
+ * indirect draw, without a count buffer. */
+static VkResult
+poly_stage_draw_count(struct panvk_cmd_buffer *cmdbuf,
+                      struct panvk_jm_poly_chain *chain)
+{
+   struct panvk_draw_info *api = &chain->api;
+
+   if (!api->indirect.count_buffer_dev_addr)
+      return VK_SUCCESS;
+
+   assert(api->indirect.buffer_dev_addr && chain->gpu_params);
+
+   struct pan_ptr cmd = panvk_cmd_alloc_dev_mem(
+      cmdbuf, desc, sizeof(VkDrawIndexedIndirectCommand), 4);
+   if (!cmd.gpu)
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+   const struct panvk_jm_predicate pred = panvk_jm_cmd_predicate(cmdbuf);
+   const struct panlib_resolve_indirect_draws_args args = {
+      .out_cmds = cmd.gpu,
+      .cmds = api->indirect.buffer_dev_addr,
+
+      /* The one draw of the chain, which is draw first_draw of its draw
+       * call. */
+      .cmd_stride = 0,
+      .max_draw_count = chain->first_draw + 1,
+      .draw_count_addr = api->indirect.count_buffer_dev_addr,
+      .first_draw = chain->first_draw,
+
+      .pred_addr = pred.addr,
+      .pred_inverted = pred.inverted,
+   };
+
+   struct panvk_precomp_ctx ctx = panvk_per_arch(precomp_cs)(cmdbuf);
+   panlib_resolve_indirect_draws_struct(&ctx,
+                                        panvk_jm_poly_kernel_grid(chain, 1),
+                                        panvk_jm_poly_kernel_barrier(chain),
+                                        args, api->index.index_size != 0);
+   panvk_jm_poly_job_queued(cmdbuf, chain);
+
+   /* The stages that follow read the command through chain->api and
+    * chain->ia, which are the same draw at this point. */
+   api->indirect.buffer_dev_addr = cmd.gpu;
+   api->indirect.count_buffer_dev_addr = 0;
+   chain->ia = *api;
+
+   return VK_SUCCESS;
+}
+
 /* Stage: unroll primitive restart. The input assembly draw becomes an
  * indexed indirect draw of lists whose indices are in the heap. */
 static VkResult
@@ -955,10 +1010,9 @@ poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
    /* TODO: multiview. The feature (multiviewGeometryShader) is off. */
    assert(cmdbuf->state.gfx.render.view_mask == 0);
 
-   /* TODO: multidraw. The caller hands indirect draws over one by one, and a
-    * count buffer can't be honoured by the setup stage. */
-   assert(!indirect || (info->indirect.draw_count == 1 &&
-                        info->indirect.count_buffer_dev_addr == 0));
+   /* panvk_cmd_draw() hands the draws of an indirect draw call over one at a
+    * time, each with its index in its draw call as first_draw. */
+   assert(!indirect || info->indirect.draw_count == 1);
 
    *chain = (struct panvk_jm_poly_chain){
       .api = *info,
@@ -1037,6 +1091,7 @@ panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
    static VkResult (*const stages[])(struct panvk_cmd_buffer *,
                                      struct panvk_jm_poly_chain *) = {
       poly_stage_heap_init,
+      poly_stage_draw_count,
       poly_stage_unroll_restart,
       poly_stage_vs_params,
       poly_stage_setup_indirect,
