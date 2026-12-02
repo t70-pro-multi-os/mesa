@@ -168,6 +168,12 @@ enum panvk_jm_query_results_from {
     * the query closes the batch. Inside a render pass that means the
     * framebuffer is written out and read back for what follows. */
    PANVK_JM_QUERY_RESULTS_FROM_FRAGMENT_JOBS,
+
+   /* Jobs of the vertex/tiler/compute chain, in the batches the query was
+    * active in, the one it ends in included. The batch is left open and the
+    * query is made available once it is done, see
+    * panvk_per_arch(cmd_defer_write_value)(). */
+   PANVK_JM_QUERY_RESULTS_FROM_VTC_JOBS,
 };
 
 struct panvk_jm_query_ops {
@@ -216,6 +222,145 @@ static const struct panvk_jm_query_ops occlusion_query_ops = {
    .end = end_occlusion_query,
 };
 
+#if PAN_ARCH == 9
+/*
+ * Queries made of counters
+ * ========================
+ *
+ * Primitives generated, transform feedback and pipeline statistics queries.
+ * Beginning one points the counters of the command buffer
+ * (panvk_cmd_query.h) at the reports of the query, and that is all this file
+ * has to do with what gets counted: the draws and dispatches look at
+ * cmd->state.queries and add to the counters that are active. Ending it
+ * stores what was added on the CPU and stops the counters.
+ */
+
+/* The counters of the command buffer a query of this pool drives, in the
+ * order of the results of the query. Returns how many there are. */
+static uint32_t
+get_query_counters(struct panvk_cmd_buffer *cmd,
+                   const struct panvk_query_pool *pool, uint32_t index,
+                   struct panvk_query_counter *counters[PANVK_QUERY_STAT_COUNT])
+{
+   struct panvk_jm_query_state *state = &cmd->state.queries;
+   uint32_t count = 0;
+
+   switch (pool->vk.query_type) {
+   case VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT:
+      counters[count++] = &state->prims_generated[index];
+      break;
+
+   case VK_QUERY_TYPE_TRANSFORM_FEEDBACK_STREAM_EXT:
+      for (unsigned i = 0; i < PANVK_QUERY_XFB_COUNTERS; i++)
+         counters[count++] = &state->xfb[index][i];
+      break;
+
+   case VK_QUERY_TYPE_PIPELINE_STATISTICS:
+      /* The results are in the order of the bits. */
+      u_foreach_bit(stat, pool->vk.pipeline_statistics) {
+         assert(stat < PANVK_QUERY_STAT_COUNT);
+         counters[count++] = &state->stats[stat];
+      }
+      break;
+
+   default:
+      UNREACHABLE("Not a query made of counters");
+   }
+
+   assert(count == pool->result_count);
+
+   return count;
+}
+
+static void
+begin_counter_query(struct panvk_cmd_buffer *cmd,
+                    struct panvk_query_pool *pool, uint32_t query,
+                    UNUSED VkQueryControlFlags flags, uint32_t index)
+{
+   struct panvk_query_counter *counters[PANVK_QUERY_STAT_COUNT];
+   const uint32_t count = get_query_counters(cmd, pool, index, counters);
+
+   for (uint32_t i = 0; i < count; i++) {
+      /* One query of a type (and stream) at a time. */
+      assert(!panvk_query_counter_active(counters[i]));
+
+      *counters[i] = (struct panvk_query_counter){
+         .gpu_report = panvk_query_counter_report_dev_addr(
+            pool, query, i, PANVK_QUERY_COUNTER_GPU_REPORT),
+      };
+   }
+}
+
+static void
+end_counter_query(struct panvk_cmd_buffer *cmd, struct panvk_query_pool *pool,
+                  uint32_t query, uint32_t index)
+{
+   struct panvk_query_counter *counters[PANVK_QUERY_STAT_COUNT];
+   const uint32_t count = get_query_counters(cmd, pool, index, counters);
+   struct panvk_batch *batch = panvk_jm_reserve_jobs(cmd, count);
+
+   for (uint32_t i = 0; i < count; i++) {
+      /* What the command buffer counted itself goes in the CPU report, which
+       * holds the zero CmdBeginQueryIndexedEXT() queued for it: the job
+       * waits for that one, like it waits for everything else. */
+      if (counters[i]->cpu_value) {
+         panvk_emit_write_job(cmd, batch, MALI_WRITE_VALUE_TYPE_IMMEDIATE_64,
+                              panvk_query_counter_report_dev_addr(
+                                 pool, query, i,
+                                 PANVK_QUERY_COUNTER_CPU_REPORT),
+                              counters[i]->cpu_value);
+      }
+
+      *counters[i] = (struct panvk_query_counter){0};
+   }
+}
+
+static const struct panvk_jm_query_ops primitives_generated_query_ops = {
+   .index_count = POLY_MAX_VERTEX_STREAMS,
+   .results_from = PANVK_JM_QUERY_RESULTS_FROM_VTC_JOBS,
+   .begin = begin_counter_query,
+   .end = end_counter_query,
+};
+
+static const struct panvk_jm_query_ops transform_feedback_query_ops = {
+   .index_count = POLY_MAX_VERTEX_STREAMS,
+   .results_from = PANVK_JM_QUERY_RESULTS_FROM_VTC_JOBS,
+   .begin = begin_counter_query,
+   .end = end_counter_query,
+};
+
+static const struct panvk_jm_query_ops pipeline_statistics_query_ops = {
+   .index_count = 1,
+   .results_from = PANVK_JM_QUERY_RESULTS_FROM_VTC_JOBS,
+   .begin = begin_counter_query,
+   .end = end_counter_query,
+};
+
+void
+panvk_per_arch(jm_query_counter_add_gpu)(
+   struct panvk_cmd_buffer *cmd, const struct panvk_query_counter *counter,
+   uint64_t values, uint32_t value_stride, uint32_t value_count,
+   uint32_t multiplier)
+{
+   if (!panvk_query_counter_active(counter) || !value_count || !multiplier)
+      return;
+
+   assert(cmd->cur_batch);
+
+   const struct panlib_query_add_args push = {
+      .report = counter->gpu_report,
+      .values_addr = values,
+      .value_stride = value_stride,
+      .value_count = value_count,
+      .multiplier = multiplier,
+   };
+   struct panvk_precomp_ctx precomp_ctx = panvk_per_arch(precomp_cs)(cmd);
+
+   panlib_query_add_struct(&precomp_ctx, panlib_1d(1),
+                           PANLIB_BARRIER_JM_BARRIER, push);
+}
+#endif
+
 /* The types that can be begun and ended. A new type adds its ops here, the
  * layout of its queries in CreateQueryPool(), and nothing else in this
  * file. */
@@ -225,6 +370,14 @@ get_query_ops(const struct panvk_query_pool *pool)
    switch (pool->vk.query_type) {
    case VK_QUERY_TYPE_OCCLUSION:
       return &occlusion_query_ops;
+#if PAN_ARCH == 9
+   case VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT:
+      return &primitives_generated_query_ops;
+   case VK_QUERY_TYPE_TRANSFORM_FEEDBACK_STREAM_EXT:
+      return &transform_feedback_query_ops;
+   case VK_QUERY_TYPE_PIPELINE_STATISTICS:
+      return &pipeline_statistics_query_ops;
+#endif
    default:
       UNREACHABLE("Unsupported query type");
    }
@@ -282,6 +435,28 @@ panvk_per_arch(CmdEndQueryIndexedEXT)(VkCommandBuffer commandBuffer,
    /* Read before the batch is closed, which doesn't change it, but let's
     * not depend on that. */
    const uint32_t view_count = query_view_count(cmd);
+
+   if (ops->results_from == PANVK_JM_QUERY_RESULTS_FROM_VTC_JOBS) {
+      const bool had_batch = cmd->cur_batch != NULL;
+
+      ops->end(cmd, pool, query, index);
+
+      /* What ops->end() queued needs a batch, and so does the deferred
+       * write. If the batch was only opened for this, closing it is what
+       * makes the query available. */
+      if (!cmd->cur_batch)
+         panvk_per_arch(cmd_open_batch)(cmd);
+
+      for (uint32_t i = 0; i < view_count; i++) {
+         panvk_per_arch(cmd_defer_write_value)(
+            cmd, PANVK_JM_DEFERRED_WRITE_AVAILABILITY,
+            MALI_WRITE_VALUE_TYPE_IMMEDIATE_32,
+            panvk_query_available_dev_addr(pool, query + i), 1);
+      }
+
+      close_batch(cmd, had_batch);
+      return;
+   }
 
    ops->end(cmd, pool, query, index);
 

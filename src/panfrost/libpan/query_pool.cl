@@ -165,4 +165,30 @@ panlib_clear_query_result(uint64_t pool_addr, global uint32_t *available_addr,
       report_addr[i] = 0;
 }
 
+#if PAN_ARCH == 9
+/* Add to a report the sum of value_count 32-bit values that are in memory,
+ * value_stride bytes apart, times multiplier. For the counters of queries
+ * (vulkan/panvk_cmd_query.h) when what to add is only known on the GPU.
+ *
+ * Dispatched with a single invocation. The report is read, added to and
+ * written back without any protection: the job that runs this and the other
+ * jobs that add to the same report are kept apart by job order. */
+KERNEL(1)
+panlib_query_add(global uint64_t *report, uint64_t values_addr,
+                 uint32_t value_stride, uint32_t value_count,
+                 uint32_t multiplier)
+{
+   uint64_t sum = 0;
+
+   for (uint32_t i = 0; i < value_count; i++) {
+      global uint32_t *value =
+         (global uint32_t *)(values_addr + ((uint64_t)i * value_stride));
+
+      sum += *value;
+   }
+
+   *report += sum * multiplier;
+}
+#endif
+
 #endif

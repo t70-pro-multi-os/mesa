@@ -143,6 +143,11 @@ struct panvk_cmd_buffer {
       uint64_t descriptor_buffers[MAX_SETS];
       bool uses_poly_heap;
 
+#if PAN_ARCH == 9
+      /* Counters of the active queries, see panvk_cmd_query.h. Graphics and
+       * compute alike: a pipeline statistics query counts both. */
+      struct panvk_jm_query_state queries;
+#endif
    } state;
 };
 
@@ -207,6 +212,31 @@ void panvk_per_arch(cmd_close_batch)(struct panvk_cmd_buffer *cmdbuf);
 void panvk_per_arch(cmd_defer_write_value)(
    struct panvk_cmd_buffer *cmdbuf, enum panvk_jm_deferred_write_phase phase,
    enum mali_write_value_type type, uint64_t addr, uint64_t value);
+
+#if PAN_ARCH == 9
+/* Add numbers that are in GPU memory to a counter of an active query
+ * (panvk_cmd_query.h): value_count 32-bit values that are value_stride bytes
+ * apart, starting at values. Their sum times multiplier is added to the GPU
+ * report of the counter:
+ *
+ *    counter += multiplier * (values[0] + values[1] + ...)
+ *
+ * This is for what only the GPU knows when the command is recorded: counts
+ * an earlier job of the batch leaves in memory, fields of an indirect
+ * command. What the CPU knows goes through panvk_query_counter_add(), for
+ * free.
+ *
+ * Queues one compute job in the current batch, which there must be, and
+ * which the caller made room in (panvk_jm_reserve_jobs(), rule 1 of
+ * panvk_cmd_jobs.h). The job waits for everything queued before it, the
+ * writers of values among them, and what adds to the same counter after it
+ * must wait for it the same way: it reads the report, adds and writes it
+ * back. Does nothing if the counter is not counting. */
+void panvk_per_arch(jm_query_counter_add_gpu)(
+   struct panvk_cmd_buffer *cmdbuf, const struct panvk_query_counter *counter,
+   uint64_t values, uint32_t value_stride, uint32_t value_count,
+   uint32_t multiplier);
+#endif
 
 VkResult panvk_per_arch(cmd_alloc_fb_desc)(struct panvk_cmd_buffer *cmdbuf);
 

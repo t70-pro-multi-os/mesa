@@ -104,6 +104,11 @@ meta_compute_start(struct panvk_cmd_buffer *cmdbuf,
    cmdbuf->state.cond_render.inherited = false;
 #endif
 
+#if PAN_ARCH == 9
+   /* Meta dispatches are not counted by the queries of the application. */
+   save_ctx->queries = panvk_jm_query_state_suspend(&cmdbuf->state.queries);
+#endif
+
 #if PAN_ARCH >= 10
    panvk_per_arch(panvk_instr_begin_work)(PANVK_SUBQUEUE_COMPUTE, cmdbuf,
                                           PANVK_INSTR_WORK_TYPE_META);
@@ -146,6 +151,9 @@ meta_compute_end(struct panvk_cmd_buffer *cmdbuf,
 #if PAN_ARCH >= 10
    cmdbuf->state.cond_render.enabled = save_ctx->cond_render_enabled;
    cmdbuf->state.cond_render.inherited = save_ctx->cond_render_inherited;
+#endif
+#if PAN_ARCH == 9
+   panvk_jm_query_state_resume(&cmdbuf->state.queries, &save_ctx->queries);
 #endif
    compute_state_set_dirty(cmdbuf, CS);
    compute_state_set_dirty(cmdbuf, DESC_STATE);
@@ -193,6 +201,12 @@ meta_gfx_start(struct panvk_cmd_buffer *cmdbuf,
    cmdbuf->state.gfx.occlusion_query.ptr = 0;
    cmdbuf->state.gfx.occlusion_query.mode = MALI_OCCLUSION_MODE_DISABLED;
    gfx_state_set_dirty(cmdbuf, OQ);
+
+#if PAN_ARCH == 9
+   /* Same for the queries that count: meta draws are not the
+    * application's. */
+   save_ctx->queries = panvk_jm_query_state_suspend(&cmdbuf->state.queries);
+#endif
 
    cmdbuf->state.gfx.vk_meta = true;
 #if PAN_ARCH >= 10
@@ -278,6 +292,9 @@ meta_gfx_end(struct panvk_cmd_buffer *cmdbuf,
    cmdbuf->state.gfx.dynamic.vi = save_ctx->dyn_state.vi;
    cmdbuf->state.gfx.dynamic.sl = save_ctx->dyn_state.sl;
    cmdbuf->state.gfx.occlusion_query = save_ctx->occlusion_query;
+#if PAN_ARCH == 9
+   panvk_jm_query_state_resume(&cmdbuf->state.queries, &save_ctx->queries);
+#endif
    memcpy(cmdbuf->vk.dynamic_graphics_state.dirty,
           cmdbuf->vk.dynamic_graphics_state.set,
           sizeof(cmdbuf->vk.dynamic_graphics_state.set));
