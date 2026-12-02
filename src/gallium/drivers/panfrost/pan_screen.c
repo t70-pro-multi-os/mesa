@@ -776,7 +776,12 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
    caps->stream_output_pause_resume = true;
    caps->stream_output_interleave_buffers = true;
 
-   caps->max_texture_array_layers = 2048;
+   /* The array size of texture descriptors and the R dimension of image
+    * attribute buffers are 16-bit fields (minus one) on every generation,
+    * enough for 4096 layers even when the R dimension also counts 16 samples
+    * per layer.
+    */
+   caps->max_texture_array_layers = 4096;
 
    caps->glsl_feature_level =
    caps->glsl_feature_level_compatibility = is_gl3 ? 330 : 140;
