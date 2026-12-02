@@ -622,17 +622,22 @@ panvk_create_cmdbuf(struct vk_command_pool *vk_pool, VkCommandBufferLevel level,
    cmdbuf->vk.dynamic_graphics_state.ms.sample_locations =
       &cmdbuf->state.gfx.dynamic.sl;
 
+   /* The BOs of the descriptor pool are handed to the kernel with the job
+    * chains of the command buffer, see gpu_queue_submit(), and a command
+    * buffer with many draws needs megabytes of descriptors: rather than in
+    * many 64 KiB BOs, they go in BOs that grow up to 1 MiB. */
    struct panvk_pool_properties desc_pool_props = {
       .create_flags =
          panvk_device_adjust_bo_flags(device, PAN_KMOD_BO_FLAG_WB_MMAP),
       .slab_size = 64 * 1024,
+      .max_slab_size = 1024 * 1024,
       .label = "Command buffer descriptor pool",
       .prealloc = true,
       .owns_bos = true,
       .needs_locking = false,
    };
-   panvk_pool_init(&cmdbuf->desc_pool, device, &pool->desc_bo_pool, NULL,
-                   &desc_pool_props);
+   panvk_pool_init(&cmdbuf->desc_pool, device, &pool->desc_bo_pool,
+                   &pool->desc_big_bo_pool, &desc_pool_props);
 
    struct panvk_pool_properties tls_pool_props = {
       .create_flags =

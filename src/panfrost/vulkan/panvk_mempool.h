@@ -33,6 +33,12 @@ struct panvk_pool_properties {
    /* Allocation granularity. */
    size_t slab_size;
 
+   /* If non-zero, the BOs the pool allocates for itself grow: the n-th one
+    * is slab_size << n bytes, up to max_slab_size, so that a pool that keeps
+    * growing is made of a few big BOs rather than many small ones. Grown BOs
+    * are returned to the big BO pool. */
+   size_t max_slab_size;
+
    /* Label for created BOs */
    const char *label;
 

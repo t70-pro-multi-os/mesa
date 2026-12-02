@@ -34,10 +34,24 @@ panvk_bo_pool_cleanup(struct panvk_bo_pool *bo_pool)
  * packed with conservative lifetime handling.
  */
 
+/* Size of the next BO the pool allocates for itself, see
+ * panvk_pool_properties::max_slab_size. */
+static size_t
+panvk_pool_next_slab_size(const struct panvk_pool *pool)
+{
+   const size_t slab_size = pool->base.slab_size;
+
+   if (!pool->props.max_slab_size)
+      return slab_size;
+
+   const unsigned shift = MIN2(pool->bo_count, 16);
+   return MAX2(slab_size, MIN2(pool->props.max_slab_size, slab_size << shift));
+}
+
 static struct panvk_priv_bo *
 panvk_pool_alloc_backing(struct panvk_pool *pool, size_t sz)
 {
-   size_t bo_sz = ALIGN_POT(MAX2(pool->base.slab_size, sz),
+   size_t bo_sz = ALIGN_POT(MAX2(panvk_pool_next_slab_size(pool), sz),
                             panvk_get_gpu_page_size(pool->dev));
    struct panvk_priv_bo *bo = NULL;
 
@@ -266,20 +280,6 @@ panvk_pool_get_bo_handles(struct panvk_pool *pool, uint32_t *handles)
 }
 
 void
-panvk_pool_flush_maps(struct panvk_pool *pool)
-{
-   /* Don't walk the buffers if we know the synchronization is not needed. */
-   if (!(pool->props.create_flags & PAN_KMOD_BO_FLAG_WB_MMAP))
-      return;
-
-   list_for_each_entry(struct panvk_priv_bo, bo, &pool->bos, node)
-      panvk_priv_bo_flush(bo, 0, bo->bo->size);
-
-   list_for_each_entry(struct panvk_priv_bo, bo, &pool->big_bos, node)
-      panvk_priv_bo_flush(bo, 0, bo->bo->size);
-}
-
-void
 panvk_pool_get_mark_bo_handles(struct panvk_pool *pool,
                                struct panvk_pool_mark mark, uint32_t *handles)
 {
@@ -299,6 +299,36 @@ panvk_pool_get_mark_bo_handles(struct panvk_pool *pool,
       if (n++ == mark.big_bo_count)
          break;
       handles[idx++] = pan_kmod_bo_handle(bo->bo);
+   }
+}
+
+/* What was written to a BO of the pool, the whole BO but for the current
+ * one: the pool allocates from it in order and has handed out
+ * transient_offset bytes of it. */
+static size_t
+panvk_pool_bo_used_size(const struct panvk_pool *pool,
+                        const struct panvk_priv_bo *bo)
+{
+   return bo == pool->transient_bo ? pool->transient_offset : bo->bo->size;
+}
+
+void
+panvk_pool_flush_maps(struct panvk_pool *pool)
+{
+   /* Don't walk the buffers if we know the synchronization is not needed. */
+   if (!(pool->props.create_flags & PAN_KMOD_BO_FLAG_WB_MMAP))
+      return;
+
+   list_for_each_entry(struct panvk_priv_bo, bo, &pool->bos, node) {
+      const size_t size = panvk_pool_bo_used_size(pool, bo);
+      if (size)
+         panvk_priv_bo_flush(bo, 0, size);
+   }
+
+   list_for_each_entry(struct panvk_priv_bo, bo, &pool->big_bos, node) {
+      const size_t size = panvk_pool_bo_used_size(pool, bo);
+      if (size)
+         panvk_priv_bo_flush(bo, 0, size);
    }
 }
 
