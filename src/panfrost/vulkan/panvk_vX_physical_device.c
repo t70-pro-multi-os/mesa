@@ -39,6 +39,17 @@ has_geometry_shaders(const struct panvk_instance *instance)
    return instance->drirc.misc.enable_gs_xfb;
 }
 
+/* On v9, a draw whose last pre-rasterization stage writes gl_ViewportIndex
+ * is issued once per viewport (jm/panvk_vX_cmd_draw_valhall.c), so its
+ * primitives don't reach the rasterizer in primitive order when they go to
+ * viewports that share samples. Several viewports are therefore an
+ * experimental feature there, behind the same option as geometry shaders. */
+static bool
+has_multi_viewport(const struct panvk_instance *instance)
+{
+   return PAN_ARCH == 9 && instance->drirc.misc.enable_gs_xfb;
+}
+
 void
 panvk_per_arch(get_physical_device_extensions)(
    const struct panvk_instance *instance,
@@ -227,6 +238,7 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_shader_subgroup_vote = true,
       .EXT_shader_tile_image = PAN_ARCH >= 9,
       .EXT_shader_uniform_buffer_unsized_array = true,
+      .EXT_shader_viewport_index_layer = has_multi_viewport(instance),
       .EXT_subgroup_size_control = true,
 #ifdef PANVK_USE_WSI_PLATFORM
       .EXT_swapchain_maintenance1 = true,
@@ -329,7 +341,7 @@ panvk_per_arch(get_physical_device_features)(
       .wideLines = true,
       .largePoints = true,
       .alphaToOne = false,
-      .multiViewport = false,
+      .multiViewport = has_multi_viewport(instance),
       .samplerAnisotropy = true,
       .textureCompressionETC2 = has_texture_compression_etc2(device),
       .textureCompressionASTC_LDR = has_texture_compression_astc_ldr(device),
@@ -444,7 +456,7 @@ panvk_per_arch(get_physical_device_features)(
       .vulkanMemoryModel = true,
       .vulkanMemoryModelDeviceScope = true,
       .vulkanMemoryModelAvailabilityVisibilityChains = true,
-      .shaderOutputViewportIndex = false,
+      .shaderOutputViewportIndex = has_multi_viewport(instance),
       .shaderOutputLayer = PAN_ARCH >= 9,
       .subgroupBroadcastDynamicId = true,
 
@@ -1016,7 +1028,7 @@ panvk_per_arch(get_physical_device_properties)(
          PAN_ARCH >= 10 ? UINT32_MAX : (PAN_ARCH == 9 ? UINT16_MAX : 1),
       .maxSamplerLodBias = (float)INT16_MAX / 256.0f,
       .maxSamplerAnisotropy = 16,
-      .maxViewports = 1,
+      .maxViewports = has_multi_viewport(instance) ? MESA_VK_MAX_VIEWPORTS : 1,
       .maxViewportDimensions = {MAX_FRAMEBUFFER_DIMENSION, MAX_FRAMEBUFFER_DIMENSION},
       .viewportBoundsRange = {-2.0f * MAX_FRAMEBUFFER_DIMENSION, 2.0f * MAX_FRAMEBUFFER_DIMENSION - 1.0f},
       .viewportSubPixelBits = 0,
