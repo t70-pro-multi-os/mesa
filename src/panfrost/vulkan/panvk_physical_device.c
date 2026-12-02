@@ -77,6 +77,14 @@ static VkResult
 create_kmod_dev(struct panvk_physical_device *device,
                 const struct panvk_instance *instance, drmDevicePtr drm_device)
 {
+   /* Display controllers of the SoC are DRM devices of their own, with a
+    * primary node and no render node. They are not GPUs: return
+    * VK_ERROR_INCOMPATIBLE_DRIVER without a message, so that the runtime
+    * skips them.
+    */
+   if (!(drm_device->available_nodes & (1 << DRM_NODE_RENDER)))
+      return VK_ERROR_INCOMPATIBLE_DRIVER;
+
    const char *path = drm_device->nodes[DRM_NODE_RENDER];
    int fd = open(path, O_RDWR | O_CLOEXEC);
    if (fd < 0) {
