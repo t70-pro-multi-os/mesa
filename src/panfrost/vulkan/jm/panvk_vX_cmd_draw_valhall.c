@@ -1326,6 +1326,31 @@ emit_shader_env(struct MALI_SHADER_ENVIRONMENT *cfg, uint64_t res_table,
    cfg->fau_count = fau_count;
 }
 
+/* Whether the tiler may start a triangle from another of its vertices. A
+ * rotation keeps the winding but changes the first vertex, which is the one
+ * flat varyings are taken from, so not if the fragment shader reads any.
+ * Lines are rasterized differently depending on their direction, so not for
+ * them either. The gallium driver uses the same rule for lines and flat
+ * varyings (allow_rotating_primitives() in pan_cmdstream.h); triangles that
+ * are not filled are treated like lines. */
+static bool
+allow_rotating_primitives(const struct panvk_cmd_buffer *cmdbuf,
+                          const struct panvk_shader_variant *fs,
+                          enum mesa_prim prim)
+{
+   const struct vk_rasterization_state *rs =
+      &cmdbuf->vk.dynamic_graphics_state.rs;
+
+   if (u_reduced_prim(prim) == MESA_PRIM_LINES)
+      return false;
+
+   if (u_reduced_prim(prim) == MESA_PRIM_TRIANGLES &&
+       rs->polygon_mode != VK_POLYGON_MODE_FILL)
+      return false;
+
+   return !fs || !fs->info.bifrost.uses_flat_shading;
+}
+
 /* What a MALLOC_VERTEX job doesn't share with the other jobs of its draw
  * call: the resource table and the FAUs of the hardware vertex stage. They
  * differ between layers when the shader reads the layer, between viewports,
@@ -1414,10 +1439,8 @@ fill_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
        * fragment shader reads it or not, so the flags follow the store. */
       cfg.primitive_index_enable = fs_reads_prim_id || writes_prim_id;
       cfg.primitive_index_override = writes_prim_id;
-
-      /* Rotating primitives can change the provoking vertex, and we don't
-       * track flat varyings here. Never allow it for now. */
-      cfg.allow_rotating_primitives = false;
+      cfg.allow_rotating_primitives =
+         !writes_prim_id && allow_rotating_primitives(cmdbuf, fs, info->prim);
 
       cfg.low_depth_cull = cfg.high_depth_cull =
          vk_rasterization_state_depth_clip_enable(rs);
