@@ -149,8 +149,23 @@
  *                    lines are written back before they are dropped, and a
  *                    running job fetches what it needs again.
  *
- * panvk_jm_add_job() applies them, so they cover everything that goes
- * through it (rule 2). With jm_flush, a group of jobs takes up to
+ *    jm_split        The patcher of an indirect dispatch, and on v9 the
+ *                    helper of an array of indirect draws of the
+ *                    application, ends its batch, and the jobs it patches
+ *                    start the next one. Batches run one after the other and
+ *                    the kernel flushes the caches at the end of each chain,
+ *                    so neither prefetch nor caches within a chain matter to
+ *                    those jobs. Inside a render pass this costs a write and
+ *                    a read back of the framebuffer per draw. Draws
+ *                    generated for geometry shaders keep their chain: it has
+ *                    more than one patcher, and the draw reads what the jobs
+ *                    in front of it left in the poly heap. So do the draws
+ *                    whose caller queues jobs of its own around them
+ *                    (panvk_jm_draw::extra_jobs), and the indirect draws of
+ *                    the Bifrost draw path.
+ *
+ * panvk_jm_add_job() applies the first two, so they cover everything that
+ * goes through it (rule 2). With jm_flush, a group of jobs takes up to
  * panvk_jm_job_slots() of its size in job indices, and job index
  * reservations (rule 1) count that many.
  */

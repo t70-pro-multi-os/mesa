@@ -345,6 +345,12 @@ void panvk_per_arch(cmd_bind_shaders)(struct vk_command_buffer *vk_cmd,
  * cmdbuf->cur_batch stays the same. Jobs the caller queues itself in
  * between, with panvk_jm_add_job() or a precompiled kernel, must be announced
  * in extra_jobs.
+ *
+ * The one exception is the jm_split debug switch (panvk_cmd_jobs.h). For an
+ * indirect draw of the application with api_info and extra_jobs left at
+ * zero, jm_draw_emit() ends the batch after the helper and queues the draw
+ * jobs on a new one, for which it makes the framebuffer descriptor, tls and
+ * dcd again. Read cmdbuf->cur_batch again after jm_draw_emit().
  */
 struct panvk_jm_draw {
    /* Draw parameters, set by the caller.

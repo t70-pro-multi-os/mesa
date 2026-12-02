@@ -281,6 +281,15 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
          num_work_groups_x_sysval_addr, num_work_groups_y_sysval_addr,
          num_work_groups_z_sysval_addr, pred.addr, pred.inverted);
       indirect_dep = panvk_jm_last_job(batch);
+
+      /* The jm_split debug switch (panvk_cmd_jobs.h): the job goes in the
+       * next batch, which runs once the patcher is done. It keeps the local
+       * storage of this one, whose descriptor stays valid. */
+      if (PANVK_DEBUG(JM_SPLIT)) {
+         panvk_per_arch(cmd_close_batch)(cmdbuf);
+         batch = panvk_per_arch(cmd_open_batch)(cmdbuf);
+         indirect_dep = 0;
+      }
    }
 
    /* The job is patched by the indirect helper, which has Suppress Prefetch

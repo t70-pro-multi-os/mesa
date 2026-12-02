@@ -40,6 +40,7 @@ enum panvk_debug_flags {
     * jm/panvk_cmd_jobs.h. */
    PANVK_DEBUG_JM_NO_PREFETCH = 1 << 20,
    PANVK_DEBUG_JM_FLUSH = 1 << 21,
+   PANVK_DEBUG_JM_SPLIT = 1 << 22,
 };
 
 extern uint64_t panvk_debug;

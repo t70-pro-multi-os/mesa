@@ -1422,7 +1422,8 @@ prepare_indirect_hw_vs_faus(struct panvk_cmd_buffer *cmdbuf,
  * of an array of indirect draws (info->indirect.draw_count of them,
  * draw->layer_count jobs each, at jobs). Returns the index of the helper job,
  * which is the patcher of those jobs: they must be queued right after, with
- * panvk_jm_add_patched_job_array(). */
+ * panvk_jm_add_patched_job_array(), or start the next batch with the
+ * jm_split debug switch (see emit_indirect_draws()). */
 static unsigned
 emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
                           const struct panvk_jm_draw *draw,
@@ -1789,15 +1790,41 @@ emit_direct_draw(struct panvk_cmd_buffer *cmdbuf,
    return VK_SUCCESS;
 }
 
+/* The jm_split debug switch (panvk_cmd_jobs.h): end the batch after the
+ * helper of an array of indirect draws, and start a new one for its jobs.
+ * What jm_draw_prepare() tied to the batch is made again for the new one:
+ * framebuffer descriptor, local storage, and the DCD that points to it. */
+static VkResult
+split_batch_after_helper(struct panvk_cmd_buffer *cmdbuf,
+                         struct panvk_jm_draw *draw)
+{
+   panvk_per_arch(cmd_close_batch)(cmdbuf);
+   struct panvk_batch *batch = panvk_per_arch(cmd_open_batch)(cmdbuf);
+
+   VkResult result = prepare_raster_target(cmdbuf);
+   if (result != VK_SUCCESS)
+      return result;
+
+   result = panvk_per_arch(cmd_alloc_tls_desc)(cmdbuf, true);
+   if (result != VK_SUCCESS)
+      return result;
+
+   draw->tls = batch->tls.gpu;
+   batch->tlsinfo.tls.size =
+      MAX2(draw->hw_vs->info.tls_size, draw->fs ? draw->fs->info.tls_size : 0);
+
+   prepare_dcd(cmdbuf, draw->fs, draw);
+   return VK_SUCCESS;
+}
+
 /* Queue the jobs of an array of indirect draws: the helper, then one
  * MALLOC_VERTEX job per draw and layer, all patched by the helper. See the
  * top of the file. */
 static VkResult
 emit_indirect_draws(struct panvk_cmd_buffer *cmdbuf,
-                    const struct panvk_jm_draw *draw,
+                    struct panvk_jm_draw *draw,
                     const struct panvk_draw_info *info)
 {
-   struct panvk_batch *batch = cmdbuf->cur_batch;
    struct panvk_shader_desc_state *vs_desc_state =
       get_hw_vs_desc_state(cmdbuf);
    const uint32_t draw_count = info->indirect.draw_count;
@@ -1830,6 +1857,23 @@ emit_indirect_draws(struct panvk_cmd_buffer *cmdbuf,
    if (!jobs.gpu)
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
 
+   /* The helper only needs the address of the jobs: they are filled once
+    * the batch that runs them is known. */
+   const unsigned helper =
+      emit_indirect_draw_helper(cmdbuf, draw, info, jobs.gpu, &faus);
+   if (!helper)
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+   const bool split =
+      PANVK_DEBUG(JM_SPLIT) && !draw->api_info && !draw->extra_jobs;
+   if (split) {
+      result = split_batch_after_helper(cmdbuf, draw);
+      if (result != VK_SUCCESS)
+         return result;
+   }
+
+   struct panvk_batch *batch = cmdbuf->cur_batch;
+
    for (uint32_t d = 0; d < draw_count; d++) {
       uint32_t remaining_views = draw->view_mask;
 
@@ -1856,14 +1900,18 @@ emit_indirect_draws(struct panvk_cmd_buffer *cmdbuf,
       }
    }
 
-   const unsigned helper =
-      emit_indirect_draw_helper(cmdbuf, draw, info, jobs.gpu, &faus);
-   if (!helper)
-      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+   if (split) {
+      for (uint32_t i = 0; i < draw_count * layer_count; i++) {
+         const struct pan_ptr job = pan_ptr_offset(jobs, i * job_stride);
 
-   panvk_jm_add_patched_job_array(batch, MALI_JOB_TYPE_MALLOC_VERTEX, helper,
-                                  &jobs, job_stride,
-                                  draw_count * layer_count);
+         panvk_jm_add_job(batch, MALI_JOB_TYPE_MALLOC_VERTEX, 0, 0, 0, &job);
+      }
+   } else {
+      panvk_jm_add_patched_job_array(batch, MALI_JOB_TYPE_MALLOC_VERTEX,
+                                     helper, &jobs, job_stride,
+                                     draw_count * layer_count);
+   }
+
    return VK_SUCCESS;
 }
 
