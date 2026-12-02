@@ -445,7 +445,7 @@ panvk_per_arch(get_physical_device_features)(
       .vulkanMemoryModelDeviceScope = true,
       .vulkanMemoryModelAvailabilityVisibilityChains = true,
       .shaderOutputViewportIndex = false,
-      .shaderOutputLayer = PAN_ARCH >= 10,
+      .shaderOutputLayer = PAN_ARCH >= 9,
       .subgroupBroadcastDynamicId = true,
 
       /* Vulkan 1.3 */
