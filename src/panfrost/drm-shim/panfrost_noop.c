@@ -50,15 +50,29 @@ pan_get_gpu_variant(void)
 }
 
 /*
- * TEXTURE_FEATURES0 has one bit per compressed texture format (the format
- * number in enum mali_format). PAN_SHIM_TEXTURE_FEATURES replaces the
- * default to pose as a GPU that lacks some of them, e.g. 0xfffe03ff for
- * everything but BC4 to BC7.
+ * TEXTURE_FEATURES_<i>, the compressed texture formats the GPU supports. They
+ * can be set with PAN_SHIM_TEXTURE_FEATURES=<f0>[,<f1>[,<f2>[,<f3>]]] (hex
+ * values) to exercise the code that depends on them; a register that is not
+ * given keeps its default.
  */
 static uint32_t
-pan_get_texture_features0(uint32_t default_features)
+pan_get_texture_features(unsigned reg, uint32_t default_value)
 {
-   return debug_get_num_option("PAN_SHIM_TEXTURE_FEATURES", default_features);
+   const char *str = os_get_option("PAN_SHIM_TEXTURE_FEATURES");
+
+   for (unsigned i = 0; str && *str; i++) {
+      char *end;
+      uint32_t value = strtoul(str, &end, 16);
+
+      if (i == reg && end != str)
+         return value;
+
+      str = strchr(str, ',');
+      if (str)
+         str++;
+   }
+
+   return default_value;
 }
 
 static int
@@ -89,13 +103,12 @@ panfrost_ioctl_get_param(int fd, unsigned long request, void *arg)
       gp->value = 0x809;
       return 0;
    case DRM_PANFROST_PARAM_TEXTURE_FEATURES0:
-      /* Allow all compressed textures */
-      gp->value = pan_get_texture_features0(~0);
-      return 0;
    case DRM_PANFROST_PARAM_TEXTURE_FEATURES1:
    case DRM_PANFROST_PARAM_TEXTURE_FEATURES2:
    case DRM_PANFROST_PARAM_TEXTURE_FEATURES3:
-      gp->value = ~0;
+      /* Allow all compressed textures by default */
+      gp->value = pan_get_texture_features(
+         gp->param - DRM_PANFROST_PARAM_TEXTURE_FEATURES0, ~0u);
       return 0;
    case DRM_PANFROST_PARAM_GPU_REVISION:
    case DRM_PANFROST_PARAM_THREAD_TLS_ALLOC:
@@ -210,7 +223,10 @@ panthor_ioctl_dev_query(int fd, unsigned long request, void *arg)
       gpu_info->thread_max_workgroup_size = 1024;
       gpu_info->thread_max_barrier_size = 1024;
       gpu_info->coherency_features = 0;
-      gpu_info->texture_features[0] = pan_get_texture_features0(0xc1ffff9e);
+      for (unsigned i = 0; i < ARRAY_SIZE(gpu_info->texture_features); i++) {
+         gpu_info->texture_features[i] =
+            pan_get_texture_features(i, i == 0 ? 0xc1ffff9e : 0);
+      }
       gpu_info->as_present = 0xff;
       gpu_info->shader_present = 0x50005;
       gpu_info->l2_present = 1;
