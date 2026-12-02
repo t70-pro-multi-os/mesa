@@ -718,6 +718,18 @@ st_CopyImageSubData(struct gl_context *ctx,
       dst_level = 0;
    }
 
+   /* Resources with 3D compressed blocks count their slices in blocks, as
+    * their transfers do. The regions are aligned to blocks, except for the
+    * last block of the image.
+    */
+   unsigned src_bd = util_format_get_blockdepth(src_res->format);
+   unsigned dst_bd = util_format_get_blockdepth(dst_res->format);
+   if (src_bd > 1 || dst_bd > 1) {
+      src_z /= src_bd;
+      dst_z /= dst_bd;
+      src_depth = DIV_ROUND_UP(src_depth, src_bd);
+   }
+
    u_box_3d(src_x, src_y, src_z, src_width, src_height, src_depth, &box);
 
    if ((src_image && st_compressed_format_fallback(st, src_image->TexFormat)) ||

@@ -573,23 +573,35 @@ copy_image_subdata(struct gl_context *ctx,
                          dstTexImage->TexObject->Target == GL_TEXTURE_CUBE_MAP;
 
    if (src_is_cubemap || dst_is_cubemap || !ctx->screen->caps.blit_3d) {
+       /* Formats with 3D blocks are copied one slice of blocks at a time,
+        * and a slice of source blocks becomes one slice of destination
+        * blocks.
+        */
+       GLuint src_bw, src_bh, src_bd, dst_bw, dst_bh, dst_bd;
+       _mesa_get_format_block_size_3d(srcTexImage ? srcTexImage->TexFormat :
+                                                    srcRenderbuffer->Format,
+                                      &src_bw, &src_bh, &src_bd);
+       _mesa_get_format_block_size_3d(dstTexImage ? dstTexImage->TexFormat :
+                                                    dstRenderbuffer->Format,
+                                      &dst_bw, &dst_bh, &dst_bd);
+
        /* loop over cubemap faces/layers */
-       for (int i = 0; i < srcDepth; ++i) {
+       for (int i = 0; i < srcDepth; i += src_bd) {
           int newSrcZ = srcZ + i;
-          int newDstZ = dstZ + i;
+          int newDstZ = dstZ + i / src_bd * dst_bd;
 
           if (src_is_cubemap) {
              /* need to update srcTexImage pointer for the cube face */
-             assert(srcZ + i < MAX_FACES);
-             srcTexImage = srcTexImage->TexObject->Image[srcZ + i][srcLevel];
+             assert(newSrcZ < MAX_FACES);
+             srcTexImage = srcTexImage->TexObject->Image[newSrcZ][srcLevel];
              assert(srcTexImage);
              newSrcZ = 0;
           }
 
           if (dst_is_cubemap) {
              /* need to update dstTexImage pointer for the cube face */
-             assert(dstZ + i < MAX_FACES);
-             dstTexImage = dstTexImage->TexObject->Image[dstZ + i][dstLevel];
+             assert(newDstZ < MAX_FACES);
+             dstTexImage = dstTexImage->TexObject->Image[newDstZ][dstLevel];
              assert(dstTexImage);
              newDstZ = 0;
           }
@@ -599,7 +611,7 @@ copy_image_subdata(struct gl_context *ctx,
                               srcX, srcY, newSrcZ,
                               dstTexImage, dstRenderbuffer,
                               dstX, dstY, newDstZ,
-                              srcWidth, srcHeight, 1);
+                              srcWidth, srcHeight, src_bd);
        }
    } else {
        st_CopyImageSubData(ctx,
@@ -645,7 +657,7 @@ _mesa_CopyImageSubData(GLuint srcName, GLenum srcTarget, GLint srcLevel,
    mesa_format srcFormat, dstFormat;
    GLenum srcIntFormat, dstIntFormat;
    GLuint src_w, src_h, dst_w, dst_h;
-   GLuint src_bw, src_bh, dst_bw, dst_bh;
+   GLuint src_bw, src_bh, src_bd, dst_bw, dst_bh, dst_bd;
    GLuint src_num_samples, dst_num_samples;
    int dstWidth, dstHeight, dstDepth;
 
@@ -661,13 +673,17 @@ _mesa_CopyImageSubData(GLuint srcName, GLenum srcTarget, GLint srcLevel,
                            "src",true))
       return;
 
-   if (!prepare_target_err(ctx, dstName, dstTarget, dstLevel, dstZ, srcDepth,
+   _mesa_get_format_block_size_3d(srcFormat, &src_bw, &src_bh, &src_bd);
+
+   /* The destination depth only matters to cube maps here, whose formats
+    * have 2D blocks: a slice of source blocks covers one face.
+    */
+   if (!prepare_target_err(ctx, dstName, dstTarget, dstLevel, dstZ,
+                           copy_dst_extent(srcDepth, src_bd, 1),
                            &dstTexImage, &dstRenderbuffer, &dstFormat,
                            &dstIntFormat, &dst_w, &dst_h, &dst_num_samples,
                            "dst",true))
       return;
-
-   _mesa_get_format_block_size(srcFormat, &src_bw, &src_bh);
 
    /* Section 18.3.2 (Copying Between Images) of the OpenGL 4.5 Core Profile
     * spec says:
@@ -690,17 +706,25 @@ _mesa_CopyImageSubData(GLuint srcName, GLenum srcTarget, GLint srcLevel,
     * so we take that to mean that you can copy the "last" block of a
     * compressed texture image even if it's smaller than the minimum block
     * dimensions.
+    *
+    * The same holds for the depth of the 3D blocks of 3D ASTC formats, which
+    * only exist in 3D textures.
     */
    if ((srcX % src_bw != 0) || (srcY % src_bh != 0) ||
        (srcWidth % src_bw != 0 && (srcX + srcWidth) != src_w) ||
-       (srcHeight % src_bh != 0 && (srcY + srcHeight) != src_h)) {
+       (srcHeight % src_bh != 0 && (srcY + srcHeight) != src_h) ||
+       (src_bd > 1 &&
+        ((srcZ % src_bd != 0) ||
+         (srcDepth % src_bd != 0 &&
+          (srcZ + srcDepth) != srcTexImage->Depth)))) {
       _mesa_error(ctx, GL_INVALID_VALUE,
                   "glCopyImageSubData(unaligned src rectangle)");
       return;
    }
 
-   _mesa_get_format_block_size(dstFormat, &dst_bw, &dst_bh);
-   if ((dstX % dst_bw != 0) || (dstY % dst_bh != 0)) {
+   _mesa_get_format_block_size_3d(dstFormat, &dst_bw, &dst_bh, &dst_bd);
+   if ((dstX % dst_bw != 0) || (dstY % dst_bh != 0) ||
+       (dstZ % dst_bd != 0)) {
       _mesa_error(ctx, GL_INVALID_VALUE,
                   "glCopyImageSubData(unaligned dst rectangle)");
       return;
@@ -724,7 +748,7 @@ _mesa_CopyImageSubData(GLuint srcName, GLenum srcTarget, GLint srcLevel,
     */
    dstWidth = copy_dst_extent(srcWidth, src_bw, dst_bw);
    dstHeight = copy_dst_extent(srcHeight, src_bh, dst_bh);
-   dstDepth = srcDepth;
+   dstDepth = copy_dst_extent(srcDepth, src_bd, dst_bd);
 
    if (!check_region_bounds(ctx, srcTarget, srcTexImage, srcRenderbuffer,
                             srcX, srcY, srcZ, srcWidth, srcHeight, srcDepth,
