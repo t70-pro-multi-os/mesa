@@ -1291,7 +1291,12 @@ prepare_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_draw_data *draw)
     */
    panvk_draw_prepare_attributes(cmdbuf, draw);
 
-   if (gfx_state_dirty(cmdbuf, DESC_STATE) || gfx_state_dirty(cmdbuf, VS)) {
+   /* The attribute table is new for every draw, and the image part of it is
+    * only ever filled by the descriptor copy job: a vertex shader that reads
+    * images needs that job at every draw, whether descriptors changed or
+    * not. */
+   if (gfx_state_dirty(cmdbuf, DESC_STATE) || gfx_state_dirty(cmdbuf, VS) ||
+       vs_desc_info->others.count[PANVK_BIFROST_DESC_TABLE_IMG] > 0) {
       result = panvk_draw_prepare_vs_copy_desc_job(cmdbuf, draw);
       if (result != VK_SUCCESS)
          return result;
