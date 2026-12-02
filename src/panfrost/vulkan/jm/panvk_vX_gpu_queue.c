@@ -160,8 +160,9 @@ panvk_queue_submit_batch(struct panvk_gpu_queue *queue,
    return batch->vtc_jc.first_job || batch->frag_jc.first_job;
 }
 
-static void
-panvk_queue_transfer_sync(struct panvk_gpu_queue *queue, uint32_t syncobj)
+/* The fence of the last job chain the queue was given, as a sync file. */
+static int
+panvk_queue_export_sync_file(struct panvk_gpu_queue *queue)
 {
    struct panvk_device *dev = to_panvk_device(queue->vk.base.device);
    ASSERTED int ret;
@@ -176,11 +177,34 @@ panvk_queue_transfer_sync(struct panvk_gpu_queue *queue, uint32_t syncobj)
    assert(!ret);
    assert(handle.fd >= 0);
 
-   handle.handle = syncobj;
-   ret = pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_SYNCOBJ_FD_TO_HANDLE, &handle);
-   assert(!ret);
+   return handle.fd;
+}
 
-   close(handle.fd);
+/* Replace the fence of syncobj by the one in a sync file. */
+static void
+panvk_queue_import_sync_file(struct panvk_gpu_queue *queue, uint32_t syncobj,
+                             int sync_file)
+{
+   struct panvk_device *dev = to_panvk_device(queue->vk.base.device);
+
+   struct drm_syncobj_handle handle = {
+      .handle = syncobj,
+      .flags = DRM_SYNCOBJ_FD_TO_HANDLE_FLAGS_IMPORT_SYNC_FILE,
+      .fd = sync_file,
+   };
+
+   ASSERTED int ret =
+      pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_SYNCOBJ_FD_TO_HANDLE, &handle);
+   assert(!ret);
+}
+
+static void
+panvk_queue_transfer_sync(struct panvk_gpu_queue *queue, uint32_t syncobj)
+{
+   int sync_file = panvk_queue_export_sync_file(queue);
+
+   panvk_queue_import_sync_file(queue, syncobj, sync_file);
+   close(sync_file);
 }
 
 /* Replace the fence of the queue sync object with one that signals when all
@@ -395,13 +419,20 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
    if (!queued_jobs && submit->wait_count > 0)
       panvk_queue_merge_waits(queue, semaphores, nr_semaphores);
 
-   /* Transfer the out fence to signal semaphores */
-   for (unsigned i = 0; i < submit->signal_count; i++) {
-      assert(vk_sync_type_is_drm_syncobj(submit->signals[i].sync->type));
-      struct vk_drm_syncobj *syncobj =
-         vk_sync_as_drm_syncobj(submit->signals[i].sync);
+   /* Transfer the out fence to the semaphores and fences to signal. They all
+    * get the same fence, so it is exported once. */
+   if (submit->signal_count > 0) {
+      int sync_file = panvk_queue_export_sync_file(queue);
 
-      panvk_queue_transfer_sync(queue, syncobj->syncobj);
+      for (unsigned i = 0; i < submit->signal_count; i++) {
+         assert(vk_sync_type_is_drm_syncobj(submit->signals[i].sync->type));
+         struct vk_drm_syncobj *syncobj =
+            vk_sync_as_drm_syncobj(submit->signals[i].sync);
+
+         panvk_queue_import_sync_file(queue, syncobj->syncobj, sync_file);
+      }
+
+      close(sync_file);
    }
 
    return VK_SUCCESS;
