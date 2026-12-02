@@ -461,6 +461,9 @@ st_texture_image_copy(struct pipe_context *pipe,
        src->target == PIPE_TEXTURE_CUBE_ARRAY) {
       face = 0;
       depth = src->array_size;
+   } else {
+      /* Resources with 3D compressed blocks count their slices in blocks. */
+      depth = util_format_get_nblocksz(dst->format, depth);
    }
 
    /* Loop over 3D image slices */
