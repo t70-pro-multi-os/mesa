@@ -12,6 +12,7 @@
 
 #include "panvk_cmd_alloc.h"
 #include "panvk_cmd_buffer.h"
+#include "panvk_instance.h"
 
 #include "pan_jc.h"
 
@@ -113,6 +114,45 @@
  *    applies rule 4. The reservation (rule 1) is the array plus the
  *    patcher. Keep arrays reasonably small, see
  *    panvk_jm_draws_per_helper().
+ *
+ * Debug switches
+ * --------------
+ *
+ * Rule 4 rests on assumptions about the job manager (see above). PANVK_DEBUG
+ * flags replace them with something stronger, at a cost, to tell an ordering
+ * problem from anything else:
+ *
+ *    jm_no_prefetch  Every job of the chain has Suppress Prefetch set, the
+ *                    flush jobs of jm_flush included.
+ *
+ *    jm_flush        A CACHE_FLUSH job sits in front of each job that the
+ *                    caller makes wait for other jobs (a dependency or a
+ *                    barrier), and the job waits for the flush instead. The
+ *                    flush cleans and invalidates the shader core, job
+ *                    manager and L2 caches, and the tiler caches as well
+ *                    when the job feeds the tiler. Consecutive jobs that
+ *                    wait for the same jobs share one flush, and the first
+ *                    job of a chain has nothing to flush. This assumes that
+ *                    what the GPU writes may otherwise stay in a cache that
+ *                    the job manager, the tiler or the shader cores of the
+ *                    next job don't look in.
+ *
+ *                    A flush in front of a job that feeds the tiler also
+ *                    waits for the previous tiler job, which that job waits
+ *                    for anyway (rule 3), so no tiler job of the chain runs
+ *                    while the tiler caches are flushed. The wait that rule
+ *                    3 adds between two tiler jobs brings no flush of its
+ *                    own: it keeps the work of the tiler in order, and the
+ *                    tiler is assumed to see what it wrote itself. Other
+ *                    jobs may run while a flush does, and this assumes that
+ *                    cleaning and invalidating a cache is safe then: dirty
+ *                    lines are written back before they are dropped, and a
+ *                    running job fetches what it needs again.
+ *
+ * panvk_jm_add_job() applies them, so they cover everything that goes
+ * through it (rule 2). With jm_flush, a group of jobs takes up to
+ * panvk_jm_job_slots() of its size in job indices, and job index
+ * reservations (rule 1) count that many.
  */
 
 /* Job index 0 means "no dependency", and UINT16_MAX is left unused, as
@@ -132,6 +172,22 @@ enum panvk_jm_job_flags {
  * after it (rule 4a). */
 #define PANVK_JM_PATCHER_BARRIER PANLIB_BARRIER_JM_SUPPRESS_PREFETCH
 
+/* How many job indices a group of job_count jobs takes at most. With
+ * jm_flush each job may bring a cache flush job along, see the debug
+ * switches above. Bounds on what a group of jobs queues go through this. */
+static inline unsigned
+panvk_jm_job_slots(unsigned job_count)
+{
+   return PANVK_DEBUG(JM_FLUSH) ? job_count * 2 : job_count;
+}
+
+/* The largest group of jobs a chain can take. */
+static inline unsigned
+panvk_jm_max_job_group(void)
+{
+   return PANVK_JM_MAX_JOB_INDEX / panvk_jm_job_slots(1);
+}
+
 /* Make sure the current batch can take job_count more jobs, starting a new
  * batch if it can't (or if there is none). Returns the batch to use: don't
  * keep a batch pointer across this call. */
@@ -140,7 +196,8 @@ panvk_jm_reserve_jobs(struct panvk_cmd_buffer *cmdbuf, unsigned job_count)
 {
    struct panvk_batch *batch = cmdbuf->cur_batch;
 
-   assert(job_count <= PANVK_JM_MAX_JOB_INDEX);
+   assert(job_count <= panvk_jm_max_job_group());
+   job_count = panvk_jm_job_slots(job_count);
 
    if (batch && batch->vtc_jc.job_index + job_count >= UINT16_MAX) {
       panvk_per_arch(cmd_close_batch)(cmdbuf);
@@ -162,22 +219,16 @@ panvk_jm_last_job(const struct panvk_batch *batch)
    return batch->vtc_jc.job_index;
 }
 
-/* Queue a job on the vertex/tiler/compute chain. dep1 and dep2 are the
- * indices of the jobs this one depends on, or zero. Returns the index of the
- * job. */
 static inline unsigned
-panvk_jm_add_job(struct panvk_batch *batch, enum mali_job_type type,
-                 unsigned flags, unsigned dep1, unsigned dep2,
-                 const struct pan_ptr *job)
+jm_queue_job(struct panvk_batch *batch, enum mali_job_type type,
+             unsigned flags, unsigned dep1, unsigned dep2,
+             const struct pan_ptr *job)
 {
    const bool suppress_prefetch = flags & PANVK_JM_JOB_SUPPRESS_PREFETCH;
 
    /* Rule 1 */
    assert(batch->vtc_jc.job_index < PANVK_JM_MAX_JOB_INDEX);
    assert(dep1 <= batch->vtc_jc.job_index && dep2 <= batch->vtc_jc.job_index);
-
-   /* Rule 3 */
-   assert(!job_uses_tiling(type) || dep2 == 0);
 
    unsigned index =
       pan_jc_add_job(&batch->vtc_jc, type, flags & PANVK_JM_JOB_BARRIER,
@@ -193,6 +244,96 @@ panvk_jm_add_job(struct panvk_batch *batch, enum mali_job_type type,
       batch->no_prefetch_from = index;
 
    return index;
+}
+
+/* The jm_flush debug switch: queue the cache flush job that a job of the
+ * given type, which waits for dep1 and dep2 (or for everything before it,
+ * with barrier), then waits for. Returns its index, zero if there is none.
+ *
+ * In front of a job that feeds the tiler, the flush takes the previous tiler
+ * job as its second dependency: dependency slot 2 is free on the flush, and
+ * the job waits for that tiler job anyway (rule 3), so nothing runs later
+ * than it would without the flush.
+ *
+ * The flush takes over Suppress Prefetch from the job queued before it:
+ * when that one is a patcher, the flush sits between it and a patched job
+ * (rule 4b). With jm_no_prefetch it has the bit like every other job. */
+static inline unsigned
+jm_debug_flush_job(struct panvk_batch *batch, enum mali_job_type type,
+                   bool barrier, unsigned dep1, unsigned dep2)
+{
+   const bool tiler = job_uses_tiling(type);
+
+   if (tiler) {
+      assert(dep2 == 0);
+      dep2 = batch->vtc_jc.tiler_dep;
+   }
+
+   if (!barrier && batch->debug_flush.job &&
+       batch->debug_flush.tiler == tiler && batch->debug_flush.dep1 == dep1 &&
+       batch->debug_flush.dep2 == dep2)
+      return batch->debug_flush.job;
+
+   struct pan_ptr job = panvk_cmd_alloc_desc(batch->cmdbuf, CACHE_FLUSH_JOB);
+   if (!job.gpu)
+      return 0;
+
+   pan_section_pack(job.cpu, CACHE_FLUSH_JOB, PAYLOAD, cfg) {
+      cfg.clean_shader_core_ls = true;
+      cfg.invalidate_shader_core_ls = true;
+      cfg.invalidate_shader_core_other = true;
+      cfg.job_manager_clean = true;
+      cfg.job_manager_invalidate = true;
+      cfg.tiler_clean = tiler;
+      cfg.tiler_invalidate = tiler;
+      cfg.l2_clean = true;
+      cfg.l2_invalidate = true;
+   }
+
+   unsigned flags = barrier ? PANVK_JM_JOB_BARRIER : 0;
+   if (batch->no_prefetch_from || PANVK_DEBUG(JM_NO_PREFETCH))
+      flags |= PANVK_JM_JOB_SUPPRESS_PREFETCH;
+
+   unsigned index = jm_queue_job(batch, MALI_JOB_TYPE_CACHE_FLUSH, flags,
+                                 dep1, dep2, &job);
+
+   /* A flush that comes after a barrier only covers what was queued before
+    * it: don't hand it to the next job. */
+   batch->debug_flush.dep1 = dep1;
+   batch->debug_flush.dep2 = dep2;
+   batch->debug_flush.tiler = tiler;
+   batch->debug_flush.job = barrier ? 0 : index;
+   return index;
+}
+
+/* Queue a job on the vertex/tiler/compute chain. dep1 and dep2 are the
+ * indices of the jobs this one depends on, or zero. Returns the index of the
+ * job. */
+static inline unsigned
+panvk_jm_add_job(struct panvk_batch *batch, enum mali_job_type type,
+                 unsigned flags, unsigned dep1, unsigned dep2,
+                 const struct pan_ptr *job)
+{
+   /* Rule 3 */
+   assert(!job_uses_tiling(type) || dep2 == 0);
+
+   if (PANVK_DEBUG(JM_NO_PREFETCH))
+      flags |= PANVK_JM_JOB_SUPPRESS_PREFETCH;
+
+   /* Nothing comes before the first job of the chain: a barrier on it waits
+    * for nothing. */
+   if (PANVK_DEBUG(JM_FLUSH) && batch->vtc_jc.job_index &&
+       (dep1 || dep2 || (flags & PANVK_JM_JOB_BARRIER))) {
+      unsigned flush = jm_debug_flush_job(
+         batch, type, flags & PANVK_JM_JOB_BARRIER, dep1, dep2);
+
+      if (flush) {
+         dep1 = flush;
+         dep2 = 0;
+      }
+   }
+
+   return jm_queue_job(batch, type, flags, dep1, dep2, job);
 }
 
 /* Queue a WRITE_VALUE job: the job manager itself stores something at addr,
@@ -293,10 +434,10 @@ panvk_jm_add_patched_job_array(struct panvk_batch *batch,
 static inline uint32_t
 panvk_jm_draws_per_helper(uint32_t jobs_per_draw)
 {
-   assert(jobs_per_draw > 0 && jobs_per_draw < PANVK_JM_MAX_JOB_INDEX);
+   assert(jobs_per_draw > 0 && jobs_per_draw < panvk_jm_max_job_group());
 
    return MIN2(PANVK_JM_MAX_DRAWS_PER_HELPER,
-               (PANVK_JM_MAX_JOB_INDEX - 1) / jobs_per_draw);
+               (panvk_jm_max_job_group() - 1) / jobs_per_draw);
 }
 
 #if PAN_ARCH >= 9

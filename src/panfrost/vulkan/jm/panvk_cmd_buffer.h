@@ -76,6 +76,17 @@ struct panvk_batch {
     * GPU-patched jobs are queued the right way, see panvk_cmd_jobs.h. */
    unsigned no_prefetch_from;
 
+   /* The command buffer the batch belongs to. */
+   struct panvk_cmd_buffer *cmdbuf;
+
+   /* The last cache flush job the jm_flush debug switch queued, the jobs it
+    * waits for and whether it flushes the tiler caches; job is zero if the
+    * next job can't share it. See panvk_cmd_jobs.h. */
+   struct {
+      unsigned dep1, dep2, job;
+      bool tiler;
+   } debug_flush;
+
    struct {
       struct pan_ptr desc;
       uint32_t desc_stride;

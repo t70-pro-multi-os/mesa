@@ -415,6 +415,7 @@ panvk_per_arch(cmd_open_batch)(struct panvk_cmd_buffer *cmdbuf)
    cmdbuf->cur_batch->jobs = UTIL_DYNARRAY_INIT;
    cmdbuf->cur_batch->event_ops = UTIL_DYNARRAY_INIT;
    cmdbuf->cur_batch->deferred_writes = UTIL_DYNARRAY_INIT;
+   cmdbuf->cur_batch->cmdbuf = cmdbuf;
    assert(cmdbuf->cur_batch);
    return cmdbuf->cur_batch;
 }

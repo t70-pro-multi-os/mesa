@@ -35,6 +35,11 @@ enum panvk_debug_flags {
    PANVK_DEBUG_NO_EXTENDED_VA_RANGE = 1 << 17,
    PANVK_DEBUG_HSR_PREPASS = 1 << 18,
    PANVK_DEBUG_NO_CRC = 1 << 19,
+
+   /* Job ordering switches of the job manager backend, see
+    * jm/panvk_cmd_jobs.h. */
+   PANVK_DEBUG_JM_NO_PREFETCH = 1 << 20,
+   PANVK_DEBUG_JM_FLUSH = 1 << 21,
 };
 
 extern uint64_t panvk_debug;
