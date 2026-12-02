@@ -2371,6 +2371,12 @@ panfrost_ptr_unmap(struct pipe_context *pctx, struct pipe_transfer *transfer)
    if (trans->staging.rsrc) {
       if (transfer->usage & PIPE_MAP_WRITE) {
          if (panfrost_should_linear_convert(ctx, prsrc, transfer)) {
+            /* A batch that renders into the resource and is not submitted
+             * builds its framebuffer descriptor from the layout and BO the
+             * resource has when it is submitted: submit it before both
+             * change.
+             */
+            panfrost_flush_writer(ctx, prsrc, "AFBC/AFRC to linear conversion");
 
             if (prsrc->owns_label) {
                char *old_label = (char *)panfrost_bo_replace_label(prsrc->bo, "Discarded ptr-unmap BO", false);
