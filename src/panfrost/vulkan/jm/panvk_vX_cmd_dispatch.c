@@ -306,8 +306,15 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
     * the predicate. A direct dispatch has no helper, it gets a patcher that
     * does only that (rule 6 of jm/panvk_cmd_jobs.h). */
    if (indirect) {
-      panvk_jm_add_job(batch, MALI_JOB_TYPE_NOT_STARTED, 0, 0, copy_desc_dep,
-                       &job);
+      if (!copy_desc_job.gpu && indirect_dep) {
+         /* Right behind its patcher: queue it as a patched job, which checks
+          * the Suppress Prefetch run of rule 4 in panvk_cmd_jobs.h. */
+         panvk_jm_add_patched_job(batch, MALI_JOB_TYPE_NOT_STARTED, 0,
+                                  indirect_dep, 0, &job);
+      } else {
+         panvk_jm_add_job(batch, MALI_JOB_TYPE_NOT_STARTED, 0, 0, copy_desc_dep,
+                          &job);
+      }
    } else {
       panvk_jm_add_predicated_job(cmdbuf, MALI_JOB_TYPE_COMPUTE, 0, 0,
                                   copy_desc_dep, &job);
