@@ -838,6 +838,87 @@ static const struct format_mapping format_map[] = {
       { PIPE_FORMAT_ASTC_12x12_SRGB, 0},
    },
 
+   {
+      { GL_COMPRESSED_RGBA_ASTC_3x3x3_OES, 0 },
+      { PIPE_FORMAT_ASTC_3x3x3_FLOAT, 0},
+   },
+   {
+      { GL_COMPRESSED_RGBA_ASTC_4x3x3_OES, 0 },
+      { PIPE_FORMAT_ASTC_4x3x3_FLOAT, 0},
+   },
+   {
+      { GL_COMPRESSED_RGBA_ASTC_4x4x3_OES, 0 },
+      { PIPE_FORMAT_ASTC_4x4x3_FLOAT, 0},
+   },
+   {
+      { GL_COMPRESSED_RGBA_ASTC_4x4x4_OES, 0 },
+      { PIPE_FORMAT_ASTC_4x4x4_FLOAT, 0},
+   },
+   {
+      { GL_COMPRESSED_RGBA_ASTC_5x4x4_OES, 0 },
+      { PIPE_FORMAT_ASTC_5x4x4_FLOAT, 0},
+   },
+   {
+      { GL_COMPRESSED_RGBA_ASTC_5x5x4_OES, 0 },
+      { PIPE_FORMAT_ASTC_5x5x4_FLOAT, 0},
+   },
+   {
+      { GL_COMPRESSED_RGBA_ASTC_5x5x5_OES, 0 },
+      { PIPE_FORMAT_ASTC_5x5x5_FLOAT, 0},
+   },
+   {
+      { GL_COMPRESSED_RGBA_ASTC_6x5x5_OES, 0 },
+      { PIPE_FORMAT_ASTC_6x5x5_FLOAT, 0},
+   },
+   {
+      { GL_COMPRESSED_RGBA_ASTC_6x6x5_OES, 0 },
+      { PIPE_FORMAT_ASTC_6x6x5_FLOAT, 0},
+   },
+   {
+      { GL_COMPRESSED_RGBA_ASTC_6x6x6_OES, 0 },
+      { PIPE_FORMAT_ASTC_6x6x6_FLOAT, 0},
+   },
+   {
+      { GL_COMPRESSED_SRGB8_ALPHA8_ASTC_3x3x3_OES, 0 },
+      { PIPE_FORMAT_ASTC_3x3x3_SRGB, 0},
+   },
+   {
+      { GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x3x3_OES, 0 },
+      { PIPE_FORMAT_ASTC_4x3x3_SRGB, 0},
+   },
+   {
+      { GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4x3_OES, 0 },
+      { PIPE_FORMAT_ASTC_4x4x3_SRGB, 0},
+   },
+   {
+      { GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4x4_OES, 0 },
+      { PIPE_FORMAT_ASTC_4x4x4_SRGB, 0},
+   },
+   {
+      { GL_COMPRESSED_SRGB8_ALPHA8_ASTC_5x4x4_OES, 0 },
+      { PIPE_FORMAT_ASTC_5x4x4_SRGB, 0},
+   },
+   {
+      { GL_COMPRESSED_SRGB8_ALPHA8_ASTC_5x5x4_OES, 0 },
+      { PIPE_FORMAT_ASTC_5x5x4_SRGB, 0},
+   },
+   {
+      { GL_COMPRESSED_SRGB8_ALPHA8_ASTC_5x5x5_OES, 0 },
+      { PIPE_FORMAT_ASTC_5x5x5_SRGB, 0},
+   },
+   {
+      { GL_COMPRESSED_SRGB8_ALPHA8_ASTC_6x5x5_OES, 0 },
+      { PIPE_FORMAT_ASTC_6x5x5_SRGB, 0},
+   },
+   {
+      { GL_COMPRESSED_SRGB8_ALPHA8_ASTC_6x6x5_OES, 0 },
+      { PIPE_FORMAT_ASTC_6x6x5_SRGB, 0},
+   },
+   {
+      { GL_COMPRESSED_SRGB8_ALPHA8_ASTC_6x6x6_OES, 0 },
+      { PIPE_FORMAT_ASTC_6x6x6_SRGB, 0},
+   },
+
    /* signed/unsigned integer formats.
     */
    {

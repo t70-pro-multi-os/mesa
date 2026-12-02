@@ -942,6 +942,28 @@ void st_init_extensions(struct pipe_screen *screen,
             PIPE_FORMAT_ASTC_12x10_FLOAT,
             PIPE_FORMAT_ASTC_12x12_FLOAT } },
 
+      { { o(OES_texture_compression_astc) },
+        { PIPE_FORMAT_ASTC_3x3x3_FLOAT,
+          PIPE_FORMAT_ASTC_4x3x3_FLOAT,
+          PIPE_FORMAT_ASTC_4x4x3_FLOAT,
+          PIPE_FORMAT_ASTC_4x4x4_FLOAT,
+          PIPE_FORMAT_ASTC_5x4x4_FLOAT,
+          PIPE_FORMAT_ASTC_5x5x4_FLOAT,
+          PIPE_FORMAT_ASTC_5x5x5_FLOAT,
+          PIPE_FORMAT_ASTC_6x5x5_FLOAT,
+          PIPE_FORMAT_ASTC_6x6x5_FLOAT,
+          PIPE_FORMAT_ASTC_6x6x6_FLOAT,
+          PIPE_FORMAT_ASTC_3x3x3_SRGB,
+          PIPE_FORMAT_ASTC_4x3x3_SRGB,
+          PIPE_FORMAT_ASTC_4x4x3_SRGB,
+          PIPE_FORMAT_ASTC_4x4x4_SRGB,
+          PIPE_FORMAT_ASTC_5x4x4_SRGB,
+          PIPE_FORMAT_ASTC_5x5x4_SRGB,
+          PIPE_FORMAT_ASTC_5x5x5_SRGB,
+          PIPE_FORMAT_ASTC_6x5x5_SRGB,
+          PIPE_FORMAT_ASTC_6x6x5_SRGB,
+          PIPE_FORMAT_ASTC_6x6x6_SRGB } },
+
       { { o(EXT_texture_shared_exponent) },
         { PIPE_FORMAT_R9G9B9E5_FLOAT } },
 
@@ -1217,6 +1239,13 @@ void st_init_extensions(struct pipe_screen *screen,
                              texture_mapping_compressed_fallback,
                              ARRAY_SIZE(texture_mapping_compressed_fallback),
                              PIPE_TEXTURE_2D, PIPE_BIND_SAMPLER_VIEW);
+   /* OES_texture_compression_astc is the full ASTC profile, which also
+    * covers the 2D formats with their HDR endpoint modes.
+    */
+   extensions->OES_texture_compression_astc &=
+      extensions->KHR_texture_compression_astc_ldr &&
+      extensions->KHR_texture_compression_astc_hdr;
+
    init_format_extensions(screen, extensions, vertex_mapping,
                           ARRAY_SIZE(vertex_mapping), PIPE_BUFFER,
                           PIPE_BIND_VERTEX_BUFFER);
