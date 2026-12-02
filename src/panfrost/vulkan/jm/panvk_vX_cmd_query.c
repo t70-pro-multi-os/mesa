@@ -25,6 +25,10 @@
 #include "panvk_physical_device.h"
 #include "panvk_query_pool.h"
 
+#if PAN_ARCH == 9
+#include "panvk_cmd_poly.h"
+#endif
+
 #include "libpan.h"
 
 static nir_def *
@@ -354,10 +358,21 @@ panvk_per_arch(jm_query_counter_add_gpu)(
  * with (panvk_query_pool.h). The commands the statistics are about add to
  * them through the functions below, which the dispatch and draw paths call.
  *
+ *    input assembly vertices      jm_query_count_draw(), from the parameters
+ *    input assembly primitives    of the draw
+ *    vertex shader invocations
+ *
+ *    clipping invocations         jm_query_count_draw() as well, all the
+ *    clipping primitives          primitives of a draw reaching the clipper,
+ *                                 unless a geometry shader is bound
+ *
+ *    compute shader invocations   jm_query_count_dispatch()
+ *
  * The CPU counts what it knows when the command is recorded. A command
- * whose parameters are in memory (indirect commands), or which may not run
- * at all (a predicate is set), is counted by a job of its batch instead:
- * the libpan/pipeline_stats.cl kernels.
+ * whose parameters are in memory (indirect commands), whose primitives
+ * depend on memory (primitive restart), or which may not run at all (a
+ * predicate is set) is counted by a job of its batch instead: the
+ * libpan/pipeline_stats.cl kernels.
  */
 
 static struct panvk_query_counter *
@@ -366,6 +381,130 @@ stat_counter(struct panvk_cmd_buffer *cmd,
 {
    assert(util_is_power_of_two_nonzero(stat));
    return &cmd->state.queries.stats[util_logbase2(stat)];
+}
+
+void
+panvk_per_arch(jm_query_count_draw)(struct panvk_cmd_buffer *cmd,
+                                    const struct panvk_draw_info *info,
+                                    uint32_t first_draw)
+{
+   const uint32_t view_mask = cmd->state.gfx.render.view_mask;
+   struct panvk_query_counter inactive = {0};
+
+   /* Behind a geometry shader the clipper sees what the geometry shader
+    * outputs, and the poly chain counts that. */
+   const bool gs = panvk_jm_poly_needed(cmd);
+
+   struct panvk_query_counter *ia_vertices = stat_counter(
+      cmd, VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_VERTICES_BIT);
+   struct panvk_query_counter *ia_prims = stat_counter(
+      cmd, VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_PRIMITIVES_BIT);
+   struct panvk_query_counter *vs_invocations = stat_counter(
+      cmd, VK_QUERY_PIPELINE_STATISTIC_VERTEX_SHADER_INVOCATIONS_BIT);
+   struct panvk_query_counter *clip_invocations =
+      gs ? &inactive
+         : stat_counter(cmd,
+                        VK_QUERY_PIPELINE_STATISTIC_CLIPPING_INVOCATIONS_BIT);
+   struct panvk_query_counter *clip_prims =
+      gs ? &inactive
+         : stat_counter(cmd,
+                        VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT);
+
+   if (!panvk_query_counter_active(ia_vertices) &&
+       !panvk_query_counter_active(ia_prims) &&
+       !panvk_query_counter_active(vs_invocations) &&
+       !panvk_query_counter_active(clip_invocations) &&
+       !panvk_query_counter_active(clip_prims))
+      return;
+
+   /* A multiview draw is replayed for each view, and so is everything it
+    * counts. */
+   const uint32_t multiplier = view_mask ? util_bitcount(view_mask) : 1;
+   const bool indirect = info->indirect.buffer_dev_addr != 0;
+   const bool indexed = info->index.index_size != 0;
+
+   /* A null index buffer reads as zeros, which are never the restart
+    * index. */
+   const bool restart =
+      indexed && info->index.restart_enable && info->index.buffer_dev_addr;
+   const struct panvk_jm_predicate pred = panvk_jm_cmd_predicate(cmd);
+
+   if (!indirect && !restart && !pred.addr) {
+      const uint64_t vertices =
+         (uint64_t)info->vertex.count * info->instance.count * multiplier;
+      const uint64_t prims =
+         (uint64_t)u_decomposed_prims_for_vertices(info->prim,
+                                                   info->vertex.count) *
+         info->instance.count * multiplier;
+
+      panvk_query_counter_add(ia_vertices, vertices);
+      panvk_query_counter_add(vs_invocations, vertices);
+      panvk_query_counter_add(ia_prims, prims);
+      panvk_query_counter_add(clip_invocations, prims);
+      panvk_query_counter_add(clip_prims, prims);
+      return;
+   }
+
+   struct panlib_query_add_draw_stats_args args = {
+      .ia_vertices = ia_vertices->gpu_report,
+      .ia_primitives = ia_prims->gpu_report,
+      .vs_invocations = vs_invocations->gpu_report,
+      .clipping_invocations = clip_invocations->gpu_report,
+      .clipping_primitives = clip_prims->gpu_report,
+      .cmds = info->indirect.buffer_dev_addr,
+      .cmd_stride = info->indirect.stride,
+      .draw_count_addr = info->indirect.count_buffer_dev_addr,
+
+      /* The draws [first_draw, first_draw + draw_count) of the draw call, as
+       * given to the indirect draw helper. */
+      .first_draw = first_draw,
+      .max_draw_count = first_draw + info->indirect.draw_count,
+
+      .index_buffer = info->index.buffer_dev_addr,
+      .index_size_B = info->index.index_size,
+      .restart_enable = restart,
+      .prim = info->prim,
+      .multiplier = multiplier,
+      .pred_addr = pred.addr,
+      .pred_inverted = pred.inverted,
+   };
+
+   /* The kernel clamps index counts to the bound range, as the draws do. A
+    * null index buffer has no range. */
+   if (indexed) {
+      args.index_buffer_range_el =
+         info->index.buffer_dev_addr
+            ? info->index.buffer_size / info->index.index_size
+            : UINT32_MAX;
+   }
+
+   if (!indirect) {
+      /* The first words of VkDrawIndexedIndirectCommand: what the kernel
+       * reads of a draw. The count of a direct draw is clamped already. */
+      const uint32_t direct[3] = {
+         info->vertex.count,
+         info->instance.count,
+         indexed ? info->index.offset : 0,
+      };
+
+      args.cmds =
+         panvk_cmd_upload_dev_mem(cmd, desc, direct, sizeof(direct), 4).gpu;
+      if (!args.cmds)
+         return;
+
+      args.cmd_stride = 0;
+      args.first_draw = 0;
+      args.draw_count_addr = 0;
+      args.max_draw_count = 1;
+   }
+
+   panvk_jm_reserve_jobs(cmd, 1);
+
+   /* One workgroup per draw. */
+   const uint32_t draw_count = indirect ? info->indirect.draw_count : 1;
+   struct panvk_precomp_ctx precomp_ctx = panvk_per_arch(precomp_cs)(cmd);
+   panlib_query_add_draw_stats_struct(&precomp_ctx, panlib_1d(draw_count),
+                                      PANLIB_BARRIER_JM_BARRIER, args);
 }
 
 void

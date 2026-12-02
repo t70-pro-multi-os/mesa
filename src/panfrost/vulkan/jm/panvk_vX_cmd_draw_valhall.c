@@ -1844,6 +1844,10 @@ clamp_index_count(const struct panvk_cmd_buffer *cmdbuf, uint32_t first_index,
 static void
 panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
 {
+   /* Statistics count the draw of the application, whatever it becomes,
+    * rasterizer discard included. */
+   panvk_per_arch(jm_query_count_draw)(cmdbuf, &draw->info, draw->first_draw);
+
    /* Stages the hardware doesn't have run as compute jobs in front of the
     * draw, which then becomes a different draw, see jm/panvk_cmd_poly.h. */
    if (panvk_jm_poly_needed(cmdbuf)) {

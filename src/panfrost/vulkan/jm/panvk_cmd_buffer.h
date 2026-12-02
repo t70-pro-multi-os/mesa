@@ -244,6 +244,16 @@ void panvk_per_arch(jm_query_counter_add_gpu)(
 void panvk_per_arch(jm_query_count_dispatch)(
    struct panvk_cmd_buffer *cmdbuf, const struct panvk_shader_variant *cs,
    const struct panvk_dispatch_info *info);
+
+/* Add what a draw of the application assembles and shades to the pipeline
+ * statistics query that counts it, if any: info is the draw as described in
+ * struct panvk_jm_draw, first_draw the index of its first draw in the draw
+ * call if it is an array of indirect draws. Call it before the jobs of the
+ * draw are prepared: what can't be counted on the CPU is counted by a job
+ * queued in the current batch. */
+void panvk_per_arch(jm_query_count_draw)(struct panvk_cmd_buffer *cmdbuf,
+                                         const struct panvk_draw_info *info,
+                                         uint32_t first_draw);
 #endif
 
 VkResult panvk_per_arch(cmd_alloc_fb_desc)(struct panvk_cmd_buffer *cmdbuf);
