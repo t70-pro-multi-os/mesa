@@ -332,7 +332,7 @@ panvk_lower_sysvals(nir_builder *b, nir_instr *instr, void *data)
    return true;
 }
 
-#if PAN_ARCH < 10
+#if PAN_ARCH < 9
 struct lower_layer_writes_ctx {
    nir_variable *layer_var;
    nir_variable *pos_var;
@@ -411,6 +411,156 @@ lower_layer_writes(nir_shader *nir)
    nir_fixup_deref_modes(nir);
 
    return true;
+}
+#endif
+
+#if PAN_ARCH == 9
+/* The JM backend renders layered framebuffers with one draw per layer, and
+ * the vertex stage that runs in the MALLOC_VERTEX job moves the primitives
+ * that belong to another layer out of the way. That stage is the hardware
+ * variant of a vertex shader or the rasterization variant of a geometry
+ * shader. The filter goes there, once the outputs are store_output
+ * intrinsics. The variants that run as compute jobs run once for all the
+ * layers, and keep gl_Layer as an output without filter: only the last
+ * pre-rasterization stage selects the layer.
+ *
+ * The position and gl_Layer outputs are stored to local variables instead,
+ * and the position is output once at the end of the shader, moved out of
+ * the way if the layer is not the one the draw is replayed for. */
+struct replay_filter_ctx {
+   nir_variable *pos_var;
+   nir_variable *layer_var;
+
+   /* How the shader outputs the position. */
+   nir_io_semantics pos_sem;
+   nir_alu_type pos_type;
+   unsigned pos_base;
+   unsigned pos_mask;
+};
+
+static bool
+writes_output(nir_shader *nir, gl_varying_slot location)
+{
+   nir_foreach_block(block, nir_shader_get_entrypoint(nir)) {
+      nir_foreach_instr(instr, block) {
+         if (instr->type != nir_instr_type_intrinsic)
+            continue;
+
+         nir_intrinsic_instr *intr = nir_instr_as_intrinsic(instr);
+         if (intr->intrinsic == nir_intrinsic_store_output &&
+             nir_intrinsic_io_semantics(intr).location == location)
+            return true;
+      }
+   }
+
+   return false;
+}
+
+static bool
+store_replay_output_to_var(nir_builder *b, nir_intrinsic_instr *intr,
+                           void *data)
+{
+   struct replay_filter_ctx *ctx = data;
+
+   if (intr->intrinsic != nir_intrinsic_store_output)
+      return false;
+
+   const nir_io_semantics sem = nir_intrinsic_io_semantics(intr);
+   const unsigned mask = nir_intrinsic_write_mask(intr)
+                         << nir_intrinsic_component(intr);
+   nir_variable *var;
+
+   switch (sem.location) {
+   case VARYING_SLOT_POS:
+      var = ctx->pos_var;
+      ctx->pos_sem = sem;
+      ctx->pos_type = nir_intrinsic_src_type(intr);
+      ctx->pos_base = nir_intrinsic_base(intr);
+      ctx->pos_mask |= mask;
+      break;
+   case VARYING_SLOT_LAYER:
+      var = ctx->layer_var;
+      break;
+   default:
+      return false;
+   }
+
+   /* Neither output is an array, and both are 32-bit. */
+   nir_def *value = intr->src[0].ssa;
+   assert(nir_src_is_const(intr->src[1]) && nir_src_as_uint(intr->src[1]) == 0);
+   assert(value->bit_size == 32);
+
+   b->cursor = nir_before_instr(&intr->instr);
+
+   const unsigned num_comps = glsl_get_vector_elements(var->type);
+   nir_def *comps[NIR_MAX_VEC_COMPONENTS];
+   for (unsigned c = 0; c < num_comps; c++) {
+      comps[c] = (mask & BITFIELD_BIT(c))
+                    ? nir_channel(b, value, c - nir_intrinsic_component(intr))
+                    : nir_undef(b, 1, 32);
+   }
+
+   nir_store_var(b, var, nir_vec(b, comps, num_comps), mask);
+   nir_instr_remove(&intr->instr);
+   return true;
+}
+
+static bool
+lower_replay_filter_outputs(nir_shader *nir)
+{
+   nir_function_impl *impl = nir_shader_get_entrypoint(nir);
+
+   if (!writes_output(nir, VARYING_SLOT_LAYER))
+      return nir_no_progress(impl);
+
+   nir_builder b = nir_builder_at(nir_before_impl(impl));
+   struct replay_filter_ctx ctx = {
+      .pos_var = nir_local_variable_create(impl, glsl_vec4_type(), "pos"),
+      .layer_var = nir_local_variable_create(impl, glsl_int_type(), "layer"),
+   };
+
+   /* An invocation that doesn't write gl_Layer, whose layer is undefined,
+    * goes to layer 0. */
+   nir_store_var(&b, ctx.layer_var, nir_imm_int(&b, 0), 0x1);
+
+   nir_shader_intrinsics_pass(nir, store_replay_output_to_var,
+                              nir_metadata_control_flow, &ctx);
+
+   /* Without a position, nothing gets rasterized. */
+   if (ctx.pos_mask) {
+      nir_foreach_pred(block, impl->end_block) {
+         b.cursor = nir_after_block_before_jump(block);
+
+         nir_def *layer = nir_load_var(&b, ctx.layer_var);
+         nir_def *ref_layer = load_sysval(&b, graphics, 32, layer_id);
+         nir_def *inf_pos =
+            nir_imm_vec4(&b, INFINITY, INFINITY, INFINITY, 1.0f);
+         nir_def *pos = nir_bcsel(&b, nir_ine(&b, layer, ref_layer), inf_pos,
+                                  nir_load_var(&b, ctx.pos_var));
+
+         nir_store_output(&b, pos, nir_imm_int(&b, 0), .base = ctx.pos_base,
+                          .write_mask = ctx.pos_mask,
+                          .src_type = ctx.pos_type,
+                          .io_semantics = ctx.pos_sem);
+      }
+   }
+
+   nir->info.outputs_written &= ~VARYING_BIT_LAYER;
+
+   nir_progress(true, impl, nir_metadata_control_flow);
+   return true;
+}
+
+static void
+panvk_lower_replay_filter(nir_shader *nir)
+{
+   bool progress = false;
+
+   NIR_PASS(progress, nir, lower_replay_filter_outputs);
+   if (progress) {
+      NIR_PASS(_, nir, nir_lower_vars_to_ssa);
+      NIR_PASS(_, nir, nir_recompute_io_bases, nir_var_shader_out);
+   }
 }
 #endif
 
@@ -640,9 +790,11 @@ panvk_preprocess_nir(struct vk_physical_device *vk_pdev,
    if (nir->info.stage == MESA_SHADER_FRAGMENT)
       NIR_PASS(_, nir, nir_opt_vectorize_io_vars, nir_var_shader_out);
 
-#if PAN_ARCH < 10
-   /* The JM backends render layered framebuffers with one draw per layer,
-    * so gl_Layer writes are turned into a per-layer primitive filter.
+#if PAN_ARCH < 9
+   /* The Bifrost JM backend renders layered framebuffers with one draw per
+    * layer, so gl_Layer writes are turned into a per-layer primitive filter.
+    * v9 does the same in the variant that feeds the rasterizer, see
+    * lower_replay_filter_outputs().
     *
     * This needs to be done before lower_io_vars_to_temporaries, because we
     * generate additional writes to gl_Position and we want those to be
@@ -1745,6 +1897,9 @@ panvk_compile_shader(struct panvk_device *dev,
          if (info->robustness->vertex_inputs ==
              VK_PIPELINE_ROBUSTNESS_BUFFER_BEHAVIOR_ROBUST_BUFFER_ACCESS_2_EXT)
             NIR_PASS(_, nir, panvk_per_arch(nir_lower_robust2_vs_inputs));
+
+         if (v == PANVK_VS_VARIANT_HW)
+            panvk_lower_replay_filter(nir);
 #endif
 
          /* TODO: mediump IO with SW VS and libpoly */
@@ -1811,6 +1966,10 @@ panvk_compile_shader(struct panvk_device *dev,
       assert(rast->info.stage == MESA_SHADER_VERTEX);
 
       if (rast) {
+#if PAN_ARCH == 9
+         panvk_lower_replay_filter(rast);
+#endif
+
          pan_nir_lower_mediump_io(rast);
 
          /* The GS rasterization needs proper bases later on */
