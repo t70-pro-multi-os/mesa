@@ -541,6 +541,22 @@ copy_format_compatible(const struct gl_context *ctx,
    return false;
 }
 
+/**
+ * Size in texels of the destination region of a copy, along one axis, from
+ * the size of the source region and the block sizes of both images along that
+ * axis. A source region of a compressed image may end with a partial block at
+ * the edge of the image, which is still a whole block, and so a whole texel of
+ * an uncompressed destination.
+ */
+static int
+copy_dst_extent(int src_extent, unsigned src_block, unsigned dst_block)
+{
+   if (src_extent <= 0 || src_block == dst_block)
+      return src_extent;
+
+   return DIV_ROUND_UP(src_extent, (int)src_block) * (int)dst_block;
+}
+
 static void
 copy_image_subdata(struct gl_context *ctx,
                    struct gl_texture_image *srcTexImage,
@@ -701,11 +717,13 @@ _mesa_CopyImageSubData(GLuint srcName, GLenum srcTarget, GLint srcLevel,
     * So, if copying from compressed to uncompressed, the dest region is
     * shrunk by the src block size factor.  If copying from uncompressed
     * to compressed, the dest region is grown by the dest block size factor.
+    * A partial block at the edge of a compressed source still covers one
+    * texel of an uncompressed destination.
     * Note that we're passed the _source_ width, height, depth and those
     * dimensions are never changed.
     */
-   dstWidth = srcWidth * dst_bw / src_bw;
-   dstHeight = srcHeight * dst_bh / src_bh;
+   dstWidth = copy_dst_extent(srcWidth, src_bw, dst_bw);
+   dstHeight = copy_dst_extent(srcHeight, src_bh, dst_bh);
    dstDepth = srcDepth;
 
    if (!check_region_bounds(ctx, srcTarget, srcTexImage, srcRenderbuffer,
