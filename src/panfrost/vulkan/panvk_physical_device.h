@@ -77,6 +77,15 @@ struct panvk_physical_device {
 
    struct wsi_device wsi_device;
 
+   struct {
+      /* Primary node of the KMS display device found for VK_KHR_display, -1
+       * if there is none. On SoCs this is a DRM device of its own, separate
+       * from the GPU. The display WSI uses it only if it was DRM master at
+       * init.
+       */
+      int fd;
+   } wsi_display;
+
    uint64_t compute_core_mask;
    uint64_t fragment_core_mask;
 };
