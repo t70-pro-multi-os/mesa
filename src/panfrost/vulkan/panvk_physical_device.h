@@ -84,6 +84,12 @@ struct panvk_physical_device {
        * init.
        */
       int fd;
+
+      /* The memory of all swapchain images is allocated as dumb buffers of
+       * that device (driconf panvk_wsi_dumb_buffers), whether the display
+       * WSI uses the fd or not.
+       */
+      bool dumb_buffers;
    } wsi_display;
 
    uint64_t compute_core_mask;

@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <string.h>
@@ -19,6 +20,7 @@
 #include <xf86drmMode.h>
 
 #include "panvk_wsi.h"
+#include "panvk_device.h"
 #include "panvk_instance.h"
 #include "panvk_physical_device.h"
 
@@ -207,6 +209,7 @@ panvk_wsi_init(struct panvk_physical_device *physical_device)
    VkResult result;
 
    physical_device->wsi_display.fd = -1;
+   physical_device->wsi_display.dumb_buffers = false;
 
 #ifdef VK_USE_PLATFORM_DISPLAY_KHR
    /* VK_EXT_acquire_drm_display depends on VK_KHR_display. */
@@ -214,6 +217,17 @@ panvk_wsi_init(struct panvk_physical_device *physical_device)
       physical_device->wsi_display.fd = panvk_wsi_open_display_device(
          physical_device,
          !instance->vk.enabled_extensions.EXT_acquire_drm_display);
+   }
+
+   if (physical_device->wsi_display.fd >= 0 &&
+       instance->drirc.misc.wsi_dumb_buffers) {
+      const int fd = physical_device->wsi_display.fd;
+      uint64_t dumb = 0, prime = 0;
+
+      physical_device->wsi_display.dumb_buffers =
+         !drmGetCap(fd, DRM_CAP_DUMB_BUFFER, &dumb) && dumb &&
+         !drmGetCap(fd, DRM_CAP_PRIME, &prime) &&
+         (prime & DRM_PRIME_CAP_EXPORT);
    }
 #endif
 
@@ -255,4 +269,59 @@ panvk_wsi_finish(struct panvk_physical_device *physical_device)
    if (physical_device->wsi_display.fd >= 0)
       close(physical_device->wsi_display.fd);
    physical_device->wsi_display.fd = -1;
+}
+
+/* A dumb buffer is memory that its display device can always scan out,
+ * whatever the IOMMU and contiguity needs of the display controller are.
+ * The buffer is exported as a dma-buf and imported into the GPU driver;
+ * the display WSI later imports the same dma-buf back into the display
+ * device, which finds its own object. The dma-buf holds a reference on the
+ * object, so the dumb handle is closed right after the export.
+ *
+ * Same scheme as v3dv's device_alloc_for_wsi() (rows of one page) and pvr's
+ * display buffers (handle closed after the export).
+ */
+struct pan_kmod_bo *
+panvk_wsi_alloc_display_bo(struct panvk_device *device, uint64_t size)
+{
+   const struct panvk_physical_device *pdev =
+      to_panvk_physical_device(device->vk.physical);
+   const int fd = pdev->wsi_display.fd;
+   const uint32_t row_size = 4096;
+
+   assert(pdev->wsi_display.dumb_buffers && fd >= 0);
+
+   if (DIV_ROUND_UP(size, row_size) > UINT32_MAX) {
+      errno = EINVAL;
+      return NULL;
+   }
+
+   struct drm_mode_create_dumb create = {
+      .width = row_size / 4,
+      .height = DIV_ROUND_UP(size, row_size),
+      .bpp = 32,
+   };
+   if (drmIoctl(fd, DRM_IOCTL_MODE_CREATE_DUMB, &create))
+      return NULL;
+
+   int prime_fd = -1;
+   int ret = drmPrimeHandleToFD(fd, create.handle, DRM_CLOEXEC | DRM_RDWR,
+                                &prime_fd);
+
+   struct drm_mode_destroy_dumb destroy = {.handle = create.handle};
+   drmIoctl(fd, DRM_IOCTL_MODE_DESTROY_DUMB, &destroy);
+
+   if (ret)
+      return NULL;
+
+   struct pan_kmod_bo *bo = pan_kmod_bo_import(device->kmod.dev, prime_fd);
+   close(prime_fd);
+
+   if (bo && pan_kmod_bo_size(bo) < size) {
+      pan_kmod_bo_put(bo);
+      errno = EINVAL;
+      bo = NULL;
+   }
+
+   return bo;
 }

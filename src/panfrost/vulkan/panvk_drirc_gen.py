@@ -40,6 +40,12 @@ def declare_options():
           "Advertise experimental support for geometryShader and "
           "transformFeedback features",
           c_name="enable_gs_xfb"),
+        B("panvk_wsi_dumb_buffers", True,
+          "Allocate the memory of all swapchain images as dumb buffers of the "
+          "SoC display device, when the instance enables VK_KHR_display and "
+          "such a device is found. When disabled, the display device scans "
+          "out GPU memory, which needs a display controller behind an IOMMU",
+          c_name="wsi_dumb_buffers"),
     ]
 
     debug_options = []

@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <errno.h>
+#include <string.h>
+
 #include "genxml/decode.h"
 
 #include "vulkan/util/vk_util.h"
@@ -12,6 +15,7 @@
 #include "panvk_device_memory.h"
 #include "panvk_entrypoints.h"
 #include "panvk_image.h"
+#include "panvk_wsi.h"
 
 #include "pan_props.h"
 
@@ -107,24 +111,6 @@ panvk_AllocateMemory(VkDevice _device,
          goto err_destroy_mem;
       }
    } else {
-      uint32_t bo_flags = 0;
-
-      /* We don't do cached on exported buffers to keep the pre-WB_MMAP
-       * behavior.
-       */
-      if (!can_be_exported &&
-          (type->propertyFlags & VK_MEMORY_PROPERTY_HOST_CACHED_BIT))
-         bo_flags |= PAN_KMOD_BO_FLAG_WB_MMAP;
-
-      bo_flags = panvk_device_adjust_bo_flags(device, bo_flags);
-      mem->bo = pan_kmod_bo_alloc(device->kmod.dev,
-                                  can_be_exported ? NULL : device->kmod.vm,
-                                  pAllocateInfo->allocationSize, bo_flags);
-      if (!mem->bo) {
-         result = panvk_error(device, VK_ERROR_OUT_OF_DEVICE_MEMORY);
-         goto err_destroy_mem;
-      }
-
       const VkMemoryDedicatedAllocateInfo *dedicated_info =
          vk_find_struct_const(pAllocateInfo->pNext,
                               MEMORY_DEDICATED_ALLOCATE_INFO);
@@ -132,6 +118,41 @@ panvk_AllocateMemory(VkDevice _device,
       const struct wsi_memory_allocate_info *wsi_info =
          vk_find_struct_const(pAllocateInfo->pNext,
                               WSI_MEMORY_ALLOCATE_INFO_MESA);
+
+      /* With panvk_wsi_dumb_buffers, WSI memory comes from the display
+       * device. Host-visible types are left out: the CPU mapping of a dma-buf
+       * of another driver depends on that driver.
+       */
+      if (wsi_info && can_be_exported &&
+          physical_device->wsi_display.dumb_buffers &&
+          !(type->propertyFlags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)) {
+         mem->bo = panvk_wsi_alloc_display_bo(device,
+                                              pAllocateInfo->allocationSize);
+         if (!mem->bo) {
+            result = panvk_errorf(device, VK_ERROR_OUT_OF_DEVICE_MEMORY,
+                                  "Dumb buffer of the display device failed: %s",
+                                  strerror(errno));
+            goto err_destroy_mem;
+         }
+      } else {
+         uint32_t bo_flags = 0;
+
+         /* We don't do cached on exported buffers to keep the pre-WB_MMAP
+          * behavior.
+          */
+         if (!can_be_exported &&
+             (type->propertyFlags & VK_MEMORY_PROPERTY_HOST_CACHED_BIT))
+            bo_flags |= PAN_KMOD_BO_FLAG_WB_MMAP;
+
+         bo_flags = panvk_device_adjust_bo_flags(device, bo_flags);
+         mem->bo = pan_kmod_bo_alloc(device->kmod.dev,
+                                     can_be_exported ? NULL : device->kmod.vm,
+                                     pAllocateInfo->allocationSize, bo_flags);
+         if (!mem->bo) {
+            result = panvk_error(device, VK_ERROR_OUT_OF_DEVICE_MEMORY);
+            goto err_destroy_mem;
+         }
+      }
 
       if (dedicated_info && dedicated_info->image) {
          VK_FROM_HANDLE(panvk_image, image, dedicated_info->image);
