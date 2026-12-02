@@ -143,6 +143,30 @@ panvk_per_arch(CmdWriteTimestamp2)(VkCommandBuffer commandBuffer,
  * The memory behind this is described in panvk_query_pool.h.
  */
 
+/* From the Vulkan spec:
+ *
+ *   "If queries are used while executing a render pass instance that has
+ *    multiview enabled, the query uses N consecutive query indices in the
+ *    query pool (starting at query) where N is the number of bits set in
+ *    the view mask in the subpass the query is used in. How the numerical
+ *    results of the query are distributed among the queries is
+ *    implementation-dependent."
+ *
+ * Draws are replayed for each view inside one batch and everything they
+ * count lands in the first query. The other N - 1 queries read as zero, but
+ * they have to be zeroed and made available like the first one: an
+ * application that waits for all N would wait forever.
+ */
+static uint32_t
+query_view_count(const struct panvk_cmd_buffer *cmd)
+{
+   const struct panvk_rendering_state *render = &cmd->state.gfx.render;
+
+   return render->active && render->view_mask
+             ? util_bitcount(render->view_mask)
+             : 1;
+}
+
 /* Which jobs write the reports of a query, which tells when the query can
  * be made available. */
 enum panvk_jm_query_results_from {
@@ -224,9 +248,11 @@ panvk_per_arch(CmdBeginQueryIndexedEXT)(VkCommandBuffer commandBuffer,
 
    assert(index < ops->index_count);
 
+   /* The queries of all the views are next to each other. */
+   const uint32_t report_count =
+      query_view_count(cmd) * pool->reports_per_query;
    const bool had_batch = cmd->cur_batch != NULL;
-   struct panvk_batch *batch =
-      panvk_jm_reserve_jobs(cmd, pool->reports_per_query);
+   struct panvk_batch *batch = panvk_jm_reserve_jobs(cmd, report_count);
    uint64_t report_addr = panvk_query_report_dev_addr(pool, query);
 
    /* From the Vulkan spec:
@@ -237,7 +263,7 @@ panvk_per_arch(CmdBeginQueryIndexedEXT)(VkCommandBuffer commandBuffer,
     * and the same goes for the other types. Resetting the pool is not
     * enough: ResetQueryPool() leaves the reports alone.
     */
-   for (unsigned i = 0; i < pool->reports_per_query; i++) {
+   for (unsigned i = 0; i < report_count; i++) {
       panvk_emit_write_job(cmd, batch, MALI_WRITE_VALUE_TYPE_IMMEDIATE_64,
                            report_addr + i * sizeof(struct panvk_query_report),
                            0);
@@ -259,6 +285,10 @@ panvk_per_arch(CmdEndQueryIndexedEXT)(VkCommandBuffer commandBuffer,
 
    assert(index < ops->index_count);
 
+   /* Read before the batch is closed, which doesn't change it, but let's
+    * not depend on that. */
+   const uint32_t view_count = query_view_count(cmd);
+
    ops->end(cmd, pool, query, index);
 
    assert(ops->results_from == PANVK_JM_QUERY_RESULTS_FROM_FRAGMENT_JOBS);
@@ -269,13 +299,13 @@ panvk_per_arch(CmdEndQueryIndexedEXT)(VkCommandBuffer commandBuffer,
    if (end_sync)
       panvk_per_arch(cmd_close_batch)(cmd);
 
-   bool had_batch;
-   struct panvk_batch *batch = open_batch(cmd, &had_batch);
-   had_batch |= end_sync;
+   const bool had_batch = cmd->cur_batch != NULL || end_sync;
+   struct panvk_batch *batch = panvk_jm_reserve_jobs(cmd, view_count);
 
-   uint64_t available_addr = panvk_query_available_dev_addr(pool, query);
-   panvk_emit_write_job(cmd, batch, MALI_WRITE_VALUE_TYPE_IMMEDIATE_32,
-                        available_addr, 1);
+   for (uint32_t i = 0; i < view_count; i++) {
+      panvk_emit_write_job(cmd, batch, MALI_WRITE_VALUE_TYPE_IMMEDIATE_32,
+                           panvk_query_available_dev_addr(pool, query + i), 1);
+   }
 
    close_batch(cmd, had_batch);
 }

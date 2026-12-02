@@ -59,6 +59,13 @@ struct panvk_rendering_state {
    uint32_t view_mask;
    enum u_tristate first_provoking_vertex;
 
+#if PAN_ARCH < 10
+   /* JM only: the command buffer is between CmdBeginRendering() and
+    * CmdEndRendering(). The rest of this struct, view_mask included, keeps
+    * describing the last render pass after it ended. */
+   bool active;
+#endif
+
    enum vk_rp_attachment_flags bound_attachments;
    struct {
       struct panvk_image_view *iviews[MAX_RTS];
