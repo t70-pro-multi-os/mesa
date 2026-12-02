@@ -1531,17 +1531,30 @@ panfrost_box_covers_resource(const struct pipe_resource *resource,
                                            box->width, box->height, box->depth);
 }
 
-/* Fill the BO that replaces a busy BO in panfrost_ptr_map() with the old
- * contents. The source is usually not cached on the CPU side (write-combined
- * mapping of a non-coherent GPU), so it is read with streaming loads.
+/* Fill the BO that replaces a busy BO in panfrost_ptr_map() with the contents
+ * the map keeps: for a buffer, the range a write map discards is left out.
+ * The source is usually not cached on the CPU side (write-combined mapping
+ * of a non-coherent GPU), so it is read with streaming loads.
  */
 static void
-pan_copy_to_shadow_bo(struct panfrost_bo *dst, struct panfrost_bo *src)
+pan_copy_to_shadow_bo(const struct panfrost_resource *rsrc,
+                      struct panfrost_bo *dst, struct panfrost_bo *src,
+                      const struct pipe_box *box, unsigned usage)
 {
-   assert(panfrost_bo_size(dst) >= panfrost_bo_size(src));
+   size_t size = panfrost_bo_size(src);
+   size_t skip_start = size, skip_end = size;
 
-   util_streaming_load_memcpy(dst->ptr.cpu, src->ptr.cpu,
-                              panfrost_bo_size(src));
+   assert(panfrost_bo_size(dst) >= size);
+
+   if (rsrc->base.target == PIPE_BUFFER &&
+       (usage & PIPE_MAP_DISCARD_RANGE) && !(usage & PIPE_MAP_READ)) {
+      skip_start = MIN2(rsrc->plane.layout.slices[0].offset_B + box->x, size);
+      skip_end = MIN2(skip_start + box->width, size);
+   }
+
+   util_streaming_load_memcpy(dst->ptr.cpu, src->ptr.cpu, skip_start);
+   util_streaming_load_memcpy(dst->ptr.cpu + skip_end, src->ptr.cpu + skip_end,
+                              size - skip_end);
 }
 
 static bool
@@ -1713,7 +1726,7 @@ panfrost_ptr_map(struct pipe_context *pctx, struct pipe_resource *resource,
 
          if (newbo) {
             if (copy_resource)
-               pan_copy_to_shadow_bo(newbo, bo);
+               pan_copy_to_shadow_bo(rsrc, newbo, bo, box, usage);
 
             /* Swap the pointers, dropping a reference to
              * the old BO which is no long referenced from
