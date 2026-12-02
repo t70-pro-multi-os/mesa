@@ -31,12 +31,44 @@
 
 #include "genxml/gen_macros.h"
 
+/* When a write that was put off until the batch has run takes place, see
+ * panvk_per_arch(cmd_defer_write_value)(). */
+enum panvk_jm_deferred_write_phase {
+   /* Results: the reports of a query, a timestamp. */
+   PANVK_JM_DEFERRED_WRITE_RESULT,
+
+   /* What tells the CPU that results can be read: the availability of a
+    * query. Written by a job chain that starts after the one that wrote the
+    * results has ended. */
+   PANVK_JM_DEFERRED_WRITE_AVAILABILITY,
+
+   PANVK_JM_DEFERRED_WRITE_PHASE_COUNT,
+};
+
+struct panvk_jm_deferred_write {
+   enum panvk_jm_deferred_write_phase phase;
+   enum mali_write_value_type type;
+   uint64_t addr;
+   uint64_t value;
+};
+
 struct panvk_batch {
    struct list_head node;
    struct util_dynarray jobs;
    struct util_dynarray event_ops;
    struct pan_jc vtc_jc;
    struct pan_jc frag_jc;
+
+   /* struct panvk_jm_deferred_write entries: memory writes to do once all
+    * the jobs of this batch have run, fragment jobs included. Emptied when
+    * the batch is closed, see panvk_per_arch(cmd_defer_write_value)(). */
+   struct util_dynarray deferred_writes;
+
+   /* A job of the vertex/tiler/compute chain reads the system timestamp of
+    * the GPU: the kernel is asked to keep the counters running while the
+    * chain is on the hardware (PANFROST_JD_REQ_CYCLE_COUNT). Set by
+    * panvk_jm_add_write_value_job(). */
+   bool needs_cycle_count;
 
    /* Index of the first job of the run of Suppress Prefetch jobs the
     * vertex/tiler/compute chain currently ends with, zero if the last job
@@ -110,6 +142,7 @@ struct panvk_cmd_buffer {
       struct panvk_push_constant_state push_constants;
       uint64_t descriptor_buffers[MAX_SETS];
       bool uses_poly_heap;
+
    } state;
 };
 
@@ -157,6 +190,23 @@ struct panvk_batch *
    panvk_per_arch(cmd_open_batch)(struct panvk_cmd_buffer *cmdbuf);
 
 void panvk_per_arch(cmd_close_batch)(struct panvk_cmd_buffer *cmdbuf);
+
+/* Have the job manager store a value in memory once the current batch is
+ * done: after all its jobs, the fragment jobs included, and after the GPU
+ * caches were flushed behind them. There must be a current batch.
+ *
+ * The writes are WRITE_VALUE jobs in a batch of their own (two if both
+ * phases are used, see enum panvk_jm_deferred_write_phase) that is queued
+ * right behind this one when it gets closed, whatever closes it. Nothing
+ * here closes the batch, which is the point: closing a batch in the middle
+ * of a render pass writes the framebuffer out and reads it back.
+ *
+ * What it is for: things whose value or meaning depends on work that only
+ * completes when the batch ends, like the availability of a query that
+ * ends inside a render pass, or a timestamp taken there. */
+void panvk_per_arch(cmd_defer_write_value)(
+   struct panvk_cmd_buffer *cmdbuf, enum panvk_jm_deferred_write_phase phase,
+   enum mali_write_value_type type, uint64_t addr, uint64_t value);
 
 VkResult panvk_per_arch(cmd_alloc_fb_desc)(struct panvk_cmd_buffer *cmdbuf);
 

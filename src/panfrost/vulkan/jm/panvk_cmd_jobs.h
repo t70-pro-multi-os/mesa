@@ -10,6 +10,7 @@
 #error "PAN_ARCH must be defined"
 #endif
 
+#include "panvk_cmd_alloc.h"
 #include "panvk_cmd_buffer.h"
 
 #include "pan_jc.h"
@@ -192,6 +193,51 @@ panvk_jm_add_job(struct panvk_batch *batch, enum mali_job_type type,
       batch->no_prefetch_from = index;
 
    return index;
+}
+
+/* Queue a WRITE_VALUE job: the job manager itself stores something at addr,
+ * no shader involved. The descriptor is a job header and a payload made of
+ * the address, the type and an immediate:
+ *
+ *    MALI_WRITE_VALUE_TYPE_IMMEDIATE_{8,16,32,64}  the low bits of value
+ *    MALI_WRITE_VALUE_TYPE_ZERO                    a zero (unused here)
+ *    MALI_WRITE_VALUE_TYPE_SYSTEM_TIMESTAMP        64 bits, the timestamp
+ *    MALI_WRITE_VALUE_TYPE_CYCLE_COUNTER           64 bits, the GPU cycle
+ *                                                  counter
+ *
+ * The last two only tick while the kernel keeps the counters enabled, which
+ * it does for a job chain when asked to (panvk_batch::needs_cycle_count,
+ * set here) and if it is recent enough to know about it: check
+ * pan_kmod_dev_props::gpu_can_query_timestamp before asking for them.
+ *
+ * There is no "add" type: something that accumulates on the GPU needs a
+ * shader, see panvk_per_arch(jm_query_counter_add_gpu)().
+ *
+ * Returns the index of the job, zero if it could not be allocated (the
+ * error is recorded on the command buffer). */
+static inline unsigned
+panvk_jm_add_write_value_job(struct panvk_cmd_buffer *cmdbuf,
+                             struct panvk_batch *batch,
+                             enum mali_write_value_type type, uint64_t addr,
+                             uint64_t value, unsigned flags)
+{
+   struct pan_ptr job = panvk_cmd_alloc_desc(cmdbuf, WRITE_VALUE_JOB);
+
+   if (!job.gpu)
+      return 0;
+
+   pan_section_pack(job.cpu, WRITE_VALUE_JOB, PAYLOAD, payload) {
+      payload.type = type;
+      payload.address = addr;
+      payload.immediate_value = value;
+   }
+
+   if (type == MALI_WRITE_VALUE_TYPE_SYSTEM_TIMESTAMP ||
+       type == MALI_WRITE_VALUE_TYPE_CYCLE_COUNTER)
+      batch->needs_cycle_count = true;
+
+   return panvk_jm_add_job(batch, MALI_JOB_TYPE_WRITE_VALUE, flags, 0, 0,
+                           &job);
 }
 
 /* Queue a job that is patched on the GPU by the job whose index is patcher

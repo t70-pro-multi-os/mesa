@@ -67,8 +67,8 @@ panvk_cmd_prepare_fragment_job(struct panvk_cmd_buffer *cmdbuf, uint64_t fbd)
    return VK_SUCCESS;
 }
 
-void
-panvk_per_arch(cmd_close_batch)(struct panvk_cmd_buffer *cmdbuf)
+static void
+close_batch(struct panvk_cmd_buffer *cmdbuf)
 {
    struct panvk_batch *batch = cmdbuf->cur_batch;
 
@@ -205,6 +205,66 @@ panvk_per_arch(cmd_close_batch)(struct panvk_cmd_buffer *cmdbuf)
    }
 
    cmdbuf->cur_batch = NULL;
+}
+
+void
+panvk_per_arch(cmd_defer_write_value)(
+   struct panvk_cmd_buffer *cmdbuf, enum panvk_jm_deferred_write_phase phase,
+   enum mali_write_value_type type, uint64_t addr, uint64_t value)
+{
+   const struct panvk_jm_deferred_write write = {
+      .phase = phase,
+      .type = type,
+      .addr = addr,
+      .value = value,
+   };
+
+   assert(cmdbuf->cur_batch);
+   assert(phase < PANVK_JM_DEFERRED_WRITE_PHASE_COUNT);
+
+   util_dynarray_append(&cmdbuf->cur_batch->deferred_writes, write);
+}
+
+void
+panvk_per_arch(cmd_close_batch)(struct panvk_cmd_buffer *cmdbuf)
+{
+   struct panvk_batch *batch = cmdbuf->cur_batch;
+
+   if (!batch)
+      return;
+
+   /* The batch may not outlive close_batch(), take what was deferred to
+    * its end with us. */
+   struct util_dynarray writes = batch->deferred_writes;
+   batch->deferred_writes = UTIL_DYNARRAY_INIT;
+
+   close_batch(cmdbuf);
+
+   /* Each phase gets a job chain of its own: the kernel flushes the GPU
+    * caches when a chain ends, so what a phase wrote is in memory before
+    * the next one starts, and all of it comes after the fragment jobs of
+    * the batch we just closed (the queue runs batches one after the
+    * other). If the batch could not be closed, an error is recorded and the
+    * command buffer is unusable anyway. */
+   for (unsigned phase = 0;
+        phase < PANVK_JM_DEFERRED_WRITE_PHASE_COUNT && !cmdbuf->cur_batch;
+        phase++) {
+      util_dynarray_foreach(&writes, struct panvk_jm_deferred_write, write) {
+         if (write->phase != phase)
+            continue;
+
+         /* May close a full batch, which has no deferred write of its own
+          * and comes back here for nothing. */
+         struct panvk_batch *write_batch = panvk_jm_reserve_jobs(cmdbuf, 1);
+
+         panvk_jm_add_write_value_job(cmdbuf, write_batch, write->type,
+                                      write->addr, write->value, 0);
+      }
+
+      close_batch(cmdbuf);
+   }
+
+   util_dynarray_fini(&writes);
 }
 
 VkResult
@@ -350,6 +410,7 @@ panvk_per_arch(cmd_open_batch)(struct panvk_cmd_buffer *cmdbuf)
                 VK_SYSTEM_ALLOCATION_SCOPE_OBJECT);
    cmdbuf->cur_batch->jobs = UTIL_DYNARRAY_INIT;
    cmdbuf->cur_batch->event_ops = UTIL_DYNARRAY_INIT;
+   cmdbuf->cur_batch->deferred_writes = UTIL_DYNARRAY_INIT;
    assert(cmdbuf->cur_batch);
    return cmdbuf->cur_batch;
 }

@@ -41,22 +41,16 @@ panvk_nir_available_dev_addr(nir_builder *b, nir_def *available_addr,
    return nir_iadd(b, available_addr, nir_u2u64(b, offset));
 }
 
+/* WRITE_VALUE jobs of queries wait for everything that was queued before
+ * them: what they write is ordered against the query operations that came
+ * earlier. */
 static void
 panvk_emit_write_job(struct panvk_cmd_buffer *cmd, struct panvk_batch *batch,
                      enum mali_write_value_type type, uint64_t addr,
                      uint64_t value)
 {
-   struct pan_ptr job =
-      pan_pool_alloc_desc(&cmd->desc_pool.base, WRITE_VALUE_JOB);
-
-   pan_section_pack(job.cpu, WRITE_VALUE_JOB, PAYLOAD, payload) {
-      payload.type = type;
-      payload.address = addr;
-      payload.immediate_value = value;
-   };
-
-   panvk_jm_add_job(batch, MALI_JOB_TYPE_WRITE_VALUE, PANVK_JM_JOB_BARRIER, 0,
-                    0, &job);
+   panvk_jm_add_write_value_job(cmd, batch, type, addr, value,
+                                PANVK_JM_JOB_BARRIER);
 }
 
 static struct panvk_batch *
