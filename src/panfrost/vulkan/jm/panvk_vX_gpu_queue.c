@@ -156,7 +156,6 @@ panvk_queue_submit_batch(struct panvk_gpu_queue *queue,
       pandecode_next_frame(dev->debug.decode_ctx);
 
    batch->issued = true;
-
    return batch->vtc_jc.first_job || batch->frag_jc.first_job;
 }
 
@@ -332,6 +331,11 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
 
    bool queued_jobs = false;
 
+   /* The first job chain of the submission waits for the semaphores. The
+    * others wait for the chain submitted before them (queue->sync), which
+    * is enough. */
+   unsigned nr_waits = nr_semaphores;
+
    for (uint32_t j = 0; j < submit->command_buffer_count; ++j) {
       struct panvk_cmd_buffer *cmdbuf =
          container_of(submit->command_buffers[j], struct panvk_cmd_buffer, vk);
@@ -396,8 +400,8 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
          unsigned max_wait_event_syncobjs = util_dynarray_num_elements(
             &batch->event_ops, struct panvk_cmd_event_op);
          uint32_t in_fences[nr_semaphores + max_wait_event_syncobjs];
-         memcpy(in_fences, semaphores, nr_semaphores * sizeof(*in_fences));
-         nr_in_fences += nr_semaphores;
+         memcpy(in_fences, semaphores, nr_waits * sizeof(*in_fences));
+         nr_in_fences += nr_waits;
 
          panvk_add_wait_event_syncobjs(batch, in_fences, &nr_in_fences);
 
@@ -405,9 +409,11 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
           * batch: no tiler job of another queue may get between the
           * vertex/tiler/compute chain of a batch and its fragment job. */
          simple_mtx_lock(&dev->jm.submit_lock);
-         queued_jobs |= panvk_queue_submit_batch(queue, cmdbuf, batch, bos,
-                                                 nr_bos, in_fences,
-                                                 nr_in_fences);
+         if (panvk_queue_submit_batch(queue, cmdbuf, batch, bos, nr_bos,
+                                      in_fences, nr_in_fences)) {
+            queued_jobs = true;
+            nr_waits = 1;
+         }
          simple_mtx_unlock(&dev->jm.submit_lock);
 
          panvk_signal_event_syncobjs(queue, batch);
