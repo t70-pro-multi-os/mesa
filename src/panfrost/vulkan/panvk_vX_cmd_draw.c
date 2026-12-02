@@ -1102,23 +1102,34 @@ panvk_per_arch(CmdBindVertexBuffers2)(VkCommandBuffer commandBuffer,
                                         bindingCount, pStrides);
    }
 
+   /* Applications tend to bind their vertex buffers before every draw,
+    * whether they changed or not. Only a binding that changes invalidates
+    * the vertex buffer descriptors. */
+   bool changed = firstBinding + bindingCount > cmdbuf->state.gfx.vb.count;
+
    for (uint32_t i = 0; i < bindingCount; i++) {
       VK_FROM_HANDLE(panvk_buffer, buffer, pBuffers[i]);
+      struct panvk_attrib_buf *vb = &cmdbuf->state.gfx.vb.bufs[firstBinding + i];
+      uint64_t address = 0;
+      unsigned size = 0;
 
       if (buffer) {
-         cmdbuf->state.gfx.vb.bufs[firstBinding + i].address =
-            panvk_buffer_gpu_ptr(buffer, pOffsets[i]);
-         cmdbuf->state.gfx.vb.bufs[firstBinding + i].size = panvk_buffer_range(
-            buffer, pOffsets[i], pSizes ? pSizes[i] : VK_WHOLE_SIZE);
-      } else {
-         cmdbuf->state.gfx.vb.bufs[firstBinding + i].address = 0;
-         cmdbuf->state.gfx.vb.bufs[firstBinding + i].size = 0;
+         address = panvk_buffer_gpu_ptr(buffer, pOffsets[i]);
+         size = panvk_buffer_range(buffer, pOffsets[i],
+                                   pSizes ? pSizes[i] : VK_WHOLE_SIZE);
+      }
+
+      if (vb->address != address || vb->size != size) {
+         vb->address = address;
+         vb->size = size;
+         changed = true;
       }
    }
 
    cmdbuf->state.gfx.vb.count =
       MAX2(cmdbuf->state.gfx.vb.count, firstBinding + bindingCount);
-   gfx_state_set_dirty(cmdbuf, VB);
+   if (changed)
+      gfx_state_set_dirty(cmdbuf, VB);
 }
 
 VKAPI_ATTR void VKAPI_CALL
