@@ -1531,6 +1531,19 @@ panfrost_box_covers_resource(const struct pipe_resource *resource,
                                            box->width, box->height, box->depth);
 }
 
+/* Fill the BO that replaces a busy BO in panfrost_ptr_map() with the old
+ * contents. The source is usually not cached on the CPU side (write-combined
+ * mapping of a non-coherent GPU), so it is read with streaming loads.
+ */
+static void
+pan_copy_to_shadow_bo(struct panfrost_bo *dst, struct panfrost_bo *src)
+{
+   assert(panfrost_bo_size(dst) >= panfrost_bo_size(src));
+
+   util_streaming_load_memcpy(dst->ptr.cpu, src->ptr.cpu,
+                              panfrost_bo_size(src));
+}
+
 static bool
 panfrost_can_discard(struct pipe_resource *resource, const struct pipe_box *box,
                      unsigned usage)
@@ -1699,9 +1712,8 @@ panfrost_ptr_map(struct pipe_context *pctx, struct pipe_resource *resource,
          }
 
          if (newbo) {
-            if (copy_resource) {
-               memcpy(newbo->ptr.cpu, rsrc->bo->ptr.cpu, panfrost_bo_size(bo));
-            }
+            if (copy_resource)
+               pan_copy_to_shadow_bo(newbo, bo);
 
             /* Swap the pointers, dropping a reference to
              * the old BO which is no long referenced from
