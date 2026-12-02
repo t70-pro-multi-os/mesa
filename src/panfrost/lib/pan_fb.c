@@ -411,6 +411,9 @@ pan_fb_store_target_always(const struct pan_fb_store_target *target)
    return target->store && target->always;
 }
 
+static int pan_fb_select_crc_rt(const struct pan_fb_desc_info *info,
+                                unsigned tile_size);
+
 struct pan_fb_clean_tile
 GENX(pan_fb_get_clean_tile)(const struct pan_fb_desc_info *info)
 {
@@ -419,6 +422,15 @@ GENX(pan_fb_get_clean_tile)(const struct pan_fb_desc_info *info)
    const struct pan_fb_store *store = info->store;
 
    struct pan_fb_clean_tile ct = { };
+
+   /* Tiles that nothing touched must get a CRC too, or the CRC buffer keeps
+    * stale values for them. */
+   if (info->crc_write_only) {
+      const int crc_rt = pan_fb_select_crc_rt(info, fb->tile_size_px);
+
+      if (crc_rt != -1)
+         ct.rts |= BITFIELD_BIT(crc_rt);
+   }
 
    for (unsigned rt = 0; rt < fb->rt_count; rt++) {
       if (fb->rt_formats[rt] == PIPE_FORMAT_NONE)
@@ -728,7 +740,7 @@ pan_fb_store_target_should_crc(const struct pan_fb_layout *fb,
        !GENX(pan_image_view_can_crc)(rt->iview, tile_size))
       return false;
 
-#if PAN_ARCH == 10
+#if PAN_ARCH == 9 || PAN_ARCH == 10
    const struct pan_image *image =
       pan_image_view_get_color_plane(rt->iview).image;
 
@@ -838,11 +850,11 @@ GENX(pan_emit_fb_desc)(const struct pan_fb_desc_info *info,
 
    struct pan_crc crc = {.index = pan_fb_select_crc_rt(info, fb->tile_size_px)};
    if (crc.index != -1) {
-      crc.read = true;
+      crc.read = !info->crc_write_only;
       crc.write = true;
 #if PAN_ARCH >= 7
       crc.clear_color = pan_fb_crc_clear_color(info);
-      crc.empty_tile_read = fb->rt_count == 1;
+      crc.empty_tile_read = !info->crc_write_only && fb->rt_count == 1;
       crc.empty_tile_write = true;
 #endif
    }

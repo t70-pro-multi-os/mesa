@@ -479,6 +479,11 @@ struct pan_fb_desc_info {
    /* Force identical descriptor layouts across regular and IR passes. */
    bool force_zs_crc_ext;
 
+   /* Write the CRCs of the CRC render target without reading them, and write
+    * every tile of that render target: the descriptor (re)initializes CRCs
+    * that are not known to match the image. Before v14 only. */
+   bool crc_write_only;
+
    uint16_t layer;
 
    const struct pan_tls_info *tls;
