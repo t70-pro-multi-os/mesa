@@ -370,7 +370,10 @@ panvk_per_arch(get_physical_device_features)(
       .sparseResidency16Samples = false,
       .sparseResidencyAliased = false, /* https://gitlab.freedesktop.org/panfrost/mesa/-/issues/237 */
       .variableMultisampleRate = false,
-      .inheritedQueries = false,
+      /* The v9 job manager backend replays secondary command buffers into
+       * the primary (vk_cmd_enqueue), so their draws see the queries the
+       * primary has active. */
+      .inheritedQueries = PAN_ARCH == 9,
 
       /* Vulkan 1.1 */
       .storageBuffer16BitAccess = true,
