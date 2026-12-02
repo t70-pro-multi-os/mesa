@@ -335,6 +335,11 @@ panvk_per_arch(get_physical_device_features)(
       .textureCompressionASTC_LDR = has_texture_compression_astc_ldr(device),
       .textureCompressionBC = has_texture_compression_bc(device),
       .occlusionQueryPrecise = true,
+      /* Off on every architecture. The job manager backend of v9 counts
+       * every statistic but fragment shader invocations
+       * (jm/panvk_vX_cmd_query.c): no job can read a count of fragment
+       * shader invocations, and counting them in the shader takes a variant
+       * of every fragment shader. */
       .pipelineStatisticsQuery = false,
       /* On v13+, the hardware isn't speculatively referencing to invalid
          indices anymore. */

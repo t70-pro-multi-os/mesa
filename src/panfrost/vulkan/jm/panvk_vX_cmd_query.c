@@ -374,6 +374,15 @@ panvk_per_arch(jm_query_counter_add_gpu)(
  *
  *    compute shader invocations   jm_query_count_dispatch()
  *
+ *    tessellation control shader  zero: no tessellation shader can be bound
+ *    patches, tessellation
+ *    evaluation shader
+ *    invocations
+ *
+ *    fragment shader invocations  nothing: no job can read a count of them,
+ *                                 which is why pipelineStatisticsQuery is
+ *                                 not advertised
+ *
  * The CPU counts what it knows when the command is recorded. A command
  * whose parameters are in memory (indirect commands), whose primitives
  * depend on memory (primitive restart), or which may not run at all (a
