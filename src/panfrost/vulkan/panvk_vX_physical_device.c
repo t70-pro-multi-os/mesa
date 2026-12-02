@@ -591,7 +591,7 @@ panvk_per_arch(get_physical_device_features)(
       .extendedDynamicState3DepthClipEnable = true,
       .extendedDynamicState3SampleLocationsEnable = false,
       .extendedDynamicState3ColorBlendAdvanced = false,
-      .extendedDynamicState3ProvokingVertexMode = false,
+      .extendedDynamicState3ProvokingVertexMode = PAN_ARCH == 9,
       .extendedDynamicState3LineRasterizationMode = true,
       .extendedDynamicState3LineStippleEnable = false,
       .extendedDynamicState3DepthClipNegativeOneToOne = false,
@@ -1362,7 +1362,8 @@ panvk_per_arch(get_physical_device_properties)(
       .minPlacedMemoryMapAlignment = os_page_size,
 
       /* VK_EXT_provoking_vertex */
-      .provokingVertexModePerPipeline = false,
+      /* v9 starts a new batch when the mode changes in a render pass. */
+      .provokingVertexModePerPipeline = PAN_ARCH == 9,
       .transformFeedbackPreservesTriangleFanProvokingVertex = false,
 
       /* VK_EXT_shader_tile_image */
