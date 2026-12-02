@@ -558,6 +558,18 @@ valhall_can_merge_workgroups(nir_shader *nir)
    return true;
 }
 
+/* Framebuffer fetch reads the sample the invocation shades, so the shader runs
+ * per sample when it is multisampled, as GLSL already requests for shaders
+ * that read their outputs. The code assumes that the sample ID is 0 when the
+ * shader runs once per pixel.
+ */
+static nir_def *
+bi_fetch_sample_id(nir_builder *b)
+{
+   b->shader->info.fs.uses_sample_shading = true;
+   return nir_load_sample_id(b);
+}
+
 static bool
 bi_lower_load_output(nir_builder *b, nir_intrinsic_instr *intr,
                      UNUSED void *data)
@@ -576,7 +588,7 @@ bi_lower_load_output(nir_builder *b, nir_intrinsic_instr *intr,
 
    nir_def *lowered = nir_load_tile_pan(
       b, intr->def.num_components, intr->def.bit_size,
-      pan_nir_tile_location_sample(b, loc, nir_imm_int(b, 0)),
+      pan_nir_tile_location_sample(b, loc, bi_fetch_sample_id(b)),
       pan_nir_tile_default_coverage(b),
       conversion, .dest_type = nir_intrinsic_dest_type(intr),
       .io_semantics = nir_intrinsic_io_semantics(intr));
