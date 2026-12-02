@@ -73,6 +73,21 @@ close_batch(struct panvk_cmd_buffer *cmd, bool had_batch)
       panvk_per_arch(cmd_close_batch)(cmd);
 }
 
+/* Resetting and copying queries are ordered against the queries that ended
+ * before them, whose availability may still be a deferred write of the
+ * current batch (panvk_per_arch(cmd_defer_write_value)()): a reset recorded
+ * now would be overtaken by it and leave a reset query available. Neither
+ * command is allowed inside a render pass, so closing the batch costs a job
+ * chain and nothing else. */
+static void
+flush_deferred_writes(struct panvk_cmd_buffer *cmd)
+{
+   if (cmd->cur_batch &&
+       util_dynarray_num_elements(&cmd->cur_batch->deferred_writes,
+                                  struct panvk_jm_deferred_write) > 0)
+      panvk_per_arch(cmd_close_batch)(cmd);
+}
+
 static void
 panvk_emit_clear_queries(struct panvk_cmd_buffer *cmd,
                          struct panvk_query_pool *pool, bool availaible,
@@ -107,6 +122,7 @@ panvk_per_arch(CmdResetQueryPool)(VkCommandBuffer commandBuffer,
    if (queryCount == 0)
       return;
 
+   flush_deferred_writes(cmd);
    panvk_emit_clear_queries(cmd, pool, false, firstQuery, queryCount);
 }
 
@@ -516,6 +532,8 @@ panvk_per_arch(CmdCopyQueryPoolResults)(
    VK_FROM_HANDLE(panvk_cmd_buffer, cmd, commandBuffer);
    VK_FROM_HANDLE(panvk_query_pool, pool, queryPool);
    VK_FROM_HANDLE(panvk_buffer, dst_buffer, dstBuffer);
+
+   flush_deferred_writes(cmd);
 
    /* XXX: Do we really need that barrier when EndQuery already handle it? */
    if ((flags & VK_QUERY_RESULT_WAIT_BIT) && cmd->cur_batch != NULL) {
