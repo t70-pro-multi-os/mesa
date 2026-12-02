@@ -903,7 +903,13 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
 
    caps->draw_indirect = true;
 
-   caps->multi_draw_indirect = dev->arch >= 10;
+   caps->multi_draw_indirect = dev->arch >= 9;
+
+   /* On v9, the helper job of indirect draws reads each command at its own
+    * address. Count buffers (caps.multi_draw_indirect_params) are left out:
+    * every draw up to the maximum gets a job, whatever the count, so a draw
+    * call would cost as much as its maximum. */
+   caps->multi_draw_indirect_partial_stride = dev->arch == 9;
 
    caps->start_instance =
    caps->draw_parameters = pan_is_bifrost(dev);
