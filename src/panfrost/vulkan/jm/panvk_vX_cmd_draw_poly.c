@@ -561,12 +561,13 @@ poly_stage_vs_params(struct panvk_cmd_buffer *cmdbuf,
       .max_draw_count = chain->first_draw + 1,
       .first_draw = chain->first_draw,
 
-      /* Only used to place the vertex offset and the base instance in the
-       * command, which unrolling restarts doesn't change. */
-      .index_size_log2 = indexed ? util_logbase2(api->index.index_size) : 0,
-      .index_buffer = api->index.buffer_dev_addr,
-      .index_range_el =
-         indexed ? api->index.buffer_size / api->index.index_size : 0,
+      /* Whether the command is indexed only tells where the vertex offset
+       * and the base instance are in it, which unrolling restarts doesn't
+       * change. There is no job to keep inside the index buffer here, so
+       * don't let the helper clamp anything: a draw whose firstIndex is out
+       * of range still runs its vertex shader (on zero indices), and that
+       * one wants its parameters. */
+      .index_range_el = indexed ? UINT32_MAX : 0,
 
       .faus = patch_faus ? faus.gpu : 0,
       .fau_stride = vs->fau.total_count * sizeof(uint64_t),
