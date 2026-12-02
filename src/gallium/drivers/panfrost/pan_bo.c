@@ -217,6 +217,11 @@ panfrost_bo_cache_mark_purgeable(struct panfrost_device *dev,
     */
    panfrost_bo_munmap(bo);
    pan_kmod_bo_make_evictable(bo->kmod_bo);
+
+   /* Give the kernel the cache's label too, now that the BO may stay a
+    * while, to help debug BO cache memory usage issues.
+    */
+   panfrost_bo_set_label(bo, "Unused (BO cache)");
 }
 
 /* Take a BO out of the cache. Returns whether the kernel had been told it may
@@ -326,6 +331,13 @@ panfrost_bo_cache_put(struct panfrost_bo *bo)
    struct list_head *bucket = pan_bucket(dev, MAX2(panfrost_bo_size(bo), 4096));
    struct timespec time;
 
+   /* Drop the label, which may be owned by the last user of the BO. The
+    * kernel gets the cache's label when the BO is marked purgeable:
+    * relabelling every BO there on its way into the cache and again when it
+    * is taken back would cost two ioctls per trip through the cache.
+    */
+   panfrost_bo_replace_label(bo, "Unused (BO cache)", false);
+
    /* Add us to the bucket */
    list_addtail(&bo->bucket_link, bucket);
 
@@ -351,9 +363,6 @@ panfrost_bo_cache_put(struct panfrost_bo *bo)
     * lock.
     */
    panfrost_bo_cache_evict_stale_bos(dev);
-
-   /* Update the label to help debug BO cache memory usage issues */
-   panfrost_bo_set_label(bo, "Unused (BO cache)");
 
    /* Must be last */
    pthread_mutex_unlock(&dev->bo_cache.lock);
