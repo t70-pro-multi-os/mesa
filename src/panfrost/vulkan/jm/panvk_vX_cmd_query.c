@@ -127,6 +127,91 @@ panvk_per_arch(CmdWriteTimestamp2)(VkCommandBuffer commandBuffer,
    panvk_stub();
 }
 
+/*
+ * Beginning and ending queries
+ * ============================
+ *
+ * What CmdBeginQueryIndexedEXT() and CmdEndQueryIndexedEXT() do is the same
+ * for every type but for the state the draws look at, which is what a type
+ * provides through struct panvk_jm_query_ops:
+ *
+ *    begin   zero the reports of the query with WRITE_VALUE jobs, then
+ *            ops->begin()
+ *    end     ops->end(), then make the query available with a WRITE_VALUE
+ *            job once its reports are final (see results_from)
+ *
+ * The memory behind this is described in panvk_query_pool.h.
+ */
+
+/* Which jobs write the reports of a query, which tells when the query can
+ * be made available. */
+enum panvk_jm_query_results_from {
+   /* The fragment jobs, which only exist once the batch is closed: ending
+    * the query closes the batch. Inside a render pass that means the
+    * framebuffer is written out and read back for what follows. */
+   PANVK_JM_QUERY_RESULTS_FROM_FRAGMENT_JOBS,
+};
+
+struct panvk_jm_query_ops {
+   /* How many values the index of CmdBegin/EndQueryIndexedEXT() can take:
+    * one for the types that have no use for it, the number of vertex
+    * streams for the others. */
+   uint32_t index_count;
+
+   enum panvk_jm_query_results_from results_from;
+
+   /* The reports are zeroed already. Set up the state the draws read. */
+   void (*begin)(struct panvk_cmd_buffer *cmd, struct panvk_query_pool *pool,
+                 uint32_t query, VkQueryControlFlags flags, uint32_t index);
+
+   /* Called before the query is made available. */
+   void (*end)(struct panvk_cmd_buffer *cmd, struct panvk_query_pool *pool,
+               uint32_t query, uint32_t index);
+};
+
+static void
+begin_occlusion_query(struct panvk_cmd_buffer *cmd,
+                      struct panvk_query_pool *pool, uint32_t query,
+                      VkQueryControlFlags flags, UNUSED uint32_t index)
+{
+   cmd->state.gfx.occlusion_query.ptr = panvk_query_report_dev_addr(pool, query);
+   cmd->state.gfx.occlusion_query.mode = flags & VK_QUERY_CONTROL_PRECISE_BIT
+                                            ? MALI_OCCLUSION_MODE_COUNTER
+                                            : MALI_OCCLUSION_MODE_PREDICATE;
+   gfx_state_set_dirty(cmd, OQ);
+}
+
+static void
+end_occlusion_query(struct panvk_cmd_buffer *cmd,
+                    UNUSED struct panvk_query_pool *pool,
+                    UNUSED uint32_t query, UNUSED uint32_t index)
+{
+   cmd->state.gfx.occlusion_query.ptr = 0;
+   cmd->state.gfx.occlusion_query.mode = MALI_OCCLUSION_MODE_DISABLED;
+   gfx_state_set_dirty(cmd, OQ);
+}
+
+static const struct panvk_jm_query_ops occlusion_query_ops = {
+   .index_count = 1,
+   .results_from = PANVK_JM_QUERY_RESULTS_FROM_FRAGMENT_JOBS,
+   .begin = begin_occlusion_query,
+   .end = end_occlusion_query,
+};
+
+/* The types that can be begun and ended. A new type adds its ops here, the
+ * layout of its queries in CreateQueryPool(), and nothing else in this
+ * file. */
+static const struct panvk_jm_query_ops *
+get_query_ops(const struct panvk_query_pool *pool)
+{
+   switch (pool->vk.query_type) {
+   case VK_QUERY_TYPE_OCCLUSION:
+      return &occlusion_query_ops;
+   default:
+      UNREACHABLE("Unsupported query type");
+   }
+}
+
 VKAPI_ATTR void VKAPI_CALL
 panvk_per_arch(CmdBeginQueryIndexedEXT)(VkCommandBuffer commandBuffer,
                                         VkQueryPool queryPool, uint32_t query,
@@ -135,38 +220,30 @@ panvk_per_arch(CmdBeginQueryIndexedEXT)(VkCommandBuffer commandBuffer,
 {
    VK_FROM_HANDLE(panvk_cmd_buffer, cmd, commandBuffer);
    VK_FROM_HANDLE(panvk_query_pool, pool, queryPool);
+   const struct panvk_jm_query_ops *ops = get_query_ops(pool);
 
-   /* TODO: transform feedback */
-   assert(index == 0);
+   assert(index < ops->index_count);
 
-   bool had_batch;
-   struct panvk_batch *batch = open_batch(cmd, &had_batch);
+   const bool had_batch = cmd->cur_batch != NULL;
+   struct panvk_batch *batch =
+      panvk_jm_reserve_jobs(cmd, pool->reports_per_query);
    uint64_t report_addr = panvk_query_report_dev_addr(pool, query);
 
-   switch (pool->vk.query_type) {
-   case VK_QUERY_TYPE_OCCLUSION: {
-      cmd->state.gfx.occlusion_query.ptr = report_addr;
-      cmd->state.gfx.occlusion_query.mode = flags & VK_QUERY_CONTROL_PRECISE_BIT
-                                               ? MALI_OCCLUSION_MODE_COUNTER
-                                               : MALI_OCCLUSION_MODE_PREDICATE;
-      gfx_state_set_dirty(cmd, OQ);
+   /* From the Vulkan spec:
+    *
+    *   "When an occlusion query begins, the count of passing samples
+    *    always starts at zero."
+    *
+    * and the same goes for the other types. Resetting the pool is not
+    * enough: ResetQueryPool() leaves the reports alone.
+    */
+   for (unsigned i = 0; i < pool->reports_per_query; i++) {
+      panvk_emit_write_job(cmd, batch, MALI_WRITE_VALUE_TYPE_IMMEDIATE_64,
+                           report_addr + i * sizeof(struct panvk_query_report),
+                           0);
+   }
 
-      /* From the Vulkan spec:
-       *
-       *   "When an occlusion query begins, the count of passing samples
-       *    always starts at zero."
-       *
-       */
-      for (unsigned i = 0; i < pool->reports_per_query; i++) {
-         panvk_emit_write_job(
-            cmd, batch, MALI_WRITE_VALUE_TYPE_IMMEDIATE_64,
-            report_addr + i * sizeof(struct panvk_query_report), 0);
-      }
-      break;
-   }
-   default:
-      UNREACHABLE("Unsupported query type");
-   }
+   ops->begin(cmd, pool, query, flags, index);
 
    close_batch(cmd, had_batch);
 }
@@ -178,9 +255,13 @@ panvk_per_arch(CmdEndQueryIndexedEXT)(VkCommandBuffer commandBuffer,
 {
    VK_FROM_HANDLE(panvk_cmd_buffer, cmd, commandBuffer);
    VK_FROM_HANDLE(panvk_query_pool, pool, queryPool);
+   const struct panvk_jm_query_ops *ops = get_query_ops(pool);
 
-   /* TODO: transform feedback */
-   assert(index == 0);
+   assert(index < ops->index_count);
+
+   ops->end(cmd, pool, query, index);
+
+   assert(ops->results_from == PANVK_JM_QUERY_RESULTS_FROM_FRAGMENT_JOBS);
 
    bool end_sync = cmd->cur_batch != NULL;
 
@@ -191,17 +272,6 @@ panvk_per_arch(CmdEndQueryIndexedEXT)(VkCommandBuffer commandBuffer,
    bool had_batch;
    struct panvk_batch *batch = open_batch(cmd, &had_batch);
    had_batch |= end_sync;
-
-   switch (pool->vk.query_type) {
-   case VK_QUERY_TYPE_OCCLUSION: {
-      cmd->state.gfx.occlusion_query.ptr = 0;
-      cmd->state.gfx.occlusion_query.mode = MALI_OCCLUSION_MODE_DISABLED;
-      gfx_state_set_dirty(cmd, OQ);
-      break;
-   }
-   default:
-      UNREACHABLE("Unsupported query type");
-   }
 
    uint64_t available_addr = panvk_query_available_dev_addr(pool, query);
    panvk_emit_write_job(cmd, batch, MALI_WRITE_VALUE_TYPE_IMMEDIATE_32,
