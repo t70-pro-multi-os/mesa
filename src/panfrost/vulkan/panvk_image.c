@@ -594,8 +594,10 @@ panvk_image_init_layouts(struct panvk_image *image,
 
    const struct pan_mod_handler *mod_handler =
       pan_mod_get_handler(arch, image->vk.drm_format_mod);
+   /* v9 keeps the validity of the CRCs on the GPU with jobs, see
+    * jm/panvk_vX_cmd_crc.c. */
    const bool should_checksum =
-      arch >= 10 && panvk_should_checksum(image, pCreateInfo);
+      arch >= 9 && panvk_should_checksum(image, pCreateInfo);
    image->crc_safe_external = should_checksum && wsi_info != NULL;
 
    /* initialize pan_image props and mod_handler */
