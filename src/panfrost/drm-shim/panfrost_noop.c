@@ -14,6 +14,8 @@
 
 #include "util/os_misc.h"
 #include "util/os_mman.h"
+#include "util/os_time.h"
+#include "util/u_debug.h"
 #include "util/u_math.h"
 
 /* Default GPU ID if PAN_GPU_ID is not set. This defaults to Mali-G52. */
@@ -96,6 +98,13 @@ panfrost_ioctl_get_param(int fd, unsigned long request, void *arg)
    case DRM_PANFROST_PARAM_MAX_THREADS:
    case DRM_PANFROST_PARAM_THREAD_MAX_WORKGROUP_SZ:
       gp->value = 256;
+      return 0;
+   case DRM_PANFROST_PARAM_SYSTEM_TIMESTAMP:
+      /* Nothing runs here, but time passes. */
+      gp->value = os_time_get_nano();
+      return 0;
+   case DRM_PANFROST_PARAM_SYSTEM_TIMESTAMP_FREQUENCY:
+      gp->value = 1000000000;
       return 0;
    default:
       fprintf(stderr, "Unknown DRM_IOCTL_PANFROST_GET_PARAM %d\n", gp->param);
@@ -328,7 +337,12 @@ drm_shim_driver_init(void)
 
       drm_shim_platform_device_setup("panthor", "/soc/mali", "arm,mali-valhall-csf");
    } else {
-      shim_device.version_minor = 1;
+      /* 1.1 unless PAN_SHIM_DRIVER_MINOR asks for a later panfrost: 1.3 has
+       * the GPU timestamp (the two SYSTEM_TIMESTAMP parameters and
+       * PANFROST_JD_REQ_CYCLE_COUNT, which a submission that goes nowhere
+       * accepts as it is). */
+      shim_device.version_minor =
+         debug_get_num_option("PAN_SHIM_DRIVER_MINOR", 1);
       shim_device.driver_ioctls = panfrost_driver_ioctls;
       shim_device.driver_ioctl_count = ARRAY_SIZE(panfrost_driver_ioctls);
 
