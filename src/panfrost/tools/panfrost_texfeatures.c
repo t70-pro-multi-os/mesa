@@ -41,7 +41,7 @@ static struct format formats[] = {
    FMT(20, "ASTC 3D LDR"),
    FMT(21, "ASTC 3D HDR"),
    FMT(22, "ASTC 2D LDR"),
-   FMT(23, "ASTC 3D HDR"),
+   FMT(23, "ASTC 2D HDR"),
    {0, NULL},
    FMT(7, "BC1"),
    FMT(8, "BC2"),
@@ -92,6 +92,18 @@ main(void)
 
       printf("%-14s %s\n", formats[i].name, ok ? GREEN("YES") : RED(" NO"));
    }
+
+   /* Narrow ASTC decoding as GL and PanVK see it: GL also needs it for 3D
+    * ASTC textures, PanVK has no 3D ASTC formats.
+    */
+   bool narrow_gl = pan_query_astc_narrow_decode(&props, true);
+   bool narrow_vk = pan_query_astc_narrow_decode(&props, false);
+   printf("\n%-14s %s\n", "ASTC narrow GL", narrow_gl ? GREEN("YES") : RED(" NO"));
+   printf("%-14s %s\n", "ASTC narrow VK", narrow_vk ? GREEN("YES") : RED(" NO"));
+
+   printf("\n");
+   for (unsigned i = 0; i < ARRAY_SIZE(props.texture_features); ++i)
+      printf("TEXTURE_FEATURES_%u: 0x%08x\n", i, props.texture_features[i]);
 
    if (!all_ok) {
       printf(
