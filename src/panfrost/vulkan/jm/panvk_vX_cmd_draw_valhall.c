@@ -1276,6 +1276,10 @@ fill_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       vs->info.vs.writes_point_size && info->prim == MESA_PRIM_POINTS;
    bool fs_reads_prim_id = fs ? fs->info.fs.reads_primitive_id : false;
 
+   /* Of the shaders that run as the hardware vertex stage, only the
+    * rasterization variant of a geometry shader can write gl_PrimitiveID. */
+   bool writes_prim_id = vs->info.outputs_written & VARYING_BIT_PRIMITIVE_ID;
+
    /* The varying shader only feeds the fragment shader, skip it if there's
     * no fragment shader. */
    bool secondary_shader = vs->info.vs.secondary_enable && fs != NULL;
@@ -1292,7 +1296,22 @@ fill_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       if (writes_point_size)
          cfg.point_size_array_format = MALI_POINT_SIZE_ARRAY_FORMAT_FP16;
 
-      cfg.primitive_index_enable = fs_reads_prim_id;
+      /* gl_PrimitiveID in the fragment shader is the index the hardware
+       * counts for the primitives of the draw, unless the override is set:
+       * then it is the index the position shader stored with the vertices,
+       * in the second half of their position FIFO entries (next to the point
+       * size). A geometry shader that writes gl_PrimitiveID needs the
+       * override, the primitives the hardware sees are its output.
+       *
+       * A v9 job has no position FIFO format (v10 picks the basic or the
+       * extended layout explicitly, and the CSF backend only sets the
+       * override when the fragment shader reads the index). This assumes
+       * that, as with the point size array format, the flag that consumes
+       * the second half of the entries is what makes the hardware lay them
+       * out with one. The position shader stores the index whether the
+       * fragment shader reads it or not, so the flags follow the store. */
+      cfg.primitive_index_enable = fs_reads_prim_id || writes_prim_id;
+      cfg.primitive_index_override = writes_prim_id;
 
       /* Rotating primitives can change the provoking vertex, and we don't
        * track flat varyings here. Never allow it for now. */
