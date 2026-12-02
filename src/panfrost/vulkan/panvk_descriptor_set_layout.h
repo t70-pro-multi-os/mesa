@@ -20,8 +20,18 @@
 #include "genxml/gen_macros.h"
 
 #define PANVK_DESCRIPTOR_SIZE         32
+
+/* Dynamic buffers of a pipeline layout. On Valhall they are buffer
+ * descriptors of the driver set of each stage that uses them, after the
+ * vertex attributes for a vertex shader: the limit is a software one. */
+#if PAN_ARCH == 9
+#define MAX_DYNAMIC_UNIFORM_BUFFERS   32
+#define MAX_DYNAMIC_STORAGE_BUFFERS   32
+#else
 #define MAX_DYNAMIC_UNIFORM_BUFFERS   16
 #define MAX_DYNAMIC_STORAGE_BUFFERS   8
+#endif
+
 #define MAX_PUSH_DESCS                32
 #define MAX_INLINE_UNIFORM_BLOCK_SIZE (1 << 16)
 #define MAX_DYNAMIC_BUFFERS                                                    \
