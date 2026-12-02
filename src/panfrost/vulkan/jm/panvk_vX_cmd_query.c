@@ -110,9 +110,16 @@ panvk_emit_clear_queries(struct panvk_cmd_buffer *cmd,
 
    bool had_batch;
    open_batch(cmd, &had_batch);
+
+   /* The kernel goes on the open batch, with whatever was recorded since the
+    * last barrier, and waits for all the jobs queued before it: query
+    * commands on the same query run in the order they were recorded, and a
+    * copy sees the resets recorded before it, without the application asking
+    * for it. Earlier job chains are done before the batch starts. The copy
+    * kernel does the same. */
    struct panvk_precomp_ctx precomp_ctx = panvk_per_arch(precomp_cs)(cmd);
    panlib_clear_query_result_struct(&precomp_ctx, panlib_1d(query_count),
-                                    PANLIB_BARRIER_NONE, push);
+                                    PANLIB_BARRIER_JM_BARRIER, push);
    close_batch(cmd, had_batch);
 }
 
@@ -771,9 +778,11 @@ panvk_meta_copy_query_pool_results(struct panvk_cmd_buffer *cmd,
 
    bool had_batch;
    open_batch(cmd, &had_batch);
+
+   /* Waits for the jobs queued before it, see panvk_emit_clear_queries(). */
    struct panvk_precomp_ctx precomp_ctx = panvk_per_arch(precomp_cs)(cmd);
    panlib_copy_query_result_struct(&precomp_ctx, panlib_1d(query_count),
-                                   PANLIB_BARRIER_NONE, push);
+                                   PANLIB_BARRIER_JM_BARRIER, push);
    close_batch(cmd, had_batch);
 }
 
@@ -787,12 +796,10 @@ panvk_per_arch(CmdCopyQueryPoolResults)(
    VK_FROM_HANDLE(panvk_query_pool, pool, queryPool);
    VK_FROM_HANDLE(panvk_buffer, dst_buffer, dstBuffer);
 
+   /* VK_QUERY_RESULT_WAIT_BIT needs nothing more: every query that ended
+    * before this command is made available by a job chain that runs before
+    * the copy, once the deferred writes are flushed. */
    flush_deferred_writes(cmd);
-
-   /* XXX: Do we really need that barrier when EndQuery already handle it? */
-   if ((flags & VK_QUERY_RESULT_WAIT_BIT) && cmd->cur_batch != NULL) {
-      close_batch(cmd, true);
-   }
 
    uint64_t dst_addr = panvk_buffer_gpu_ptr(dst_buffer, dstOffset);
    panvk_meta_copy_query_pool_results(cmd, pool, firstQuery, queryCount,
