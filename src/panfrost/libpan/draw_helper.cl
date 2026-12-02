@@ -822,4 +822,57 @@ panlib_draw_indirect_array_helper(
    }
 }
 
+/* Commands that say by themselves whether their draw happens. A draw of an
+ * indirect draw call is left out if its index is not below the count of the
+ * count buffer, or if the predicate fails. The helper above sees to that for
+ * the jobs it completes, but it runs last: whatever sizes work from the
+ * command of a draw before that (the compute jobs in front of a draw that
+ * emulates a geometry shader) would have to repeat the test in each of its
+ * kernels.
+ *
+ * This kernel does it once instead. One invocation per draw, dispatched with
+ * panlib_1d(number of draws): invocation i copies the command of draw i to
+ * out_cmds if the draw happens, and writes an empty command there if it
+ * doesn't. An empty command (all zeros) draws nothing whoever reads it, so
+ * the copies are consumed without a count buffer.
+ *
+ * cmds, cmd_stride, max_draw_count, draw_count_addr, first_draw and the
+ * predicate are what panlib_draw_indirect_array_helper takes. The copies are
+ * packed: a VkDrawIndirectCommand every 16 bytes, or a
+ * VkDrawIndexedIndirectCommand every 20 bytes for the indexed variant of the
+ * kernel (indexed__2).
+ *
+ * Whoever reads a copy waits for this job. Only kernels read them, so the
+ * dependency is enough (rule 4e of src/panfrost/vulkan/jm/panvk_cmd_jobs.h).
+ * Everything is written, nothing accumulated: the kernel can run again when
+ * the batch is submitted again.
+ */
+KERNEL(1)
+panlib_resolve_indirect_draws(global uint32_t *out_cmds, uint64_t cmds,
+                              uint32_t cmd_stride, uint32_t max_draw_count,
+                              uint64_t draw_count_addr, uint32_t first_draw,
+                              uint32_t indexed__2, uint64_t pred_addr,
+                              uint32_t pred_inverted)
+{
+   const uint32_t draw = cl_global_id.x;
+   const uint32_t cmd_words = indexed__2 ? 5 : 4;
+   global uint32_t *out = out_cmds + (draw * cmd_words);
+
+   const bool drawn =
+      (first_draw + draw) <
+         panlib_jm_draw_count(draw_count_addr, max_draw_count) &&
+      panlib_jm_predicate_pass(pred_addr, pred_inverted);
+
+   if (drawn) {
+      constant uint32_t *cmd =
+         (constant uint32_t *)(cmds + ((uint64_t)draw * cmd_stride));
+
+      for (uint32_t i = 0; i < cmd_words; i++)
+         out[i] = cmd[i];
+   } else {
+      for (uint32_t i = 0; i < cmd_words; i++)
+         out[i] = 0;
+   }
+}
+
 #endif
