@@ -1495,6 +1495,8 @@ void u_vbuf_draw_vbo(struct pipe_context *pipe, const struct pipe_draw_info *inf
             pipe_buffer_read(pipe, indirect->indirect_draw_count,
                              indirect->indirect_draw_count_offset,
                              4, &draw_count);
+            /* indirect->draw_count is the maximum. */
+            draw_count = MIN2(draw_count, indirect->draw_count);
          } else {
             draw_count = indirect->draw_count;
          }
