@@ -37,41 +37,54 @@ prepare_push_uniforms(struct panvk_cmd_buffer *cmdbuf,
    uint64_t *common = (uint64_t *)&common_inner;
 
    uint64_t *push_consts = cmdbuf->state.push_constants.data;
-   uint64_t *faus = push_uniforms->cpu;
    const struct pan_fau_layout *fau = &shader->info.fau;
+   const size_t block_size = shader->fau.total_count * sizeof(uint64_t);
    uint32_t w;
+
+   /* Each block is assembled here and copied to the command buffer in one
+    * go: the immediates are merged in words that already hold something, and
+    * command buffer memory is not meant to be read back (it is mapped
+    * write-combined unless the kernel can do better). */
+   uint64_t block[PAN_MAX_PUSH / 2];
+   assert(shader->fau.total_count <= ARRAY_SIZE(block));
 
    for (uint32_t r = 0; r < repeat_count; r++) {
       /* Each repeat owns its own contiguous block of total_count slots. */
-      uint64_t *repeat_faus = faus + r * shader->fau.total_count;
       uint32_t fau_idx = 0;
 
-      common_inner.push_uniforms =
-         push_uniforms->gpu + r * shader->fau.total_count * sizeof(uint64_t);
+      common_inner.push_uniforms = push_uniforms->gpu + r * block_size;
 
       /* After packing, the sysvals come first, followed by the user push
        * constants. The ordering is encoded shader side, so don't re-order
        * these loops. */
       BITSET_FOREACH_SET(w, shader->fau.used_sysvals, MAX_SYSVAL_FAUS) {
          if (w >= SYSVALS_COMMON_START && w < SYSVALS_COMMON_END)
-            repeat_faus[fau_idx++] = common[w - SYSVALS_COMMON_START];
+            block[fau_idx++] = common[w - SYSVALS_COMMON_START];
          else
-            repeat_faus[fau_idx++] = sysvals[w];
+            block[fau_idx++] = sysvals[w];
       }
 
       BITSET_FOREACH_SET(w, shader->fau.used_push_consts, MAX_PUSH_CONST_FAUS)
-         repeat_faus[fau_idx++] = push_consts[w];
+         block[fau_idx++] = push_consts[w];
       assert(fau_idx <= shader->fau.total_count);
+
+      /* The rest is where the compiler put its immediates, 32 bits each.
+       * Start from zero so that a half word it left unused doesn't end up
+       * with whatever was in the block. */
+      memset(&block[fau_idx], 0,
+             (shader->fau.total_count - fau_idx) * sizeof(uint64_t));
 
       pan_fau_foreach_imm(fau, i) {
          bool hi = (i & 1) != 0;
          unsigned idx = i / 2;
          assert(fau_idx <= idx && idx < shader->fau.total_count);
 
-         repeat_faus[idx] =
-            (repeat_faus[idx] & ((uint64_t)UINT32_MAX << (32 * !hi))) |
-            ((uint64_t)fau->words[i].constant << (32 * hi));
+         block[idx] = (block[idx] & ((uint64_t)UINT32_MAX << (32 * !hi))) |
+                      ((uint64_t)fau->words[i].constant << (32 * hi));
       }
+
+      memcpy((uint8_t *)push_uniforms->cpu + r * block_size, block,
+             block_size);
    }
 
    return VK_SUCCESS;
