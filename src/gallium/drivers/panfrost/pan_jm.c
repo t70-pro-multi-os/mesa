@@ -166,18 +166,69 @@ jm_get_device_reset_status(struct pipe_context *pctx)
    return status;
 }
 
+/* List the BOs a batch uses, for the kernel. The vertex/tiler chain and the
+ * fragment job of a batch are submitted with the same list.
+ */
+static uint32_t *
+jm_batch_bo_handles(struct panfrost_batch *batch, uint32_t *count)
+{
+   struct panfrost_context *ctx = batch->ctx;
+   struct panfrost_device *dev = pan_device(ctx->base.screen);
+   uint32_t *bo_handles;
+   uint32_t n = 0;
+
+   bo_handles = calloc(panfrost_pool_num_bos(&batch->pool) +
+                          panfrost_pool_num_bos(&batch->invisible_pool) +
+                          batch->num_bos + 2,
+                       sizeof(*bo_handles));
+   if (!bo_handles)
+      return NULL;
+
+   pan_bo_access *flags = util_dynarray_begin(&batch->bos);
+   unsigned end_bo = util_dynarray_num_elements(&batch->bos, pan_bo_access);
+
+   for (int i = 0; i < end_bo; ++i) {
+      if (!flags[i])
+         continue;
+
+      assert(n < batch->num_bos);
+      bo_handles[n++] = i;
+      panfrost_context_report_bo_access(ctx, pan_lookup_bo(dev, i), flags[i]);
+   }
+
+   panfrost_pool_get_bo_handles(&batch->pool, bo_handles + n);
+   n += panfrost_pool_num_bos(&batch->pool);
+   panfrost_pool_get_bo_handles(&batch->invisible_pool, bo_handles + n);
+   n += panfrost_pool_num_bos(&batch->invisible_pool);
+
+   /* Add the tiler heap to the list of accessed BOs if the batch has at
+    * least one tiler job. Tiler heap is written by tiler jobs and read
+    * by fragment jobs (the polygon list is coming from this heap).
+    */
+   if (batch->jm.jobs.vtc_jc.first_tiler)
+      bo_handles[n++] = panfrost_bo_handle(dev->tiler_heap);
+
+   /* Always used on Bifrost, occassionally used on Midgard */
+   bo_handles[n++] = panfrost_bo_handle(dev->sample_positions);
+
+   *count = n;
+   return bo_handles;
+}
+
 static int
 jm_submit_jc(struct panfrost_batch *batch, uint64_t first_job_desc,
-             uint32_t reqs, uint32_t out_sync)
+             uint32_t reqs, uint32_t out_sync, const uint32_t *bo_handles,
+             uint32_t bo_handle_count)
 {
    struct panfrost_context *ctx = batch->ctx;
    struct pipe_context *gallium = (struct pipe_context *)ctx;
    struct panfrost_device *dev = pan_device(gallium->screen);
    struct drm_panfrost_submit submit = {
       .jm_ctx_handle = ctx->jm.handle,
+      .bo_handles = (uint64_t)(uintptr_t)bo_handles,
+      .bo_handle_count = bo_handle_count,
    };
    uint32_t in_syncs[1];
-   uint32_t *bo_handles;
    int ret;
 
    /* Every job of a context with reset notification needs a fence. */
@@ -209,49 +260,10 @@ jm_submit_jc(struct panfrost_batch *batch, uint64_t first_job_desc,
    if (submit.in_sync_count)
       submit.in_syncs = (uintptr_t)in_syncs;
 
-   bo_handles = calloc(panfrost_pool_num_bos(&batch->pool) +
-                          panfrost_pool_num_bos(&batch->invisible_pool) +
-                          batch->num_bos + 2,
-                       sizeof(*bo_handles));
-   assert(bo_handles);
-
-   pan_bo_access *flags = util_dynarray_begin(&batch->bos);
-   unsigned end_bo = util_dynarray_num_elements(&batch->bos, pan_bo_access);
-
-   for (int i = 0; i < end_bo; ++i) {
-      if (!flags[i])
-         continue;
-
-      assert(submit.bo_handle_count < batch->num_bos);
-      bo_handles[submit.bo_handle_count++] = i;
-      panfrost_context_report_bo_access(ctx, pan_lookup_bo(dev, i), flags[i]);
-   }
-
-   panfrost_pool_get_bo_handles(&batch->pool,
-                                bo_handles + submit.bo_handle_count);
-   submit.bo_handle_count += panfrost_pool_num_bos(&batch->pool);
-   panfrost_pool_get_bo_handles(&batch->invisible_pool,
-                                bo_handles + submit.bo_handle_count);
-   submit.bo_handle_count += panfrost_pool_num_bos(&batch->invisible_pool);
-
-   /* Add the tiler heap to the list of accessed BOs if the batch has at
-    * least one tiler job. Tiler heap is written by tiler jobs and read
-    * by fragment jobs (the polygon list is coming from this heap).
-    */
-   if (batch->jm.jobs.vtc_jc.first_tiler)
-      bo_handles[submit.bo_handle_count++] =
-         panfrost_bo_handle(dev->tiler_heap);
-
-   /* Always used on Bifrost, occassionally used on Midgard */
-   bo_handles[submit.bo_handle_count++] =
-      panfrost_bo_handle(dev->sample_positions);
-
-   submit.bo_handles = (uint64_t)(uintptr_t)bo_handles;
    if (ctx->is_noop)
       ret = 0;
    else
       ret = panfrost_kmod_submit(dev->kmod.dev, &submit);
-   free(bo_handles);
 
    if (ret)
       return errno;
@@ -295,10 +307,18 @@ GENX(jm_submit_batch)(struct panfrost_batch *batch)
    bool has_tiler = batch->jm.jobs.vtc_jc.first_tiler;
    bool has_frag = panfrost_has_fragment_job(batch);
    uint32_t out_sync = batch->ctx->syncobj;
+   uint32_t bo_handle_count;
    int ret = 0;
 
    unsigned reqs =
       batch->need_job_req_cycle_count ? PANFROST_JD_REQ_CYCLE_COUNT : 0;
+
+   if (!has_draws && !has_frag)
+      return 0;
+
+   uint32_t *bo_handles = jm_batch_bo_handles(batch, &bo_handle_count);
+   if (!bo_handles)
+      return ENOMEM;
 
    /* Take the submit lock to make sure no tiler jobs from other context
     * are inserted between our tiler and fragment jobs, failing to do that
@@ -309,7 +329,8 @@ GENX(jm_submit_batch)(struct panfrost_batch *batch)
 
    if (has_draws) {
       ret = jm_submit_jc(batch, batch->jm.jobs.vtc_jc.first_job, reqs,
-                         has_frag ? 0 : out_sync);
+                         has_frag ? 0 : out_sync, bo_handles,
+                         bo_handle_count);
 
       if (ret)
          goto done;
@@ -317,7 +338,7 @@ GENX(jm_submit_batch)(struct panfrost_batch *batch)
 
    if (has_frag) {
       ret = jm_submit_jc(batch, batch->jm.jobs.frag, reqs | PANFROST_JD_REQ_FS,
-                         out_sync);
+                         out_sync, bo_handles, bo_handle_count);
       if (ret)
          goto done;
    }
@@ -326,6 +347,7 @@ done:
    if (has_tiler)
       pthread_mutex_unlock(&dev->submit_lock);
 
+   free(bo_handles);
    return ret;
 }
 
