@@ -60,6 +60,9 @@ struct panfrost_kmod_bo {
     * We don't control it, it's automatically assigned by the kernel driver.
     */
    uint64_t offset;
+
+   /* The label this object last gave the kernel for the BO, NULL if none */
+   char *label;
 };
 
 enum panfrost_kmod_perf_session_state {
@@ -468,6 +471,11 @@ err_free_bo:
 static void
 panfrost_kmod_bo_free(struct pan_kmod_bo *bo)
 {
+   struct panfrost_kmod_bo *panfrost_bo = pan_bo_to_panfrost_bo(bo);
+
+   if (panfrost_bo->label)
+      pan_kmod_dev_free(bo->dev, panfrost_bo->label);
+
    pan_kmod_bo_cleanup(bo);
    drmCloseBufferHandle(bo->dev->fd, bo->handle);
    pan_kmod_dev_free(bo->dev, bo);
@@ -763,16 +771,28 @@ panfrost_kmod_query_timestamp(const struct pan_kmod_dev *dev)
 static void
 panfrost_kmod_bo_label(struct pan_kmod_dev *dev, struct pan_kmod_bo *bo, const char *label)
 {
+   struct panfrost_kmod_bo *panfrost_bo = pan_bo_to_panfrost_bo(bo);
    char truncated_label[PANFROST_BO_LABEL_MAXLEN];
 
    if (!pan_kmod_driver_version_at_least(&dev->driver, 1, 4))
       return;
 
-   if (strnlen(label, PANFROST_BO_LABEL_MAXLEN) == PANFROST_BO_LABEL_MAXLEN) {
+   size_t len = strnlen(label, PANFROST_BO_LABEL_MAXLEN);
+   if (len == PANFROST_BO_LABEL_MAXLEN) {
       strncpy(truncated_label, label, PANFROST_BO_LABEL_MAXLEN - 1);
       truncated_label[PANFROST_BO_LABEL_MAXLEN - 1] = '\0';
       label = truncated_label;
+      len--;
    }
+
+   /* BOs taken back from a BO cache are labelled again with what is often
+    * the label they already have. Skip the ioctl in that case, unless the BO
+    * is shared: another file may have relabelled the object since.
+    */
+   bool shared =
+      bo->flags & (PAN_KMOD_BO_FLAG_IMPORTED | PAN_KMOD_BO_FLAG_EXPORTED);
+   if (!shared && panfrost_bo->label && !strcmp(panfrost_bo->label, label))
+      return;
 
    struct drm_panfrost_set_label_bo set_label =
       (struct drm_panfrost_set_label_bo) {
@@ -783,8 +803,17 @@ panfrost_kmod_bo_label(struct pan_kmod_dev *dev, struct pan_kmod_bo *bo, const c
    int ret =
       pan_kmod_ioctl(dev->fd, DRM_IOCTL_PANFROST_SET_LABEL_BO,
                      &set_label);
-   if (ret)
+   if (ret) {
       mesa_loge("DRM_IOCTL_PANFROST_SET_LABEL_BO failed (err=%d)", errno);
+      return;
+   }
+
+   if (panfrost_bo->label)
+      pan_kmod_dev_free(dev, panfrost_bo->label);
+
+   panfrost_bo->label = pan_kmod_dev_alloc(dev, len + 1);
+   if (panfrost_bo->label)
+      memcpy(panfrost_bo->label, label, len + 1);
 }
 
 static uint32_t
