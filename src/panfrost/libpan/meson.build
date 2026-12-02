@@ -10,6 +10,7 @@ libpan_shader_files = files(
   'geometry.cl',
   'bc_decode.cl',
   'jm_robust_index.cl',
+  'pipeline_stats.cl',
 )
 
 idep_libpan_per_arch = {}
