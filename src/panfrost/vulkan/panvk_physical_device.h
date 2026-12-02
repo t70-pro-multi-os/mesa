@@ -63,8 +63,12 @@ struct panvk_physical_device {
       VkMemoryHeap heaps[1];
       uint32_t heap_count;
 
-      VkMemoryType types[4];
+      VkMemoryType types[5];
       uint32_t type_count;
+
+      /* Mask of the memory types with VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT:
+       * only transient attachments may be bound to them. */
+      uint32_t lazily_allocated_types;
 
       uint64_t max_supported_va;
 

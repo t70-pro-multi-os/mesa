@@ -306,6 +306,27 @@ get_device_heaps(struct panvk_physical_device *device,
          host_cached_not_coherent_type;
    }
 
+   /* Transient attachments can be bound to memory that the kernel backs
+    * when the GPU first touches it (alloc-on-fault BOs, which panfrost grows
+    * 2 MiB at a time on a GPU page fault). An attachment that stays in the
+    * tile buffer never gets a page. This assumes that the GPU retries a
+    * fragment job's access that faulted once the kernel mapped the pages, as
+    * it does for the tiler. It goes after the device-local type, whose flags
+    * are a subset of its own. */
+   device->memory.lazily_allocated_types = 0;
+   if (pan_arch(device->kmod.dev->props.gpu_id) >= 9 &&
+       (device->kmod.dev->props.supported_bo_flags &
+        PAN_KMOD_BO_FLAG_ALLOC_ON_FAULT)) {
+      assert(device->memory.type_count < ARRAY_SIZE(device->memory.types));
+      device->memory.lazily_allocated_types |=
+         BITFIELD_BIT(device->memory.type_count);
+      device->memory.types[device->memory.type_count++] = (VkMemoryType){
+         .propertyFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT |
+                          VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT,
+         .heapIndex = 0,
+      };
+   }
+
    const uint64_t request_va =
       PANVK_DEBUG(NO_EXTENDED_VA_RANGE) ? 1ull << 32 : 1ull << 48;
    device->memory.max_supported_va =

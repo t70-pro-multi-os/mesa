@@ -23,6 +23,22 @@
 #include "vk_debug_utils.h"
 #include "vk_log.h"
 
+/* panfrost backs an alloc-on-fault BO 2 MiB at a time, and gives each one a
+ * 2 MiB aligned GPU VA range. Below that, a lazily allocated BO saves no
+ * memory and wastes address space. */
+#define PANVK_LAZY_ALLOC_MIN_SIZE (2 * 1024 * 1024)
+
+/* Whether a memory object of a lazily allocated type gets memory only when
+ * the GPU touches it. It doesn't if it can be exported: the kernel can't pin
+ * the pages of an alloc-on-fault BO, so it can't be shared. */
+static bool
+panvk_alloc_on_fault(const struct panvk_physical_device *pdev,
+                     uint32_t mem_type_index, uint64_t size, bool exportable)
+{
+   return (pdev->memory.lazily_allocated_types & BITFIELD_BIT(mem_type_index)) &&
+          !exportable && size >= PANVK_LAZY_ALLOC_MIN_SIZE;
+}
+
 static void
 panvk_memory_emit_report(struct panvk_device *device,
                          const struct panvk_device_memory *mem,
@@ -144,6 +160,13 @@ panvk_AllocateMemory(VkDevice _device,
              (type->propertyFlags & VK_MEMORY_PROPERTY_HOST_CACHED_BIT))
             bo_flags |= PAN_KMOD_BO_FLAG_WB_MMAP;
 
+         if (panvk_alloc_on_fault(physical_device,
+                                  pAllocateInfo->memoryTypeIndex,
+                                  pAllocateInfo->allocationSize,
+                                  can_be_exported))
+            bo_flags |= PAN_KMOD_BO_FLAG_ALLOC_ON_FAULT |
+                        PAN_KMOD_BO_FLAG_NO_MMAP;
+
          bo_flags = panvk_device_adjust_bo_flags(device, bo_flags);
          mem->bo = pan_kmod_bo_alloc(device->kmod.dev,
                                      can_be_exported ? NULL : device->kmod.vm,
@@ -245,7 +268,8 @@ panvk_AllocateMemory(VkDevice _device,
    }
 
    if (device->debug.decode_ctx) {
-      if (PANVK_DEBUG(DUMP) || PANVK_DEBUG(TRACE)) {
+      if ((PANVK_DEBUG(DUMP) || PANVK_DEBUG(TRACE)) &&
+          !(mem->bo->flags & PAN_KMOD_BO_FLAG_NO_MMAP)) {
          void *cpu =
             pan_kmod_bo_mmap(mem->bo, PROT_READ | PROT_WRITE, MAP_SHARED, NULL);
          if (cpu != MAP_FAILED)
@@ -524,6 +548,9 @@ panvk_GetMemoryFdPropertiesKHR(VkDevice _device,
 
    pMemoryFdProperties->memoryTypeBits = 0;
    for (uint32_t i = 0; i < phys_dev->memory.type_count; i++) {
+      /* An imported BO is backed already. */
+      if (phys_dev->memory.lazily_allocated_types & BITFIELD_BIT(i))
+         continue;
       if (!can_do_host_visible && (phys_dev->memory.types[i].propertyFlags &
                                    VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))
          continue;
@@ -542,10 +569,16 @@ panvk_GetMemoryFdPropertiesKHR(VkDevice _device,
 }
 
 VKAPI_ATTR void VKAPI_CALL
-panvk_GetDeviceMemoryCommitment(VkDevice device, VkDeviceMemory memory,
+panvk_GetDeviceMemoryCommitment(VkDevice device, VkDeviceMemory _memory,
                                 VkDeviceSize *pCommittedMemoryInBytes)
 {
-   *pCommittedMemoryInBytes = 0;
+   VK_FROM_HANDLE(panvk_device_memory, memory, _memory);
+
+   /* Only valid on lazily allocated memory. A small allocation is a regular
+    * BO, backed from the start. panfrost doesn't report how much of an
+    * alloc-on-fault BO is backed, so the whole allocation is the answer
+    * there too: it is what the memory object can grow to. */
+   *pCommittedMemoryInBytes = memory->vk.size;
 }
 
 VKAPI_ATTR uint64_t VKAPI_CALL

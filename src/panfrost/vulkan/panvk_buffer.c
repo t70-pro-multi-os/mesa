@@ -50,7 +50,8 @@ panvk_GetDeviceBufferMemoryRequirements(VkDevice _device,
    const uint64_t size = align64(pInfo->pCreateInfo->size, align);
 
    pMemoryRequirements->memoryRequirements.memoryTypeBits =
-      BITFIELD_MASK(phys_dev->memory.type_count);
+      BITFIELD_MASK(phys_dev->memory.type_count) &
+      ~phys_dev->memory.lazily_allocated_types;
    pMemoryRequirements->memoryRequirements.alignment = align;
    pMemoryRequirements->memoryRequirements.size = size;
 

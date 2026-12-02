@@ -809,7 +809,9 @@ panvk_image_plane_bind_mem(struct panvk_device *dev,
    plane->mem = mem;
    plane->mem_offset = offset;
    /* Zero-initialize CRC state. If CRC state is not mapped on the host, do a
-    * temporary mapping just for this operation. */
+    * temporary mapping just for this operation. Images bound to memory that
+    * can't be mapped, such as the alloc-on-fault BOs of lazily allocated
+    * memory, get no CRCs. */
    if (plane->image.props.crc) {
       const struct pan_image_slice_layout *slice =
          &plane->plane.layout.slices[0];
@@ -1228,8 +1230,14 @@ panvk_GetImageMemoryRequirements2(VkDevice device,
          ? align64(size_non_sparse, alignment)
          : size_non_sparse;
 
-   pMemoryRequirements->memoryRequirements.memoryTypeBits =
-      BITFIELD_MASK(phys_dev->memory.type_count);
+   /* Lazily allocated memory is for transient attachments only, and not for
+    * those whose memory may be shared with another device or process. */
+   uint32_t type_bits = BITFIELD_MASK(phys_dev->memory.type_count);
+   if (!(image->vk.usage & VK_IMAGE_USAGE_2_TRANSIENT_ATTACHMENT_BIT_KHR) ||
+       image->vk.external_handle_types)
+      type_bits &= ~phys_dev->memory.lazily_allocated_types;
+
+   pMemoryRequirements->memoryRequirements.memoryTypeBits = type_bits;
    pMemoryRequirements->memoryRequirements.alignment = alignment;
    pMemoryRequirements->memoryRequirements.size = size;
 
