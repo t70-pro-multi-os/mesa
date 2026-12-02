@@ -1198,7 +1198,7 @@ panfrost_upload_ssbo_sysval(struct panfrost_batch *batch,
    panfrost_batch_write_rsrc(batch, rsrc);
 
    util_range_add(&rsrc->base, &rsrc->valid_buffer_range, sb.buffer_offset,
-                  sb.buffer_size);
+                  sb.buffer_offset + sb.buffer_size);
 
    /* Upload address and size as sysval */
    uniform->du[0] = bo->ptr.gpu + sb.buffer_offset;
@@ -1365,7 +1365,7 @@ panfrost_upload_sysvals(struct panfrost_batch *batch, void *ptr_cpu,
          unsigned offset = panfrost_xfb_offset(stride, target);
 
          util_range_add(&rsrc->base, &rsrc->valid_buffer_range, offset,
-                        target->buffer_size - offset);
+                        target->buffer_offset + target->buffer_size);
 
          panfrost_batch_write_rsrc(batch, rsrc);
 
@@ -1487,7 +1487,7 @@ panfrost_emit_ssbos(struct panfrost_batch *batch, mesa_shader_stage st)
       panfrost_batch_write_rsrc(batch, rsrc);
 
       util_range_add(&rsrc->base, &rsrc->valid_buffer_range, sb.buffer_offset,
-                     sb.buffer_size);
+                     sb.buffer_offset + sb.buffer_size);
       pan_pack(&bufs[ssbo_id], BUFFER, cfg) {
          cfg.size = sb.buffer_size;
          cfg.address = bo->ptr.gpu + sb.buffer_offset;
