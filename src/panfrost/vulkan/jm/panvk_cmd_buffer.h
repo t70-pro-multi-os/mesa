@@ -403,9 +403,10 @@ struct panvk_jm_draw {
     * info.indirect.count_buffer_dev_addr and the predicate of the command
     * buffer are honoured.
     *
-    * An array can't hold more than panvk_jm_draws_per_helper(layer count)
-    * draws. Bigger draw calls must be cut in several arrays, each with its
-    * own jm_draw_prepare(), using first_draw below. */
+    * An array can't hold more than panvk_jm_draws_per_helper(jobs per draw)
+    * draws, where a draw has a job per layer and viewport. Bigger draw calls
+    * must be cut in several arrays, each with its own jm_draw_prepare(),
+    * using first_draw below. */
    struct panvk_draw_info info;
 
    /* For indirect draws, index of the first draw of the array in its draw
@@ -461,9 +462,20 @@ struct panvk_jm_draw {
    uint32_t layer_count;
    bool hw_vs_uses_layer_id;
 
+   /* And on viewports 0 to viewports.count - 1 if the hardware vertex stage
+    * writes gl_ViewportIndex, on viewport 0 only otherwise (count = 1). A
+    * draw has one job per viewport and layer. fs_reads_id is set when the
+    * fragment shader reads gl_ViewportIndex: each viewport then gets
+    * fragment shader FAUs of its own. */
+   struct {
+      uint32_t count;
+      bool fs_reads_id;
+   } viewports;
+
    /* Descriptors shared by all the layers of the draw. The DCD is complete
     * but for the shader environments of the vertex stage, which live in the
-    * job. Only the TLS is valid with skip_raster. */
+    * job, and is that of viewport 0. Only the TLS is valid with
+    * skip_raster. */
    uint64_t tls;
    uint64_t blend;
    uint32_t blend_count;
@@ -489,8 +501,9 @@ bool panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
                                      struct panvk_jm_draw *draw);
 
 /* Queue the jobs of the draw on the current batch: a MALLOC_VERTEX job on
- * each layer and, for an array of indirect draws, one helper followed by a
- * MALLOC_VERTEX job per draw and layer that it patches.
+ * each layer and viewport and, for an array of indirect draws, one helper
+ * followed by a MALLOC_VERTEX job per draw, layer and viewport that it
+ * patches.
  *
  * Can be called up to max_emits times for one jm_draw_prepare(), with
  * different info.vertex, info.instance.count, info.index,

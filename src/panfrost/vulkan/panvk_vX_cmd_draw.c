@@ -860,6 +860,91 @@ prepare_iam_sysvals(struct panvk_cmd_buffer *cmdbuf, BITSET_WORD *dirty_sysvals)
  */
 #define MIN_DEPTH_CLIP_RANGE 37.7E-06f
 
+/* Viewport transform of viewport viewport_idx, which the hardware vertex
+ * stage applies. */
+static void
+set_viewport_sysvals(struct panvk_cmd_buffer *cmdbuf,
+                     BITSET_WORD *dirty_sysvals, uint32_t viewport_idx)
+{
+   const struct vk_rasterization_state *rs =
+      &cmdbuf->vk.dynamic_graphics_state.rs;
+   const struct vk_viewport_state *vp =
+      &cmdbuf->vk.dynamic_graphics_state.vp;
+   const VkViewport *viewport = &vp->viewports[viewport_idx];
+
+   /* Doing the viewport transform in the vertex shader and then depth
+    * clipping with the viewport depth range gets a similar result to
+    * clipping in clip-space, but loses precision when the viewport depth
+    * range is very small. When minDepth == maxDepth, this completely
+    * flattens the clip-space depth and results in never clipping.
+    *
+    * To work around this, set a lower limit on depth range when clipping is
+    * enabled. This results in slightly incorrect fragment depth values, and
+    * doesn't help with the precision loss, but at least clipping isn't
+    * completely broken.
+    */
+   float z_min = viewport->minDepth;
+   float z_max = viewport->maxDepth;
+   if (vk_rasterization_state_depth_clip_enable(rs) &&
+       fabsf(z_max - z_min) < MIN_DEPTH_CLIP_RANGE) {
+      float z_sign = z_min <= z_max ? 1.0f : -1.0f;
+
+      float z_center = 0.5f * (z_max + z_min);
+      /* Bump offset off-center if necessary, to not go out of range */
+      z_center = CLAMP(z_center, 0.5f * MIN_DEPTH_CLIP_RANGE,
+                       1.0f - 0.5f * MIN_DEPTH_CLIP_RANGE);
+
+      z_min = z_center - 0.5f * z_sign * MIN_DEPTH_CLIP_RANGE;
+      z_max = z_center + 0.5f * z_sign * MIN_DEPTH_CLIP_RANGE;
+   }
+
+   /* Upload the viewport scale. Defined as (px/2, py/2, pz) at the start of
+    * section 24.5 ("Controlling the Viewport") of the Vulkan spec. At the
+    * end of the section, the spec defines:
+    *
+    * px = width
+    * py = height
+    * pz = maxDepth - minDepth         if negativeOneToOne is false
+    * pz = (maxDepth - minDepth) / 2   if negativeOneToOne is true
+    */
+   set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.scale.x,
+                  0.5f * viewport->width);
+   set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.scale.y,
+                  0.5f * viewport->height);
+   set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.scale.z,
+                  vp->depth_clip_negative_one_to_one ?
+                     0.5f * (z_max - z_min) : z_max - z_min);
+
+   /* Upload the viewport offset. Defined as (ox, oy, oz) at the start of
+    * section 24.5 ("Controlling the Viewport") of the Vulkan spec. At the
+    * end of the section, the spec defines:
+    *
+    * ox = x + width/2
+    * oy = y + height/2
+    * oz = minDepth                    if negativeOneToOne is false
+    * oz = (maxDepth + minDepth) / 2   if negativeOneToOne is true
+    */
+   set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.offset.x,
+                  (0.5f * viewport->width) + viewport->x);
+   set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.offset.y,
+                  (0.5f * viewport->height) + viewport->y);
+   set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.offset.z,
+                  vp->depth_clip_negative_one_to_one ?
+                     0.5f * (z_min + z_max) : z_min);
+}
+
+#if PAN_ARCH == 9
+void
+panvk_per_arch(cmd_set_viewport_sysvals)(struct panvk_cmd_buffer *cmdbuf,
+                                         uint32_t viewport_idx)
+{
+   BITSET_DECLARE(dirty_sysvals, MAX_SYSVAL_FAUS) = {0};
+
+   set_viewport_sysvals(cmdbuf, dirty_sysvals, viewport_idx);
+   set_gfx_sysval(cmdbuf, dirty_sysvals, viewport_id, viewport_idx);
+}
+#endif
+
 void
 panvk_per_arch(cmd_prepare_draw_sysvals)(struct panvk_cmd_buffer *cmdbuf,
                                          const struct panvk_draw_info *info,
@@ -895,74 +980,8 @@ panvk_per_arch(cmd_prepare_draw_sysvals)(struct panvk_cmd_buffer *cmdbuf,
    if (dyn_gfx_state_dirty(cmdbuf, VP_VIEWPORTS) ||
        dyn_gfx_state_dirty(cmdbuf, VP_DEPTH_CLIP_NEGATIVE_ONE_TO_ONE) ||
        dyn_gfx_state_dirty(cmdbuf, RS_DEPTH_CLIP_ENABLE) ||
-       dyn_gfx_state_dirty(cmdbuf, RS_DEPTH_CLAMP_ENABLE)) {
-      const struct vk_rasterization_state *rs =
-         &cmdbuf->vk.dynamic_graphics_state.rs;
-      const struct vk_viewport_state *vp =
-         &cmdbuf->vk.dynamic_graphics_state.vp;
-      const VkViewport *viewport = &vp->viewports[0];
-
-      /* Doing the viewport transform in the vertex shader and then depth
-       * clipping with the viewport depth range gets a similar result to
-       * clipping in clip-space, but loses precision when the viewport depth
-       * range is very small. When minDepth == maxDepth, this completely
-       * flattens the clip-space depth and results in never clipping.
-       *
-       * To work around this, set a lower limit on depth range when clipping is
-       * enabled. This results in slightly incorrect fragment depth values, and
-       * doesn't help with the precision loss, but at least clipping isn't
-       * completely broken.
-       */
-      float z_min = viewport->minDepth;
-      float z_max = viewport->maxDepth;
-      if (vk_rasterization_state_depth_clip_enable(rs) &&
-          fabsf(z_max - z_min) < MIN_DEPTH_CLIP_RANGE) {
-         float z_sign = z_min <= z_max ? 1.0f : -1.0f;
-
-         float z_center = 0.5f * (z_max + z_min);
-         /* Bump offset off-center if necessary, to not go out of range */
-         z_center = CLAMP(z_center, 0.5f * MIN_DEPTH_CLIP_RANGE,
-                          1.0f - 0.5f * MIN_DEPTH_CLIP_RANGE);
-
-         z_min = z_center - 0.5f * z_sign * MIN_DEPTH_CLIP_RANGE;
-         z_max = z_center + 0.5f * z_sign * MIN_DEPTH_CLIP_RANGE;
-      }
-
-      /* Upload the viewport scale. Defined as (px/2, py/2, pz) at the start of
-       * section 24.5 ("Controlling the Viewport") of the Vulkan spec. At the
-       * end of the section, the spec defines:
-       *
-       * px = width
-       * py = height
-       * pz = maxDepth - minDepth         if negativeOneToOne is false
-       * pz = (maxDepth - minDepth) / 2   if negativeOneToOne is true
-       */
-      set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.scale.x,
-                     0.5f * viewport->width);
-      set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.scale.y,
-                     0.5f * viewport->height);
-      set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.scale.z,
-                     vp->depth_clip_negative_one_to_one ?
-                        0.5f * (z_max - z_min) : z_max - z_min);
-
-      /* Upload the viewport offset. Defined as (ox, oy, oz) at the start of
-       * section 24.5 ("Controlling the Viewport") of the Vulkan spec. At the
-       * end of the section, the spec defines:
-       *
-       * ox = x + width/2
-       * oy = y + height/2
-       * oz = minDepth                    if negativeOneToOne is false
-       * oz = (maxDepth + minDepth) / 2   if negativeOneToOne is true
-       */
-      set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.offset.x,
-                     (0.5f * viewport->width) + viewport->x);
-      set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.offset.y,
-                     (0.5f * viewport->height) + viewport->y);
-      set_gfx_sysval(cmdbuf, dirty_sysvals, viewport.offset.z,
-                     vp->depth_clip_negative_one_to_one ?
-                        0.5f * (z_min + z_max) : z_min);
-
-   }
+       dyn_gfx_state_dirty(cmdbuf, RS_DEPTH_CLAMP_ENABLE))
+      set_viewport_sysvals(cmdbuf, dirty_sysvals, 0);
 
    if (dyn_gfx_state_dirty(cmdbuf, INPUT_ATTACHMENT_MAP))
       prepare_iam_sysvals(cmdbuf, dirty_sysvals);

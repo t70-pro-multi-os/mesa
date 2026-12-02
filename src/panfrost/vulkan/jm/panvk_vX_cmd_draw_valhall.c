@@ -21,15 +21,31 @@
  * and FBD per layer, the draw is replayed for each layer, and gl_Layer writes
  * are turned into a primitive filter on the layer_id sysval.
  *
+ * Several viewports work the same way. A job has a single scissor and the
+ * viewport transform is done by the vertex stage, so when that stage writes
+ * gl_ViewportIndex, the draw is also replayed for each viewport, with the
+ * scissor, viewport transform and depth range of that viewport, and
+ * gl_ViewportIndex writes are a primitive filter on the viewport_id sysval.
+ * A draw then has one job per viewport and layer, see
+ * jm_draw_viewport_count(). The "Scissor array enable" bit of the v9
+ * Primitive descriptor stays clear: the code makes no assumption about where
+ * that bit takes its scissors from.
+ *
+ * The primitives of a replayed draw reach the rasterizer viewport by
+ * viewport, not in primitive order: where two viewports share samples, the
+ * depth/stencil tests and blending of those samples see the primitives in
+ * another order than the one the specification asks for.
+ *
  * A draw goes through three stages (see struct panvk_jm_draw in
  * jm/panvk_cmd_buffer.h):
  *
  *  - jm_draw_prepare() does what doesn't depend on the vertex/index range of
- *    the draw: shaders and layers of the draw, job index reservation,
- *    framebuffer/TLS, descriptors, blend, depth/stencil, sysvals, DCD.
- *  - jm_draw_emit() queues the jobs: for each layer, the FAUs of the
- *    hardware vertex stage, the tiler context, the MALLOC_VERTEX job and,
- *    for indirect draws, the helper that patches it.
+ *    the draw: shaders, layers and viewports of the draw, job index
+ *    reservation, framebuffer/TLS, descriptors, blend, depth/stencil,
+ *    sysvals, DCD.
+ *  - jm_draw_emit() queues the jobs: for each viewport and layer, the FAUs
+ *    of the hardware vertex stage, the tiler context, the MALLOC_VERTEX job
+ *    and, for indirect draws, the helper that patches it.
  *  - jm_draw_finish() does the dirty state tracking.
  *
  * When rasterization is discarded, draw->skip_raster is set: prepare leaves
@@ -47,6 +63,9 @@
  *               MALLOC_VERTEX(draw 0, layer 1, dep = helper, SP), ...
  *               MALLOC_VERTEX(draw 1, layer 0, dep = helper, SP), ...
  *               MALLOC_VERTEX(last draw, last layer, dep = helper)
+ *
+ * With several viewports, "layer" stands for the jobs of a draw, the layers
+ * of viewport 0 first, then those of viewport 1, and so on.
  *
  * With conditional rendering (VK_EXT_conditional_rendering) the helper of an
  * indirect draw also checks the predicate, and a direct draw becomes
@@ -67,9 +86,10 @@
  * (panlib_draw_indirect_array_helper in libpan/draw_helper.cl, one invocation
  * per draw), completes them before they run. For each draw it writes:
  *
- *  - in each of the draw's jobs (one per layer, next to each other in an
- *    array): the job type (Null if there's nothing to draw), index/vertex
- *    count, base vertex, instance count, address of the first index;
+ *  - in each of the draw's jobs (one per layer and viewport, next to each
+ *    other in an array): the job type (Null if there's nothing to draw),
+ *    index/vertex count, base vertex, instance count, address of the first
+ *    index;
  *  - in the FAUs of the hardware vertex stage: gl_BaseVertex,
  *    gl_BaseInstance and gl_DrawID. Each draw has its own FAU block(s),
  *    see prepare_indirect_hw_vs_faus();
@@ -965,55 +985,46 @@ dcd_flags_dirty(struct panvk_cmd_buffer *cmdbuf)
           gfx_state_dirty(cmdbuf, RENDER_STATE);
 }
 
-/* Everything in the DCD but the shader environment is shared by all the
- * layers of a draw, and by the draws that follow until something it is made
- * from changes: it is packed once, kept in the command buffer state and
- * copied in each job. Must come after everything it points to was prepared:
- * local storage, blend and depth/stencil descriptors, resource table and
- * FAUs of the fragment shader, viewport sysvals. */
 static void
-prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
-            const struct panvk_shader_variant *fs,
-            struct panvk_jm_draw *draw)
+fill_dcd_key(struct panvk_cmd_buffer *cmdbuf,
+             const struct panvk_shader_variant *fs,
+             const struct panvk_jm_draw *draw, uint64_t fs_fau,
+             struct panvk_jm_dcd_key *key)
 {
-   struct panvk_jm_draw_descs *descs = &cmdbuf->state.draw_descs;
    const struct vk_dynamic_graphics_state *dyns =
       &cmdbuf->vk.dynamic_graphics_state;
-   const struct vk_rasterization_state *rs = &dyns->rs;
-   enum mesa_prim reduced_prim = u_reduced_prim(draw->info.prim);
    float min_z, max_z;
 
    panvk_depth_range(&cmdbuf->state.gfx, &dyns->vp, &min_z, &max_z);
 
    /* The key is compared as memory. */
-   struct panvk_jm_dcd_key key;
-   memset(&key, 0, sizeof(key));
-   key.tls = draw->tls;
-   key.blend = descs->blend;
-   key.blend_count = descs->blend_count;
-   key.zsd = descs->zsd;
-   key.occlusion = cmdbuf->state.gfx.occlusion_query.ptr;
-   key.occlusion_mode = cmdbuf->state.gfx.occlusion_query.mode;
-   key.reduced_prim = reduced_prim;
-   key.min_z = min_z;
-   key.max_z = max_z;
+   memset(key, 0, sizeof(*key));
+   key->tls = draw->tls;
+   key->blend = draw->blend;
+   key->blend_count = draw->blend_count;
+   key->zsd = draw->zsd;
+   key->occlusion = cmdbuf->state.gfx.occlusion_query.ptr;
+   key->occlusion_mode = cmdbuf->state.gfx.occlusion_query.mode;
+   key->reduced_prim = u_reduced_prim(draw->info.prim);
+   key->min_z = min_z;
+   key->max_z = max_z;
    if (fs) {
-      key.fs_res_table = cmdbuf->state.gfx.fs.desc.res_table;
-      key.fs_spd = panvk_priv_mem_dev_addr(fs->spd);
-      key.fs_fau = cmdbuf->state.gfx.fs.push_uniforms;
-      key.fs_fau_count = fs->fau.total_count;
+      key->fs_res_table = cmdbuf->state.gfx.fs.desc.res_table;
+      key->fs_spd = panvk_priv_mem_dev_addr(fs->spd);
+      key->fs_fau = fs_fau;
+      key->fs_fau_count = fs->fau.total_count;
    }
+}
 
-   draw->blend = descs->blend;
-   draw->blend_count = descs->blend_count;
-   draw->zsd = descs->zsd;
-
-   if (descs->dcd.valid && !dcd_flags_dirty(cmdbuf) &&
-       !memcmp(&key, &descs->dcd.key, sizeof(key))) {
-      draw->dcd = descs->dcd.desc;
-      return;
-   }
-
+static void
+pack_dcd(struct panvk_cmd_buffer *cmdbuf,
+         const struct panvk_shader_variant *fs,
+         const struct panvk_jm_dcd_key *key, struct mali_draw_packed *dcd)
+{
+   const struct vk_dynamic_graphics_state *dyns =
+      &cmdbuf->vk.dynamic_graphics_state;
+   const struct vk_rasterization_state *rs = &dyns->rs;
+   const enum mesa_prim reduced_prim = key->reduced_prim;
    bool alpha_to_coverage = dyns->ms.alpha_to_coverage_enable;
    bool writes_z = writes_depth(cmdbuf);
    bool writes_s = writes_stencil(cmdbuf);
@@ -1037,7 +1048,7 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
       rt_read = color_attachment_read_mask(fs, &dyns->ial, rt_mask);
    }
 
-   pan_pack(&descs->dcd.desc, DRAW, cfg) {
+   pan_pack(dcd, DRAW, cfg) {
       if (fs) {
          enum pan_earlyzs_zs_tilebuf_read zs_read =
             PAN_EARLYZS_ZS_TILEBUF_NOT_READ;
@@ -1054,7 +1065,7 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
          cfg.flags_0.allow_forward_pixel_to_be_killed =
             !fs->info.writes_global;
 
-         bool oq = key.occlusion_mode != MALI_OCCLUSION_MODE_DISABLED;
+         bool oq = key->occlusion_mode != MALI_OCCLUSION_MODE_DISABLED;
          struct pan_earlyzs_state earlyzs =
             pan_earlyzs_get(fs->fs.earlyzs_lut, writes_z || writes_s || oq,
                             alpha_to_coverage, ds_test_always_passes(cmdbuf),
@@ -1077,8 +1088,8 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
                                                 fs->info.fs.can_discard ||
                                                 alpha_to_coverage;
 
-         cfg.blend = key.blend;
-         cfg.blend_count = key.blend_count;
+         cfg.blend = key->blend;
+         cfg.blend_count = key->blend_count;
       } else {
          /* These operations need to be FORCE to benefit from the depth-only
           * pass optimizations. */
@@ -1105,7 +1116,7 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
          !non_polygon && (rs->cull_mode & VK_CULL_MODE_BACK_BIT) != 0;
 
       cfg.flags_0.multisample_enable = msaa;
-      cfg.flags_0.occlusion_query = key.occlusion_mode;
+      cfg.flags_0.occlusion_query = key->occlusion_mode;
       cfg.flags_0.alpha_to_coverage = alpha_to_coverage;
       cfg.flags_0.scissor_to_bounding_box = true;
 
@@ -1116,31 +1127,63 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
        * pointer and strides. */
       cfg.vertex_array.packet = true;
 
-      cfg.minimum_z = min_z;
-      cfg.maximum_z = max_z;
-      cfg.depth_stencil = key.zsd;
-      cfg.occlusion = key.occlusion;
+      cfg.minimum_z = key->min_z;
+      cfg.maximum_z = key->max_z;
+      cfg.depth_stencil = key->zsd;
+      cfg.occlusion = key->occlusion;
 
       if (fs) {
-         cfg.shader.resources = key.fs_res_table;
-         cfg.shader.shader = key.fs_spd;
-         cfg.shader.thread_storage = key.tls;
-         cfg.shader.fau = key.fs_fau;
-         cfg.shader.fau_count = key.fs_fau_count;
+         cfg.shader.resources = key->fs_res_table;
+         cfg.shader.shader = key->fs_spd;
+         cfg.shader.thread_storage = key->tls;
+         cfg.shader.fau = key->fs_fau;
+         cfg.shader.fau_count = key->fs_fau_count;
       }
    }
+}
 
+/* Everything in the DCD but the shader environment is shared by all the
+ * layers of a draw on viewport 0, and by the draws that follow until
+ * something it is made from changes: it is packed once, kept in the command
+ * buffer state and copied in each job. Must come after everything it points
+ * to was prepared: local storage, blend and depth/stencil descriptors,
+ * resource table and FAUs of the fragment shader, viewport sysvals. */
+static void
+prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
+            const struct panvk_shader_variant *fs,
+            struct panvk_jm_draw *draw)
+{
+   struct panvk_jm_draw_descs *descs = &cmdbuf->state.draw_descs;
+
+   draw->blend = descs->blend;
+   draw->blend_count = descs->blend_count;
+   draw->zsd = descs->zsd;
+
+   struct panvk_jm_dcd_key key;
+   fill_dcd_key(cmdbuf, fs, draw, cmdbuf->state.gfx.fs.push_uniforms, &key);
+
+   if (descs->dcd.valid && !dcd_flags_dirty(cmdbuf) &&
+       !memcmp(&key, &descs->dcd.key, sizeof(key))) {
+      draw->dcd = descs->dcd.desc;
+      return;
+   }
+
+   pack_dcd(cmdbuf, fs, &key, &descs->dcd.desc);
    descs->dcd.key = key;
    descs->dcd.valid = true;
    draw->dcd = descs->dcd.desc;
 }
 
+/* Scissor of viewport viewport_idx: the scissor of that index, within the
+ * viewport. */
 static void
-emit_scissor(struct panvk_cmd_buffer *cmdbuf, struct mali_scissor_packed *out)
+emit_scissor(struct panvk_cmd_buffer *cmdbuf, uint32_t viewport_idx,
+             struct mali_scissor_packed *out)
 {
    const VkViewport *viewport =
-      &cmdbuf->vk.dynamic_graphics_state.vp.viewports[0];
-   const VkRect2D *scissor = &cmdbuf->vk.dynamic_graphics_state.vp.scissors[0];
+      &cmdbuf->vk.dynamic_graphics_state.vp.viewports[viewport_idx];
+   const VkRect2D *scissor =
+      &cmdbuf->vk.dynamic_graphics_state.vp.scissors[viewport_idx];
 
    pan_pack(out, SCISSOR, cfg) {
       /* The spec says "width must be greater than 0.0" */
@@ -1183,11 +1226,14 @@ emit_shader_env(struct MALI_SHADER_ENVIRONMENT *cfg, uint64_t res_table,
 
 /* What a MALLOC_VERTEX job doesn't share with the other jobs of its draw
  * call: the resource table and the FAUs of the hardware vertex stage. They
- * differ between layers when the shader reads the layer, and between the
- * draws of an indirect draw call, whose parameters are written by the GPU. */
+ * differ between layers when the shader reads the layer, between viewports,
+ * and between the draws of an indirect draw call, whose parameters are
+ * written by the GPU. The DCD and the scissor are those of the viewport. */
 struct jm_vertex_job_env {
    uint64_t res_table;
    uint64_t fau;
+   const struct mali_draw_packed *dcd;
+   uint32_t viewport;
 };
 
 /* Fill the MALLOC_VERTEX job of one layer of a draw. info holds the draw
@@ -1287,7 +1333,8 @@ fill_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       cfg.address = batch->tiler.ctx.valhall.desc;
    }
 
-   emit_scissor(cmdbuf, pan_section_ptr(job, MALLOC_VERTEX_JOB, SCISSOR));
+   emit_scissor(cmdbuf, env->viewport,
+                pan_section_ptr(job, MALLOC_VERTEX_JOB, SCISSOR));
 
    pan_section_pack(job, MALLOC_VERTEX_JOB, PRIMITIVE_SIZE, cfg) {
       /* If the point size is written, the hardware takes it from the vertex
@@ -1308,7 +1355,7 @@ fill_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       }
    }
 
-   memcpy(pan_section_ptr(job, MALLOC_VERTEX_JOB, DRAW), &draw->dcd,
+   memcpy(pan_section_ptr(job, MALLOC_VERTEX_JOB, DRAW), env->dcd,
           pan_size(DRAW));
 
    const uint64_t pos_spd = info->prim == MESA_PRIM_POINTS
@@ -1365,21 +1412,50 @@ prepare_fs_push_uniforms(struct panvk_cmd_buffer *cmdbuf,
    return VK_SUCCESS;
 }
 
+/* Number of jobs a draw has, one per viewport and layer, see
+ * jm_draw_viewport_count(). */
+static uint32_t
+jm_draw_jobs_per_draw(const struct panvk_jm_draw *draw)
+{
+   return draw->layer_count * draw->viewports.count;
+}
+
+/* Index of the job of layer index l and viewport v among the jobs of a draw:
+ * the jobs of viewport 0 come first, in the order the layers are
+ * replayed. */
+static uint32_t
+jm_draw_job_index(const struct panvk_jm_draw *draw, uint32_t v, uint32_t l)
+{
+   return (v * draw->layer_count) + l;
+}
+
+/* Whether the hardware vertex stage reads sysvals that differ between the
+ * jobs of a draw: the layer, or the viewport transform and index of a draw
+ * that is replayed per viewport. */
+static bool
+jm_draw_has_per_job_sysvals(const struct panvk_jm_draw *draw)
+{
+   return draw->hw_vs_uses_layer_id || draw->viewports.count > 1;
+}
+
 /* The FAU blocks of the hardware vertex stage for an array of indirect
  * draws: draw i owns per_draw consecutive blocks, stride bytes apart, starting
- * at addr + i * per_draw * stride. That is one block per layer if the shader
- * reads the layer (the block of layer index l, in the order the draw is
- * replayed, comes l-th), one for all the layers otherwise. per_draw is zero if
+ * at addr + i * per_draw * stride. That is one block per job of the draw if
+ * jm_draw_has_per_job_sysvals() (the block of a job comes at its
+ * jm_draw_job_index()), one for all the jobs otherwise. per_draw is zero if
  * the shader has no FAU at all. */
 struct jm_indirect_faus {
    uint64_t addr;
+   void *cpu;
    uint32_t stride;
    uint32_t per_draw;
 };
 
 /* Each draw of an indirect draw call gets its draw parameters written in its
  * FAUs by the GPU, so they can't share them. All the blocks start as copies
- * of what a direct draw would get, with the layer filled in. */
+ * of what a direct draw would get on viewport 0. emit_indirect_draws() then
+ * writes in each block what differs between the jobs of a draw, see
+ * patch_replay_sysvals(). */
 static VkResult
 prepare_indirect_hw_vs_faus(struct panvk_cmd_buffer *cmdbuf,
                             const struct panvk_jm_draw *draw,
@@ -1394,7 +1470,8 @@ prepare_indirect_hw_vs_faus(struct panvk_cmd_buffer *cmdbuf,
    if (!vs->fau.total_count)
       return VK_SUCCESS;
 
-   faus->per_draw = draw->hw_vs_uses_layer_id ? draw->layer_count : 1;
+   faus->per_draw =
+      jm_draw_has_per_job_sysvals(draw) ? jm_draw_jobs_per_draw(draw) : 1;
 
    struct pan_ptr push_uniforms;
    VkResult result = panvk_per_arch(cmd_prepare_gfx_push_uniforms)(
@@ -1402,25 +1479,8 @@ prepare_indirect_hw_vs_faus(struct panvk_cmd_buffer *cmdbuf,
    if (result != VK_SUCCESS)
       return result;
 
-   if (draw->hw_vs_uses_layer_id) {
-      const uint32_t layer_id_offset =
-         shader_remapped_sysval_offset(vs, sysval_offset(graphics, layer_id));
-      uint32_t remaining_views = draw->view_mask;
-
-      for (uint32_t l = 0; l < draw->layer_count; l++) {
-         const int32_t layer =
-            draw->view_mask ? u_bit_scan(&remaining_views) : l;
-
-         for (uint32_t d = 0; d < draw_count; d++) {
-            uint8_t *block = (uint8_t *)push_uniforms.cpu +
-                             ((size_t)(d * faus->per_draw + l) * faus->stride);
-
-            memcpy(block + layer_id_offset, &layer, sizeof(layer));
-         }
-      }
-   }
-
    faus->addr = push_uniforms.gpu;
+   faus->cpu = push_uniforms.cpu;
 
    /* Nothing reuses those, jm_draw_finish() marks them dirty, but don't
     * leave a stale pointer behind. */
@@ -1428,12 +1488,49 @@ prepare_indirect_hw_vs_faus(struct panvk_cmd_buffer *cmdbuf,
    return VK_SUCCESS;
 }
 
+/* Copy the sysvals that differ between the jobs of a draw, the layer, the
+ * viewport transform and the viewport index, from sysvals into a FAU block of
+ * the hardware vertex stage, as far as the shader reads them. Copies whole
+ * FAU words: the other sysvals that share them are the same in sysvals and
+ * in the block. */
+static void
+patch_replay_sysvals(const struct panvk_shader_variant *vs, uint8_t *block,
+                     const struct panvk_graphics_sysvals *sysvals)
+{
+   const struct {
+      uint32_t start, end;
+   } ranges[] = {
+      {
+         sysval_fau_start(graphics, layer_id),
+         sysval_fau_end(graphics, layer_id),
+      },
+      {
+         sysval_fau_start(graphics, viewport),
+         sysval_fau_end(graphics, viewport),
+      },
+      {
+         sysval_fau_start(graphics, viewport_id),
+         sysval_fau_end(graphics, viewport_id),
+      },
+   };
+
+   for (uint32_t i = 0; i < ARRAY_SIZE(ranges); i++) {
+      for (uint32_t w = ranges[i].start; w <= ranges[i].end; w++) {
+         if (!BITSET_TEST(vs->fau.used_sysvals, w))
+            continue;
+
+         memcpy(block + shader_remapped_sysval_offset(vs, w * FAU_WORD_SIZE),
+                (const uint8_t *)sysvals + (w * FAU_WORD_SIZE), FAU_WORD_SIZE);
+      }
+   }
+}
+
 /* Queue the helper that completes the jobs, FAUs and attribute descriptors
  * of an array of indirect draws (info->indirect.draw_count of them,
- * draw->layer_count jobs each, at jobs). Returns the index of the helper job,
- * which is the patcher of those jobs: they must be queued right after, with
- * panvk_jm_add_patched_job_array(), or start the next batch with the
- * jm_split debug switch (see emit_indirect_draws()). */
+ * jm_draw_jobs_per_draw() jobs each, at jobs). Returns the index of the
+ * helper job, which is the patcher of those jobs: they must be queued right
+ * after, with panvk_jm_add_patched_job_array(), or start the next batch with
+ * the jm_split debug switch (see emit_indirect_draws()). */
 static unsigned
 emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
                           const struct panvk_jm_draw *draw,
@@ -1462,7 +1559,7 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
    const struct panlib_draw_indirect_array_helper_args args = {
       .jobs = jobs,
       .job_stride = pan_size(MALLOC_VERTEX_JOB),
-      .jobs_per_draw = draw->layer_count,
+      .jobs_per_draw = jm_draw_jobs_per_draw(draw),
 
       .cmds = info->indirect.buffer_dev_addr,
       .cmd_stride = info->indirect.stride,
@@ -1626,6 +1723,25 @@ jm_draw_has_pre_raster_effects(const struct panvk_cmd_buffer *cmdbuf)
            PANVK_QUERY_GS_STATS);
 }
 
+/* Number of viewports a draw is replayed for when hw_vs is its hardware
+ * vertex stage: the viewport count if the stage writes gl_ViewportIndex (it
+ * reads the viewport_id sysval then), one otherwise, as all the primitives
+ * go to viewport 0. A single viewport needs no replay either: an index other
+ * than 0 selects an undefined viewport, and the filter drops the primitive. */
+static uint32_t
+jm_draw_viewport_count(const struct panvk_cmd_buffer *cmdbuf,
+                       const struct panvk_shader_variant *hw_vs)
+{
+   const uint32_t viewport_count =
+      cmdbuf->vk.dynamic_graphics_state.vp.viewport_count;
+
+   if (viewport_count <= 1 ||
+       !shader_uses_sysval(hw_vs, graphics, viewport_id))
+      return 1;
+
+   return viewport_count;
+}
+
 bool
 panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
                                 struct panvk_jm_draw *draw)
@@ -1676,17 +1792,23 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
                                        ? cmdbuf->state.gfx.render.layer_count
                                        : 1);
 
-   /* Each jm_draw_emit() queues one job per layer for a direct draw, and
-    * the helper plus one job per draw and layer for an array of indirect
-    * draws. With conditional rendering the jobs of a direct draw, and those
-    * the caller queues, may come with patchers of their own, while the
-    * helper of indirect draws takes the predicate itself. All of them must
-    * land in the same batch as the jobs the caller queues for this draw, and
-    * nothing that is prepared below survives a batch split. */
+   /* And on each viewport if the shader writes gl_ViewportIndex. */
+   draw->viewports.count = jm_draw_viewport_count(cmdbuf, vs);
+   draw->viewports.fs_reads_id =
+      fs && shader_uses_sysval(fs, graphics, viewport_id);
+
+   /* Each jm_draw_emit() queues one job per layer and viewport for a direct
+    * draw, and the helper plus as many jobs for each draw of an array of
+    * indirect draws. With conditional rendering the jobs of a direct draw,
+    * and those the caller queues, may come with patchers of their own, while
+    * the helper of indirect draws takes the predicate itself. All of them
+    * must land in the same batch as the jobs the caller queues for this draw,
+    * and nothing that is prepared below survives a batch split. */
    assert(!indirect || draw->info.indirect.draw_count > 0);
    const uint32_t jobs_per_emit =
-      indirect ? 1 + (draw->info.indirect.draw_count * draw->layer_count)
-               : draw->layer_count;
+      indirect
+         ? 1 + (draw->info.indirect.draw_count * jm_draw_jobs_per_draw(draw))
+         : jm_draw_jobs_per_draw(draw);
    const uint32_t raster_jobs =
       draw->skip_raster ? 0 : MAX2(draw->max_emits, 1) * jobs_per_emit;
    const uint32_t patchers = panvk_jm_predicate_patcher_count(
@@ -1756,49 +1878,106 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
    return true;
 }
 
-/* Queue the jobs of a direct draw: one MALLOC_VERTEX job per layer, each
- * waiting for draw->indirect_dep if the caller set it. Nothing patches those
- * jobs, so conditional rendering has to predicate them one by one. */
+/* Set things up for the jobs of viewport v > 0 of a draw that is replayed
+ * per viewport: the viewport sysvals, which the FAUs of the hardware vertex
+ * stage uploaded from now on carry, and the DCD of the viewport, with its
+ * depth range and, if the fragment shader reads gl_ViewportIndex, its own
+ * fragment shader FAUs. jm_draw_prepare() did that for viewport 0, whose DCD
+ * is draw->dcd, and jm_draw_emit() sets the sysvals back to viewport 0 once
+ * the jobs are queued. */
+static VkResult
+select_viewport(struct panvk_cmd_buffer *cmdbuf,
+                const struct panvk_jm_draw *draw, uint32_t v,
+                struct mali_draw_packed *dcd)
+{
+   assert(v > 0 && v < draw->viewports.count);
+
+   panvk_per_arch(cmd_set_viewport_sysvals)(cmdbuf, v);
+
+   uint64_t fs_fau = cmdbuf->state.gfx.fs.push_uniforms;
+
+   if (draw->fs && draw->viewports.fs_reads_id) {
+      struct pan_ptr push_uniforms;
+      VkResult result = panvk_per_arch(cmd_prepare_gfx_push_uniforms)(
+         cmdbuf, draw->fs, &push_uniforms, 1);
+      if (result != VK_SUCCESS)
+         return result;
+
+      fs_fau = push_uniforms.gpu;
+   }
+
+   /* Pack directly without touching cmdbuf->state.draw_descs.dcd, which
+    * keeps the cached viewport 0 DCD across draws. */
+   struct panvk_jm_dcd_key key;
+   fill_dcd_key(cmdbuf, draw->fs, draw, fs_fau, &key);
+   pack_dcd(cmdbuf, draw->fs, &key, dcd);
+   return VK_SUCCESS;
+}
+
+/* Queue the jobs of a direct draw: one MALLOC_VERTEX job per viewport and
+ * layer, each waiting for draw->indirect_dep if the caller set it. Nothing
+ * patches those jobs, so conditional rendering has to predicate them one by
+ * one. */
 static VkResult
 emit_direct_draw(struct panvk_cmd_buffer *cmdbuf,
                  const struct panvk_jm_draw *draw,
                  const struct panvk_draw_info *info)
 {
    const struct panvk_shader_variant *vs = draw->hw_vs;
-   uint32_t remaining_views = draw->view_mask;
    VkResult result;
 
-   for (uint32_t i = 0; i < draw->layer_count; i++) {
-      const uint32_t layer = draw->view_mask ? u_bit_scan(&remaining_views) : i;
-      bool force_vs_push_uniforms = false;
+   for (uint32_t v = 0; v < draw->viewports.count; v++) {
+      struct mali_draw_packed viewport_dcd;
+      uint32_t remaining_views = draw->view_mask;
 
-      if (draw->hw_vs_uses_layer_id &&
-          cmdbuf->state.gfx.sysvals.layer_id != (int32_t)layer) {
-         cmdbuf->state.gfx.sysvals.layer_id = layer;
-         force_vs_push_uniforms = true;
+      if (v > 0) {
+         result = select_viewport(cmdbuf, draw, v, &viewport_dcd);
+         if (result != VK_SUCCESS)
+            return result;
       }
 
-      result =
-         prepare_hw_vs_push_uniforms(cmdbuf, vs, force_vs_push_uniforms);
-      if (result != VK_SUCCESS)
-         return result;
+      for (uint32_t i = 0; i < draw->layer_count; i++) {
+         const uint32_t layer =
+            draw->view_mask ? u_bit_scan(&remaining_views) : i;
 
-      result = panvk_per_arch(cmd_prepare_tiler_context)(cmdbuf, layer);
-      if (result != VK_SUCCESS)
-         return result;
+         /* When the draw is replayed per viewport, the FAUs uploaded last
+          * carry the viewport sysvals of another viewport: the previous
+          * one, or in a later jm_draw_emit() of the same draw, the last one.
+          * Before that, they are those of viewport 0: jm_draw_finish()
+          * marks them dirty after a replayed draw. */
+         bool force_vs_push_uniforms = draw->viewports.count > 1 && i == 0 &&
+                                       (v > 0 || draw->emitted > 1);
 
-      struct pan_ptr job = panvk_cmd_alloc_desc(cmdbuf, MALLOC_VERTEX_JOB);
-      if (!job.gpu)
-         return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+         if (draw->hw_vs_uses_layer_id &&
+             cmdbuf->state.gfx.sysvals.layer_id != (int32_t)layer) {
+            cmdbuf->state.gfx.sysvals.layer_id = layer;
+            force_vs_push_uniforms = true;
+         }
 
-      const struct jm_vertex_job_env env = {
-         .res_table = get_hw_vs_desc_state(cmdbuf)->res_table,
-         .fau = cmdbuf->state.gfx.hw_vs.push_uniforms,
-      };
+         result =
+            prepare_hw_vs_push_uniforms(cmdbuf, vs, force_vs_push_uniforms);
+         if (result != VK_SUCCESS)
+            return result;
 
-      fill_malloc_vertex_job(cmdbuf, draw, info, &env, job.cpu);
-      panvk_jm_add_predicated_job(cmdbuf, MALI_JOB_TYPE_MALLOC_VERTEX, 0,
-                                  draw->indirect_dep, 0, &job);
+         result = panvk_per_arch(cmd_prepare_tiler_context)(cmdbuf, layer);
+         if (result != VK_SUCCESS)
+            return result;
+
+         struct pan_ptr job = panvk_cmd_alloc_desc(cmdbuf, MALLOC_VERTEX_JOB);
+         if (!job.gpu)
+            return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+         const struct jm_vertex_job_env env = {
+            .res_table = get_hw_vs_desc_state(cmdbuf)->res_table,
+            .fau = cmdbuf->state.gfx.hw_vs.push_uniforms,
+            .dcd = v > 0 ? &viewport_dcd : &draw->dcd,
+            .viewport = v,
+         };
+
+         fill_malloc_vertex_job(cmdbuf, draw, info, &env, job.cpu);
+         panvk_jm_add_predicated_job(cmdbuf, MALI_JOB_TYPE_MALLOC_VERTEX, 0,
+                                     draw->indirect_dep, 0, &job);
+      }
    }
 
    return VK_SUCCESS;
@@ -1832,21 +2011,22 @@ split_batch_after_helper(struct panvk_cmd_buffer *cmdbuf,
 }
 
 /* Queue the jobs of an array of indirect draws: the helper, then one
- * MALLOC_VERTEX job per draw and layer, all patched by the helper. See the
- * top of the file. */
+ * MALLOC_VERTEX job per draw, viewport and layer, all patched by the helper.
+ * See the top of the file. */
 static VkResult
 emit_indirect_draws(struct panvk_cmd_buffer *cmdbuf,
                     struct panvk_jm_draw *draw,
                     const struct panvk_draw_info *info)
 {
+   const struct panvk_shader_variant *vs = draw->hw_vs;
    struct panvk_shader_desc_state *vs_desc_state =
       get_hw_vs_desc_state(cmdbuf);
    const uint32_t draw_count = info->indirect.draw_count;
-   const uint32_t layer_count = draw->layer_count;
+   const uint32_t jobs_per_draw = jm_draw_jobs_per_draw(draw);
    const uint32_t job_stride = pan_size(MALLOC_VERTEX_JOB);
    VkResult result;
 
-   assert(draw_count > 0 && layer_count > 0);
+   assert(draw_count > 0 && jobs_per_draw > 0);
 
    /* An array of jobs has no padding between its elements. */
    STATIC_ASSERT(
@@ -1867,7 +2047,7 @@ emit_indirect_draws(struct panvk_cmd_buffer *cmdbuf,
       return result;
 
    struct pan_ptr jobs = panvk_cmd_alloc_desc_array(
-      cmdbuf, draw_count * layer_count, MALLOC_VERTEX_JOB);
+      cmdbuf, draw_count * jobs_per_draw, MALLOC_VERTEX_JOB);
    if (!jobs.gpu)
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
 
@@ -1888,34 +2068,68 @@ emit_indirect_draws(struct panvk_cmd_buffer *cmdbuf,
 
    struct panvk_batch *batch = cmdbuf->cur_batch;
 
-   for (uint32_t d = 0; d < draw_count; d++) {
+   /* When the shader reads sysvals that differ between the jobs of a draw,
+    * each job has its own FAU blocks and the CPU writes those sysvals in
+    * them, also when the draw has a single job: the layer in
+    * cmdbuf->state.gfx.sysvals is the one the last direct draw was issued
+    * for. */
+   const bool per_job_sysvals =
+      faus.cpu != NULL && jm_draw_has_per_job_sysvals(draw);
+
+   for (uint32_t v = 0; v < draw->viewports.count; v++) {
+      struct mali_draw_packed viewport_dcd;
       uint32_t remaining_views = draw->view_mask;
 
-      for (uint32_t l = 0; l < layer_count; l++) {
+      if (v > 0) {
+         result = select_viewport(cmdbuf, draw, v, &viewport_dcd);
+         if (result != VK_SUCCESS)
+            return result;
+      }
+
+      /* The sysvals of the jobs of this viewport, for their FAU blocks. */
+      struct panvk_graphics_sysvals job_sysvals = cmdbuf->state.gfx.sysvals;
+
+      for (uint32_t l = 0; l < draw->layer_count; l++) {
          const uint32_t layer =
             draw->view_mask ? u_bit_scan(&remaining_views) : l;
-         const uint32_t fau_block =
-            (d * faus.per_draw) + (draw->hw_vs_uses_layer_id ? l : 0);
-         const struct jm_vertex_job_env env = {
-            .res_table =
-               vs_desc_state->res_table + ((uint64_t)d * res_table_stride),
-            .fau = faus.addr ? faus.addr + ((uint64_t)fau_block * faus.stride)
-                             : 0,
-         };
+         const uint32_t j = jm_draw_job_index(draw, v, l);
+
+         job_sysvals.layer_id = layer;
 
          result = panvk_per_arch(cmd_prepare_tiler_context)(cmdbuf, layer);
          if (result != VK_SUCCESS)
             return result;
 
-         fill_malloc_vertex_job(
-            cmdbuf, draw, info, &env,
-            (uint8_t *)jobs.cpu +
-               ((size_t)(d * layer_count + l) * job_stride));
+         for (uint32_t d = 0; d < draw_count; d++) {
+            const uint32_t fau_block =
+               (d * faus.per_draw) + (per_job_sysvals ? j : 0);
+            const struct jm_vertex_job_env env = {
+               .res_table =
+                  vs_desc_state->res_table + ((uint64_t)d * res_table_stride),
+               .fau = faus.addr
+                         ? faus.addr + ((uint64_t)fau_block * faus.stride)
+                         : 0,
+               .dcd = v > 0 ? &viewport_dcd : &draw->dcd,
+               .viewport = v,
+            };
+
+            if (per_job_sysvals) {
+               patch_replay_sysvals(vs,
+                                    (uint8_t *)faus.cpu +
+                                       ((size_t)fau_block * faus.stride),
+                                    &job_sysvals);
+            }
+
+            fill_malloc_vertex_job(
+               cmdbuf, draw, info, &env,
+               (uint8_t *)jobs.cpu +
+                  ((size_t)(d * jobs_per_draw + j) * job_stride));
+         }
       }
    }
 
    if (split) {
-      for (uint32_t i = 0; i < draw_count * layer_count; i++) {
+      for (uint32_t i = 0; i < draw_count * jobs_per_draw; i++) {
          const struct pan_ptr job = pan_ptr_offset(jobs, i * job_stride);
 
          panvk_jm_add_job(batch, MALI_JOB_TYPE_MALLOC_VERTEX, 0, 0, 0, &job);
@@ -1923,9 +2137,8 @@ emit_indirect_draws(struct panvk_cmd_buffer *cmdbuf,
    } else {
       panvk_jm_add_patched_job_array(batch, MALI_JOB_TYPE_MALLOC_VERTEX,
                                      helper, &jobs, job_stride,
-                                     draw_count * layer_count);
+                                     draw_count * jobs_per_draw);
    }
-
    return VK_SUCCESS;
 }
 
@@ -1993,16 +2206,18 @@ panvk_per_arch(jm_draw_emit)(struct panvk_cmd_buffer *cmdbuf,
 
    if (indirect) {
       result = emit_indirect_draws(cmdbuf, draw, &info);
-      if (result != VK_SUCCESS)
-         return result;
-
-      if (hw_vs_attribs_gpu_patched(cmdbuf, draw))
+      if (result == VK_SUCCESS && hw_vs_attribs_gpu_patched(cmdbuf, draw))
          draw->vs_desc_patched = true;
-
-      return VK_SUCCESS;
+   } else {
+      result = emit_direct_draw(cmdbuf, draw, &info);
    }
 
-   return emit_direct_draw(cmdbuf, draw, &info);
+   /* Leave the viewport sysvals as cmd_prepare_draw_sysvals() expects to
+    * find them. */
+   if (draw->viewports.count > 1)
+      panvk_per_arch(cmd_set_viewport_sysvals)(cmdbuf, 0);
+
+   return result;
 }
 
 void
@@ -2015,9 +2230,10 @@ panvk_per_arch(jm_draw_finish)(struct panvk_cmd_buffer *cmdbuf,
 
    clear_dirty_after_draw(cmdbuf);
 
-   /* The GPU patched the sysvals of the hardware vertex stage, don't let
-    * the next draw reuse them. */
-   if (indirect)
+   /* The GPU patched the sysvals of the hardware vertex stage, or they are
+    * those of the last viewport the draw was replayed for: don't let the
+    * next draw reuse them. */
+   if (indirect || draw->viewports.count > 1)
       hw_vs_push_uniforms_set_dirty(cmdbuf);
 
    /* And maybe the per-instance attribute offsets of the API vertex
@@ -2168,15 +2384,18 @@ panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
    panvk_cmd_draw(cmdbuf, &draw);
 }
 
-/* An upper bound of the number of layers a draw is replayed on, for callers
- * that need it before jm_draw_prepare() picked the shaders. */
+/* An upper bound of the number of jobs per draw (layers it is replayed on
+ * times viewports), for callers that need it before jm_draw_prepare()
+ * picked the shaders. */
 static uint32_t
-jm_draw_max_layer_count(const struct panvk_cmd_buffer *cmdbuf)
+jm_draw_max_jobs_per_draw(const struct panvk_cmd_buffer *cmdbuf)
 {
    const uint32_t view_mask = cmdbuf->state.gfx.render.view_mask;
+   const uint32_t max_layer_count =
+      view_mask ? util_bitcount(view_mask)
+                : MAX2(cmdbuf->state.gfx.render.layer_count, 1);
 
-   return view_mask ? util_bitcount(view_mask)
-                    : MAX2(cmdbuf->state.gfx.render.layer_count, 1);
+   return max_layer_count * jm_draw_viewport_count(cmdbuf, get_hw_vs(cmdbuf));
 }
 
 /* Indirect draw call: info->indirect describes all its draws. They are cut
@@ -2190,19 +2409,23 @@ panvk_cmd_draw_indirect(struct panvk_cmd_buffer *cmdbuf,
                         const struct panvk_draw_info *info)
 {
    const uint32_t draw_count = info->indirect.draw_count;
-   const uint32_t max_draws =
-      panvk_jm_draws_per_helper(jm_draw_max_layer_count(cmdbuf));
-
    const bool robust_indexed =
       info->index.index_size != 0 && panvk_per_arch(cmd_robust2_indices)(cmdbuf);
+   /* The reset of the poly heap and the index copy kernel, see
+    * cmd_robust2_prepare_indirect() and cmd_robust2_copy_indirect(). */
+   const uint32_t extra_jobs = robust_indexed ? 2 : 0;
+   const uint32_t extra_slots =
+      extra_jobs + panvk_jm_predicate_patcher_count(cmdbuf, extra_jobs);
+   const uint32_t jobs_per_draw = jm_draw_max_jobs_per_draw(cmdbuf);
+   const uint32_t max_draws = MIN2(
+      panvk_jm_draws_per_helper(jobs_per_draw),
+      (panvk_jm_max_job_group() - 1 - extra_slots) / jobs_per_draw);
 
    for (uint32_t first = 0; first < draw_count; first += max_draws) {
       struct panvk_jm_draw draw = {
          .info = *info,
          .first_draw = first,
-         /* The reset of the poly heap and the index copy kernel, see
-          * cmd_robust2_prepare_indirect() and cmd_robust2_copy_indirect(). */
-         .extra_jobs = robust_indexed ? 2 : 0,
+         .extra_jobs = extra_jobs,
       };
 
       draw.info.indirect.buffer_dev_addr +=
@@ -2281,7 +2504,7 @@ panvk_per_arch(CmdDrawIndexedIndirect)(VkCommandBuffer commandBuffer,
  * is reset, the job manager walks their Null jobs, and with a geometry shader
  * each of them has a chain of compute jobs in front of it. A draw call whose
  * draws may take more than PANVK_JM_COUNT_DRAW_PERF_JOBS jobs, counted with
- * the upper bound of jm_draw_max_layer_count() jobs per draw, is reported
+ * the upper bound of jm_draw_max_jobs_per_draw() jobs per draw, is reported
  * through vk_perf(). */
 static uint32_t
 clamp_max_draw_count(struct panvk_cmd_buffer *cmdbuf, uint32_t max_draw_count)
@@ -2290,7 +2513,7 @@ clamp_max_draw_count(struct panvk_cmd_buffer *cmdbuf, uint32_t max_draw_count)
       to_panvk_physical_device(cmdbuf->vk.base.device->physical);
    const uint32_t draw_count =
       MIN2(max_draw_count, phys_dev->vk.properties.maxDrawIndirectCount);
-   const uint32_t jobs_per_draw = jm_draw_max_layer_count(cmdbuf);
+   const uint32_t jobs_per_draw = jm_draw_max_jobs_per_draw(cmdbuf);
 
    if ((uint64_t)draw_count * jobs_per_draw > PANVK_JM_COUNT_DRAW_PERF_JOBS) {
       const bool gs = panvk_jm_poly_needed(cmdbuf);

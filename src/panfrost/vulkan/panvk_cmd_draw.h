@@ -551,6 +551,17 @@ panvk_per_arch(cmd_prepare_draw_sysvals)(struct panvk_cmd_buffer *cmdbuf,
                                          const struct panvk_draw_info *info,
                                          const struct panvk_shader_variant *fs);
 
+#if PAN_ARCH == 9
+/* Set the viewport transform and viewport_id sysvals for the draws issued
+ * for viewport viewport_idx. cmd_prepare_draw_sysvals() leaves them set
+ * for viewport 0, and whoever issues draws for other viewports sets them
+ * back to that afterwards. Shaders reading them are not marked dirty: the
+ * caller uploads their FAUs itself. */
+void
+panvk_per_arch(cmd_set_viewport_sysvals)(struct panvk_cmd_buffer *cmdbuf,
+                                         uint32_t viewport_idx);
+#endif
+
 static inline uint32_t
 color_attachment_written_mask(
    const struct panvk_shader_variant *fs,
