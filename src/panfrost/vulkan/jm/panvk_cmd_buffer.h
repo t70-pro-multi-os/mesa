@@ -116,6 +116,13 @@ struct panvk_batch {
    unsigned wls_total_size;
    bool issued;
 
+   /* The BOs of the pools of the command buffer when the batch was closed.
+    * They hold all the memory the jobs of the batch can use: pools only
+    * grow until the command buffer is reset. */
+   struct {
+      struct panvk_pool_mark desc, varying, tls;
+   } pool_bos;
+
 #if PAN_ARCH >= 9
    /* Geometry shader emulation, see jm/panvk_cmd_poly.h. */
    struct {

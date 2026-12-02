@@ -341,10 +341,11 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
          container_of(submit->command_buffers[j], struct panvk_cmd_buffer, vk);
 
       list_for_each_entry(struct panvk_batch, batch, &cmdbuf->batches, node) {
-         /* FIXME: should be done at the batch level */
-         unsigned nr_bos = panvk_pool_num_bos(&cmdbuf->desc_pool) +
-                           panvk_pool_num_bos(&cmdbuf->varying_pool) +
-                           panvk_pool_num_bos(&cmdbuf->tls_pool) +
+         /* The pool BOs the batch can use are those that existed when it was
+          * closed. */
+         unsigned nr_bos = panvk_pool_mark_num_bos(batch->pool_bos.desc) +
+                           panvk_pool_mark_num_bos(batch->pool_bos.varying) +
+                           panvk_pool_mark_num_bos(batch->pool_bos.tls) +
                            batch->fb.bo_count + (batch->blit.src ? 1 : 0) +
                            (batch->blit.dst ? 1 : 0) +
                            (batch->vtc_jc.first_tiler ? 1 : 0) +
@@ -352,14 +353,17 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
          unsigned bo_idx = 0;
          uint32_t bos[nr_bos];
 
-         panvk_pool_get_bo_handles(&cmdbuf->desc_pool, &bos[bo_idx]);
-         bo_idx += panvk_pool_num_bos(&cmdbuf->desc_pool);
+         panvk_pool_get_mark_bo_handles(&cmdbuf->desc_pool,
+                                        batch->pool_bos.desc, &bos[bo_idx]);
+         bo_idx += panvk_pool_mark_num_bos(batch->pool_bos.desc);
 
-         panvk_pool_get_bo_handles(&cmdbuf->varying_pool, &bos[bo_idx]);
-         bo_idx += panvk_pool_num_bos(&cmdbuf->varying_pool);
+         panvk_pool_get_mark_bo_handles(&cmdbuf->varying_pool,
+                                        batch->pool_bos.varying, &bos[bo_idx]);
+         bo_idx += panvk_pool_mark_num_bos(batch->pool_bos.varying);
 
-         panvk_pool_get_bo_handles(&cmdbuf->tls_pool, &bos[bo_idx]);
-         bo_idx += panvk_pool_num_bos(&cmdbuf->tls_pool);
+         panvk_pool_get_mark_bo_handles(&cmdbuf->tls_pool, batch->pool_bos.tls,
+                                        &bos[bo_idx]);
+         bo_idx += panvk_pool_mark_num_bos(batch->pool_bos.tls);
 
          for (unsigned i = 0; i < batch->fb.bo_count; i++)
             bos[bo_idx++] = pan_kmod_bo_handle(batch->fb.bos[i]);

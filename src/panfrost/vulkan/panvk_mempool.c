@@ -91,10 +91,12 @@ panvk_pool_alloc_backing(struct panvk_pool *pool, size_t sz)
       return NULL;
 
    if (pool->props.owns_bos) {
-      if (pan_kmod_bo_size(bo->bo) == pool->base.slab_size)
+      if (pan_kmod_bo_size(bo->bo) == pool->base.slab_size) {
          list_addtail(&bo->node, &pool->bos);
-      else
+      } else {
          list_addtail(&bo->node, &pool->big_bos);
+         pool->big_bo_count++;
+      }
       pool->bo_count++;
    }
 
@@ -241,6 +243,7 @@ panvk_pool_reset(struct panvk_pool *pool)
       panvk_priv_bo_unref(pool->transient_bo);
 
    pool->bo_count = 0;
+   pool->big_bo_count = 0;
    pool->transient_bo = NULL;
 }
 
@@ -274,6 +277,29 @@ panvk_pool_flush_maps(struct panvk_pool *pool)
 
    list_for_each_entry(struct panvk_priv_bo, bo, &pool->big_bos, node)
       panvk_priv_bo_flush(bo, 0, bo->bo->size);
+}
+
+void
+panvk_pool_get_mark_bo_handles(struct panvk_pool *pool,
+                               struct panvk_pool_mark mark, uint32_t *handles)
+{
+   unsigned idx = 0, n = 0;
+
+   assert(mark.bo_count + mark.big_bo_count <= pool->bo_count);
+   assert(mark.big_bo_count <= pool->big_bo_count);
+
+   list_for_each_entry(struct panvk_priv_bo, bo, &pool->bos, node) {
+      if (n++ == mark.bo_count)
+         break;
+      handles[idx++] = pan_kmod_bo_handle(bo->bo);
+   }
+
+   n = 0;
+   list_for_each_entry(struct panvk_priv_bo, bo, &pool->big_bos, node) {
+      if (n++ == mark.big_bo_count)
+         break;
+      handles[idx++] = pan_kmod_bo_handle(bo->bo);
+   }
 }
 
 void

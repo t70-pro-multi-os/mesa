@@ -73,6 +73,7 @@ struct panvk_pool {
    struct list_head bos;
    struct list_head big_bos;
    unsigned bo_count;
+   unsigned big_bo_count;
 
    /* Lock used to protect allocation when the pool is shared. */
    simple_mtx_t lock;
@@ -106,6 +107,34 @@ panvk_pool_num_bos(struct panvk_pool *pool)
 }
 
 void panvk_pool_get_bo_handles(struct panvk_pool *pool, uint32_t *handles);
+
+/* The BOs an owned pool had at some point. BOs are only added to a pool
+ * until it is reset, so a mark taken earlier always names a subset of the
+ * pool's BOs: the ones that existed when it was taken. */
+struct panvk_pool_mark {
+   unsigned bo_count;
+   unsigned big_bo_count;
+};
+
+static inline struct panvk_pool_mark
+panvk_pool_get_mark(const struct panvk_pool *pool)
+{
+   return (struct panvk_pool_mark){
+      .bo_count = pool->bo_count - pool->big_bo_count,
+      .big_bo_count = pool->big_bo_count,
+   };
+}
+
+static inline unsigned
+panvk_pool_mark_num_bos(struct panvk_pool_mark mark)
+{
+   return mark.bo_count + mark.big_bo_count;
+}
+
+/* Write the handles of the BOs of mark, panvk_pool_mark_num_bos() of them. */
+void panvk_pool_get_mark_bo_handles(struct panvk_pool *pool,
+                                    struct panvk_pool_mark mark,
+                                    uint32_t *handles);
 
 void panvk_pool_flush_maps(struct panvk_pool *pool);
 void panvk_pool_invalidate_maps(struct panvk_pool *pool);

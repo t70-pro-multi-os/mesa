@@ -74,6 +74,14 @@ panvk_cmd_prepare_fragment_job(struct panvk_cmd_buffer *cmdbuf, uint64_t fbd,
    return VK_SUCCESS;
 }
 
+static void
+batch_mark_pool_bos(struct panvk_cmd_buffer *cmdbuf, struct panvk_batch *batch)
+{
+   batch->pool_bos.desc = panvk_pool_get_mark(&cmdbuf->desc_pool);
+   batch->pool_bos.varying = panvk_pool_get_mark(&cmdbuf->varying_pool);
+   batch->pool_bos.tls = panvk_pool_get_mark(&cmdbuf->tls_pool);
+}
+
 /* Memory writes for after the batch go to deferred_writes, a dynarray of
  * struct panvk_jm_deferred_write the caller queues behind the batch. */
 static void
@@ -101,6 +109,7 @@ close_batch(struct panvk_cmd_buffer *cmdbuf,
          if (ptr.gpu)
             panvk_jm_add_job(batch, MALI_JOB_TYPE_NULL, 0, 0, 0, &ptr);
 
+         batch_mark_pool_bos(cmdbuf, batch);
          list_addtail(&batch->node, &cmdbuf->batches);
       }
       cmdbuf->cur_batch = NULL;
@@ -222,6 +231,7 @@ close_batch(struct panvk_cmd_buffer *cmdbuf,
       cmdbuf->state.gfx.render.fb.needs_load = false;
    }
 
+   batch_mark_pool_bos(cmdbuf, batch);
    cmdbuf->cur_batch = NULL;
 }
 
