@@ -22,6 +22,7 @@
 #include "panvk_device.h"
 #include "panvk_entrypoints.h"
 #include "panvk_macros.h"
+#include "panvk_physical_device.h"
 #include "panvk_query_pool.h"
 
 #include "libpan.h"
@@ -124,17 +125,6 @@ panvk_per_arch(CmdResetQueryPool)(VkCommandBuffer commandBuffer,
 
    flush_deferred_writes(cmd);
    panvk_emit_clear_queries(cmd, pool, false, firstQuery, queryCount);
-}
-
-VKAPI_ATTR void VKAPI_CALL
-panvk_per_arch(CmdWriteTimestamp2)(VkCommandBuffer commandBuffer,
-                                   VkPipelineStageFlags2 stage,
-                                   VkQueryPool queryPool, uint32_t query)
-{
-   UNUSED VK_FROM_HANDLE(panvk_cmd_buffer, cmd, commandBuffer);
-   UNUSED VK_FROM_HANDLE(panvk_query_pool, pool, queryPool);
-
-   panvk_stub();
 }
 
 /*
@@ -449,6 +439,79 @@ panvk_per_arch(CmdEndQueryIndexedEXT)(VkCommandBuffer commandBuffer,
       panvk_per_arch(cmd_open_batch)(cmd);
 
    for (uint32_t i = 0; i < view_count; i++) {
+      panvk_per_arch(cmd_defer_write_value)(
+         cmd, PANVK_JM_DEFERRED_WRITE_AVAILABILITY,
+         MALI_WRITE_VALUE_TYPE_IMMEDIATE_32,
+         panvk_query_available_dev_addr(pool, query + i), 1);
+   }
+
+   close_batch(cmd, had_batch);
+}
+
+/*
+ * Timestamps
+ * ==========
+ *
+ * A timestamp query is one report, written by the job manager itself: a
+ * WRITE_VALUE job of type System Timestamp stores the GPU's timestamp
+ * counter, in the unit timestampPeriod is derived from
+ * (pan_kmod_dev_props::timestamp_frequency), and the same counter
+ * VK_KHR_calibrated_timestamps reads through the kernel.
+ *
+ * From the Vulkan spec:
+ *
+ *   "vkCmdWriteTimestamp2 latches the value of the timer when all previous
+ *    commands have completed executing as far as the specified pipeline
+ *    stage, and writes the timestamp value to memory."
+ *
+ * Stages are not tracked here. The job is queued behind the current batch
+ * (panvk_per_arch(cmd_defer_write_value)()), so it runs when everything
+ * recorded before it is done, fragment jobs included: exact for the last
+ * stage, and later than required, which is allowed, for the others. Inside
+ * a render pass this does not split the batch.
+ */
+VKAPI_ATTR void VKAPI_CALL
+panvk_per_arch(CmdWriteTimestamp2)(VkCommandBuffer commandBuffer,
+                                   UNUSED VkPipelineStageFlags2 stage,
+                                   VkQueryPool queryPool, uint32_t query)
+{
+   VK_FROM_HANDLE(panvk_cmd_buffer, cmd, commandBuffer);
+   VK_FROM_HANDLE(panvk_query_pool, pool, queryPool);
+   const struct panvk_physical_device *phys_dev =
+      to_panvk_physical_device(cmd->vk.base.device->physical);
+   const uint32_t view_count = query_view_count(cmd);
+   const bool had_batch = cmd->cur_batch != NULL;
+
+   /* The counter only runs for a job chain when the kernel is asked to keep
+    * it running, which takes a kernel that knows how. The feature is not
+    * exposed without one; an application that writes timestamps anyway gets
+    * zeros rather than a submission the kernel refuses. */
+   const enum mali_write_value_type type =
+      phys_dev->kmod.dev->props.gpu_can_query_timestamp
+         ? MALI_WRITE_VALUE_TYPE_SYSTEM_TIMESTAMP
+         : MALI_WRITE_VALUE_TYPE_IMMEDIATE_64;
+
+   if (!cmd->cur_batch)
+      panvk_per_arch(cmd_open_batch)(cmd);
+
+   /* From the Vulkan spec:
+    *
+    *   "If vkCmdWriteTimestamp2 is called while executing a render pass
+    *    instance that has multiview enabled, the timestamp uses N
+    *    consecutive query indices in the query pool (starting at query)
+    *    where N is the number of bits set in the view mask of the subpass
+    *    the command is executed in. The resulting query values are
+    *    determined by an implementation-dependent choice of one of the
+    *    following behaviors:
+    *    - The first query is a timestamp value and (if more than one bit is
+    *      set in the view mask) zero is written to the remaining queries.
+    *    [...]"
+    */
+   for (uint32_t i = 0; i < view_count; i++) {
+      panvk_per_arch(cmd_defer_write_value)(
+         cmd, PANVK_JM_DEFERRED_WRITE_RESULT,
+         i == 0 ? type : MALI_WRITE_VALUE_TYPE_IMMEDIATE_64,
+         panvk_query_report_dev_addr(pool, query + i), 0);
       panvk_per_arch(cmd_defer_write_value)(
          cmd, PANVK_JM_DEFERRED_WRITE_AVAILABILITY,
          MALI_WRITE_VALUE_TYPE_IMMEDIATE_32,

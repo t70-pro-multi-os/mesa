@@ -1041,10 +1041,11 @@ panvk_per_arch(get_physical_device_properties)(
       .sampledImageStencilSampleCounts = sample_counts,
       .storageImageSampleCounts = VK_SAMPLE_COUNT_1_BIT,
       .maxSampleMaskWords = 1,
+      /* v9: WRITE_VALUE jobs, see jm/panvk_vX_cmd_query.c. */
       .timestampComputeAndGraphics =
-         PAN_ARCH >= 10 && device->kmod.dev->props.gpu_can_query_timestamp,
+         PAN_ARCH >= 9 && device->kmod.dev->props.gpu_can_query_timestamp,
       .timestampPeriod =
-         PAN_ARCH >= 10 ? panvk_get_gpu_system_timestamp_period(device) : 0,
+         PAN_ARCH >= 9 ? panvk_get_gpu_system_timestamp_period(device) : 0,
       .maxClipDistances = 0,
       .maxCullDistances = 0,
       .maxCombinedClipAndCullDistances = 0,
