@@ -1232,6 +1232,7 @@ _mesa_store_compressed_texsubimage(struct gl_context *ctx, GLuint dims,
    struct compressed_pixelstore store;
    GLint dstRowStride;
    GLint i, slice;
+   GLuint bw, bh, bd;
    GLubyte *dstMap;
    const GLubyte *src;
 
@@ -1244,6 +1245,13 @@ _mesa_store_compressed_texsubimage(struct gl_context *ctx, GLuint dims,
                                        width, height, depth,
                                        &ctx->Unpack, &store);
 
+   /* The image is written one slice of blocks at a time. With 3D blocks a
+    * slice of blocks covers bd slices of texels, and zoffset, which is a
+    * multiple of bd, is turned into the index of the first one.
+    */
+   _mesa_get_format_block_size_3d(texImage->TexFormat, &bw, &bh, &bd);
+   const GLint first_slice = zoffset / (GLint)bd;
+
    /* get pointer to src pixels (may be in a pbo which we'll map here) */
    data = _mesa_validate_pbo_compressed_teximage(ctx, dims, imageSize, data,
                                                  &ctx->Unpack,
@@ -1255,7 +1263,7 @@ _mesa_store_compressed_texsubimage(struct gl_context *ctx, GLuint dims,
 
    for (slice = 0; slice < store.CopySlices; slice++) {
       /* Map dest texture buffer */
-      st_MapTextureImage(ctx, texImage, slice + zoffset,
+      st_MapTextureImage(ctx, texImage, first_slice + slice,
                          xoffset, yoffset, width, height,
                          GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_RANGE_BIT,
                          &dstMap, &dstRowStride);
@@ -1276,7 +1284,7 @@ _mesa_store_compressed_texsubimage(struct gl_context *ctx, GLuint dims,
             }
          }
 
-         st_UnmapTextureImage(ctx, texImage, slice + zoffset);
+         st_UnmapTextureImage(ctx, texImage, first_slice + slice);
 
          /* advance to next slice */
          src += (size_t)store.TotalBytesPerRow *
