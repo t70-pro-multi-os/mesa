@@ -1053,14 +1053,27 @@ pack_dcd(struct panvk_cmd_buffer *cmdbuf,
          enum pan_earlyzs_zs_tilebuf_read zs_read =
             PAN_EARLYZS_ZS_TILEBUF_NOT_READ;
 
+         /* With rasterization order attachment access, a fragment reads what
+          * the earlier fragments of the same pixel wrote without a barrier in
+          * between: none of them may be killed by a later one before it is
+          * done, and the depth/stencil tile buffer is read in order. The
+          * code assumes that a v9 tile buffer load, of color or
+          * depth/stencil, waits for the earlier fragments of the pixel that
+          * access the tile buffer; the gallium driver relies on the same for
+          * coherent framebuffer fetch of color. */
+         const VkImageAspectFlags roa =
+            dyns->rasterization_order_access;
+
          if (z_attachment_read(fs, &dyns->ial) ||
-             s_attachment_read(fs, &dyns->ial))
+             s_attachment_read(fs, &dyns->ial) ||
+             (roa & (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)))
             zs_read = PAN_EARLYZS_ZS_TILEBUF_READ_NO_OPT;
 
          cfg.flags_0.allow_forward_pixel_to_kill =
             fs->info.fs.can_fpk && !(rt_mask & ~rt_written) &&
             !(rt_read & rt_written) && !alpha_to_coverage &&
-            !cmdbuf->state.gfx.cb.info.any_dest_read;
+            !cmdbuf->state.gfx.cb.info.any_dest_read &&
+            !(roa & VK_IMAGE_ASPECT_COLOR_BIT);
 
          cfg.flags_0.allow_forward_pixel_to_be_killed =
             !fs->info.writes_global;
