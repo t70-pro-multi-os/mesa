@@ -801,15 +801,15 @@ panfrost_flush_all_batches(struct panfrost_context *ctx, const char *reason)
    PAN_TRACE_SCOPE(PAN_TRACE_GL_JOB, "%s reason=\"%s\"", __func__, reason);
    perf_debug(ctx, "Flushing everything due to: %s", reason);
 
-   struct panfrost_batch *batch = panfrost_get_compute_batch(ctx);
-   if (batch)
-      panfrost_batch_submit(ctx, batch);
+   /* Submit the batches that exist. Asking for the current compute or render
+    * batch would create an empty one, with a memory pool and descriptors,
+    * only to throw it away again.
+    */
+   if (ctx->batch[PANFROST_BATCH_COMPUTE])
+      panfrost_batch_submit(ctx, ctx->batch[PANFROST_BATCH_COMPUTE]);
 
-   batch = panfrost_get_render_batch(ctx);
-   if (!batch)
-      return;
-
-   panfrost_batch_submit(ctx, batch);
+   if (ctx->batch[PANFROST_BATCH_RENDER])
+      panfrost_batch_submit(ctx, ctx->batch[PANFROST_BATCH_RENDER]);
 
    for (unsigned i = 0; i < PAN_MAX_RENDER_BATCHES; i++) {
       if (ctx->batches.slots[i].seqnum)
