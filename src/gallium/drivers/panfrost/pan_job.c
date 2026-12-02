@@ -145,6 +145,9 @@ panfrost_batch_cleanup(struct panfrost_context *ctx,
    if (dev->arch >= 10)
       u_trace_fini(&batch->trace);
 
+   assert(ctx->staging_bytes >= batch->staging_bytes);
+   ctx->staging_bytes -= batch->staging_bytes;
+
    memset(batch, 0, sizeof(*batch));
    BITSET_CLEAR(ctx->batches.active, batch_idx);
 }

@@ -108,6 +108,15 @@ struct panfrost_batch {
    /* Shared memory BO bound to the batch, or NULL if none bound yet */
    struct panfrost_bo *shared_memory;
 
+   /* Size of the upload staging BOs that blits of this batch read */
+   size_t staging_bytes;
+
+   /* Area in pixels that the batch needs to render for its upload blits:
+    * its bounding box when it took the first one, plus the box of each later
+    * one.
+    */
+   uint64_t staging_area;
+
    /* Framebuffer descriptor. */
    struct pan_ptr framebuffer;
 

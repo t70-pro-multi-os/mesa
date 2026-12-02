@@ -153,6 +153,9 @@ struct panfrost_context {
    /* Map from resources to panfrost_batches */
    struct hash_table *writers;
 
+   /* Sum of panfrost_batch::staging_bytes over the batches not submitted */
+   size_t staging_bytes;
+
    /* Current batches */
    struct panfrost_batch *batch[PANFROST_BATCH_TYPE_COUNT];
 
