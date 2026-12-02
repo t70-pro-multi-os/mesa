@@ -244,6 +244,7 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_shader_uniform_buffer_unsized_array = true,
       .EXT_shader_viewport_index_layer = has_multi_viewport(instance),
       .EXT_subgroup_size_control = true,
+      .EXT_subpass_merge_feedback = true,
 #ifdef PANVK_USE_WSI_PLATFORM
       .EXT_swapchain_maintenance1 = true,
 #endif
@@ -800,6 +801,9 @@ panvk_per_arch(get_physical_device_features)(
       /* VK_EXT_frame_boundary: the frame information is for tools layered on
        * top of the driver, the driver itself has nothing to do with it. */
       .frameBoundary = true,
+
+      /* VK_EXT_subpass_merge_feedback, see panvk_render_pass.c */
+      .subpassMergeFeedback = true,
 
       /* VK_INTEL_shader_integer_functions2 */
       .shaderIntegerFunctions2 = true,

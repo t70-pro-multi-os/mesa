@@ -63,6 +63,7 @@ libpanvk_files = files(
   'panvk_nir_lower_tile_image.c',
   'panvk_physical_device.c',
   'panvk_priv_bo.c',
+  'panvk_render_pass.c',
   'panvk_utrace.c',
   'panvk_wsi.c',
 )
