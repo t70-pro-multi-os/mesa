@@ -480,7 +480,7 @@ emit_astc_plane(const struct pan_image_view *iview, int plane_idx,
     */
    bool wide = !srgb && !iview->astc.narrow;
 
-   assert(desc->layout == UTIL_FORMAT_LAYOUT_ASTC && desc->block.depth == 1);
+   assert(desc->layout == UTIL_FORMAT_LAYOUT_ASTC);
    assert(props->modifier == DRM_FORMAT_MOD_LINEAR ||
           props->modifier == DRM_FORMAT_MOD_ARM_INTERLEAVED_64K ||
           props->modifier == DRM_FORMAT_MOD_ARM_16X16_BLOCK_U_INTERLEAVED);
@@ -501,6 +501,10 @@ emit_astc_plane(const struct pan_image_view *iview, int plane_idx,
                     u_minify(props->extent_px.height, mip_level))
 
    if (desc->block.depth > 1) {
+      /* The slice stride of the layout steps one slice of blocks, and the
+       * texture depth counts texels. The code assumes that the hardware reads
+       * ASTC 3D planes that way.
+       */
       pan_cast_and_pack(payload, ASTC_3D_PLANE, cfg) {
          ASTC_PLANE_SET_COMMON_PROPS();
          cfg.block_width = pan_astc_dim_3d(desc->block.width);
