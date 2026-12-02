@@ -857,6 +857,9 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
 
    caps->texture_transfer_modes = 0;
 
+   /* See panfrost_ptr_map(). glthread needs it. */
+   caps->map_unsynchronized_thread_safe = true;
+
    caps->device_type = PIPE_DEVICE_TYPE_INTEGRATED_GPU;
    caps->endianness = PIPE_ENDIAN_NATIVE;
 

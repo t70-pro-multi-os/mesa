@@ -395,15 +395,20 @@ panfrost_bo_mmap(struct panfrost_bo *bo)
 {
    PAN_TRACE_FUNC(PAN_TRACE_GL_BO);
 
-   if (bo->ptr.cpu)
+   if (p_atomic_read(&bo->ptr.cpu))
       return 0;
 
-   bo->ptr.cpu =
+   void *cpu =
       pan_kmod_bo_mmap(bo->kmod_bo, PROT_READ | PROT_WRITE, MAP_SHARED, NULL);
-   if (bo->ptr.cpu == MAP_FAILED) {
-      bo->ptr.cpu = NULL;
+   if (cpu == MAP_FAILED)
       return -1;
-   }
+
+   /* Unsynchronized buffer maps may come from another thread than the
+    * context's (pipe_caps::map_unsynchronized_thread_safe): if a mapping
+    * was installed meanwhile, keep that one.
+    */
+   if (p_atomic_cmpxchg_ptr(&bo->ptr.cpu, NULL, cpu) != NULL)
+      os_munmap(cpu, panfrost_bo_size(bo));
 
    return 0;
 }

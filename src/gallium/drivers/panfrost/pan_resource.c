@@ -1716,7 +1716,28 @@ panfrost_ptr_map(struct pipe_context *pctx, struct pipe_resource *resource,
        rsrc->modifier != DRM_FORMAT_MOD_LINEAR)
       return NULL;
 
-   struct panfrost_transfer *transfer = rzalloc(pctx, struct panfrost_transfer);
+   /* With PIPE_MAP_THREAD_SAFE, a buffer map may come from another thread
+    * than the context's (pipe_caps::map_unsynchronized_thread_safe). Such a
+    * map is unsynchronized, at the latest once writes to uninitialized
+    * ranges are upgraded below, so it only touches the resource and its BO,
+    * and its transfer is not allocated from the context. It assumes the
+    * buffer has no min/max index cache and was not created for persistent
+    * mapping, which would make the map update state the context also uses:
+    * the only such maps are the upload buffers of glthread, which are
+    * neither.
+    */
+   bool thread_safe = usage & PIPE_MAP_THREAD_SAFE;
+   assert(!thread_safe ||
+          (resource->target == PIPE_BUFFER &&
+           !(resource->flags & PIPE_RESOURCE_FLAG_MAP_PERSISTENT) &&
+           !(usage & PIPE_MAP_DISCARD_WHOLE_RESOURCE) && !rsrc->index_cache));
+
+   struct panfrost_transfer *transfer =
+      thread_safe ? CALLOC_STRUCT(panfrost_transfer)
+                  : rzalloc(pctx, struct panfrost_transfer);
+   if (!transfer)
+      return NULL;
+
    transfer->base.level = level;
    transfer->base.usage = usage;
    transfer->base.box = *box;
@@ -1769,8 +1790,14 @@ panfrost_ptr_map(struct pipe_context *pctx, struct pipe_resource *resource,
    }
 
    /* If we haven't already mmaped, now's the time */
-   if (panfrost_bo_mmap(bo))
+   if (panfrost_bo_mmap(bo)) {
+      if (thread_safe) {
+         pipe_resource_reference(&transfer->base.resource, NULL);
+         FREE(transfer);
+         *out_transfer = NULL;
+      }
       return NULL;
+   }
 
    if (dev->debug & (PAN_DBG_TRACE | PAN_DBG_SYNC)) {
       pandecode_inject_mmap(dev->decode_ctx, bo->ptr.gpu, bo->ptr.cpu,
@@ -1784,6 +1811,8 @@ panfrost_ptr_map(struct pipe_context *pctx, struct pipe_resource *resource,
 
       usage |= PIPE_MAP_UNSYNCHRONIZED;
    }
+
+   assert(!thread_safe || (usage & PIPE_MAP_UNSYNCHRONIZED));
 
    /* Upgrade DISCARD_RANGE to WHOLE_RESOURCE if the whole resource is
     * being mapped.
@@ -2593,8 +2622,13 @@ panfrost_ptr_unmap(struct pipe_context *pctx, struct pipe_transfer *transfer)
    /* Derefence the resource */
    pipe_resource_reference(&transfer->resource, NULL);
 
-   /* Transfer itself is RALLOCed at the moment */
-   ralloc_free(transfer);
+   /* The transfer of a thread-safe map is not allocated from the context,
+    * see panfrost_ptr_map().
+    */
+   if (transfer->usage & PIPE_MAP_THREAD_SAFE)
+      FREE(transfer);
+   else
+      ralloc_free(transfer);
 }
 
 static void
