@@ -81,6 +81,7 @@ panfrost_open_device(void *memctx, int fd, struct panfrost_device *dev)
 
    pthread_mutex_init(&dev->bo_cache.lock, NULL);
    list_inithead(&dev->bo_cache.lru);
+   list_inithead(&dev->bo_cache.unmarked);
 
    for (unsigned i = 0; i < ARRAY_SIZE(dev->bo_cache.buckets); ++i)
       list_inithead(&dev->bo_cache.buckets[i]);

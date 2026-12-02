@@ -125,6 +125,12 @@ struct panfrost_device {
        */
       struct list_head lru;
 
+      /* Cached BOs the kernel has not been told it may purge, in the order
+       * they entered the cache, and their total size.
+       */
+      struct list_head unmarked;
+      size_t unmarked_size;
+
       /* The BO cache is a set of buckets with power-of-two sizes
        * ranging from 2^12 (4096, the page size) to
        * 2^(12 + MAX_BO_CACHE_BUCKETS).

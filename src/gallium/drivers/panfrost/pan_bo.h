@@ -47,6 +47,11 @@ struct panfrost_bo {
    /* Used to link the BO to the BO cache LRU list. */
    struct list_head lru_link;
 
+   /* Links a cached BO the kernel has not been told it may purge to the BO
+    * cache's list of such BOs. Not linked otherwise.
+    */
+   struct list_head unmarked_link;
+
    /* Store the time this BO was use last, so the BO cache logic can evict
     * stale BOs.
     */

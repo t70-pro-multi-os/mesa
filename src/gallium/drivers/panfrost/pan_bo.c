@@ -177,6 +177,41 @@ pan_bucket(struct panfrost_device *dev, unsigned size)
    return &dev->bo_cache.buckets[pan_bucket_index(size)];
 }
 
+/* Telling the kernel that a cached BO may be purged, and that it may not when
+ * the BO is taken back, costs two MADVISE ioctls per trip through the cache,
+ * a trip the memory pool of every batch makes. So a BO entering the cache is
+ * only marked purgeable once it has sat there unused for more than a second,
+ * or as soon as the unmarked cached BOs add up to more than
+ * PAN_BO_CACHE_MAX_UNMARKED_SIZE, which bounds the cached memory the kernel
+ * cannot reclaim. A BO reused within a second costs no MADVISE at all.
+ */
+#define PAN_BO_CACHE_MAX_UNMARKED_SIZE (1024 * 1024)
+
+static void
+panfrost_bo_cache_mark_purgeable(struct panfrost_device *dev,
+                                 struct panfrost_bo *bo)
+{
+   list_del(&bo->unmarked_link);
+   dev->bo_cache.unmarked_size -= panfrost_bo_size(bo);
+   pan_kmod_bo_make_evictable(bo->kmod_bo);
+}
+
+/* Take a BO out of the cache. Returns whether the kernel had been told it may
+ * purge the BO. */
+static bool
+panfrost_bo_cache_remove(struct panfrost_device *dev, struct panfrost_bo *bo)
+{
+   list_del(&bo->bucket_link);
+   list_del(&bo->lru_link);
+
+   if (!list_is_linked(&bo->unmarked_link))
+      return true;
+
+   list_del(&bo->unmarked_link);
+   dev->bo_cache.unmarked_size -= panfrost_bo_size(bo);
+   return false;
+}
+
 /* Tries to fetch a BO of sufficient size with the appropriate flags from the
  * BO cache. If it succeeds, it returns that BO and removes the BO from the
  * cache. If it fails, it returns NULL signaling the caller to allocate a new
@@ -201,10 +236,9 @@ panfrost_bo_cache_fetch(struct panfrost_device *dev, size_t size,
          break;
 
       /* This one works, splice it out of the cache */
-      list_del(&entry->bucket_link);
-      list_del(&entry->lru_link);
+      bool purgeable = panfrost_bo_cache_remove(dev, entry);
 
-      if (!pan_kmod_bo_make_unevictable(entry->kmod_bo)) {
+      if (purgeable && !pan_kmod_bo_make_unevictable(entry->kmod_bo)) {
          panfrost_bo_free(entry);
          continue;
       }
@@ -236,9 +270,19 @@ panfrost_bo_cache_evict_stale_bos(struct panfrost_device *dev)
       if (time.tv_sec - entry->last_used <= 2)
          break;
 
-      list_del(&entry->bucket_link);
-      list_del(&entry->lru_link);
+      panfrost_bo_cache_remove(dev, entry);
       panfrost_bo_free(entry);
+   }
+
+   /* Mark the BOs that have been unused for more than a second, i.e. whose
+    * tv_sec differs by 2 or more.
+    */
+   list_for_each_entry_safe(struct panfrost_bo, entry,
+                            &dev->bo_cache.unmarked, unmarked_link) {
+      if (time.tv_sec - entry->last_used < 2)
+         break;
+
+      panfrost_bo_cache_mark_purgeable(dev, entry);
    }
 }
 
@@ -259,8 +303,6 @@ panfrost_bo_cache_put(struct panfrost_bo *bo)
    struct list_head *bucket = pan_bucket(dev, MAX2(panfrost_bo_size(bo), 4096));
    struct timespec time;
 
-   pan_kmod_bo_make_evictable(bo->kmod_bo);
-
    /* Add us to the bucket */
    list_addtail(&bo->bucket_link, bucket);
 
@@ -268,6 +310,19 @@ panfrost_bo_cache_put(struct panfrost_bo *bo)
    list_addtail(&bo->lru_link, &dev->bo_cache.lru);
    clock_gettime(CLOCK_MONOTONIC, &time);
    bo->last_used = time.tv_sec;
+
+   /* The kernel is told later that it may purge the BO, see
+    * PAN_BO_CACHE_MAX_UNMARKED_SIZE. Over that size, the BOs that have been
+    * in the cache the longest are marked now.
+    */
+   list_addtail(&bo->unmarked_link, &dev->bo_cache.unmarked);
+   dev->bo_cache.unmarked_size += panfrost_bo_size(bo);
+
+   while (dev->bo_cache.unmarked_size > PAN_BO_CACHE_MAX_UNMARKED_SIZE) {
+      panfrost_bo_cache_mark_purgeable(
+         dev, list_first_entry(&dev->bo_cache.unmarked, struct panfrost_bo,
+                               unmarked_link));
+   }
 
    /* Let's do some cleanup in the BO cache while we hold the
     * lock.
@@ -296,8 +351,7 @@ panfrost_bo_cache_evict_all(struct panfrost_device *dev)
       struct list_head *bucket = &dev->bo_cache.buckets[i];
 
       list_for_each_entry_safe(struct panfrost_bo, entry, bucket, bucket_link) {
-         list_del(&entry->bucket_link);
-         list_del(&entry->lru_link);
+         panfrost_bo_cache_remove(dev, entry);
          panfrost_bo_free(entry);
       }
    }
