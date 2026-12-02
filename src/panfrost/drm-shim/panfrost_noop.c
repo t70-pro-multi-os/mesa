@@ -174,6 +174,18 @@ panfrost_ioctl_mmap_bo(int fd, unsigned long request, void *arg)
 }
 
 static int
+panfrost_ioctl_jm_ctx_create(int fd, unsigned long request, void *arg)
+{
+   struct drm_panfrost_jm_ctx_create *create = arg;
+   static uint32_t next_handle = 1;
+
+   /* Handle 0 is the context every file gets by default. */
+   create->handle = next_handle++;
+
+   return 0;
+}
+
+static int
 panfrost_ioctl_madvise(int fd, unsigned long request, void *arg)
 {
    struct drm_panfrost_madvise *madvise = arg;
@@ -193,6 +205,9 @@ static ioctl_fn_t panfrost_driver_ioctls[] = {
    [DRM_PANFROST_PERFCNT_ENABLE] = pan_ioctl_noop,
    [DRM_PANFROST_PERFCNT_DUMP] = pan_ioctl_noop,
    [DRM_PANFROST_MADVISE] = panfrost_ioctl_madvise,
+   [DRM_PANFROST_SET_LABEL_BO] = pan_ioctl_noop,
+   [DRM_PANFROST_JM_CTX_CREATE] = panfrost_ioctl_jm_ctx_create,
+   [DRM_PANFROST_JM_CTX_DESTROY] = pan_ioctl_noop,
 };
 
 static int
@@ -370,7 +385,7 @@ drm_shim_driver_init(void)
       /* 1.1 unless PAN_SHIM_DRIVER_MINOR asks for a later panfrost: 1.3 has
        * the GPU timestamp (the two SYSTEM_TIMESTAMP parameters and
        * PANFROST_JD_REQ_CYCLE_COUNT, which a submission that goes nowhere
-       * accepts as it is). */
+       * accepts as it is), 1.4 BO labels and 1.5 JM contexts. */
       shim_device.version_minor =
          debug_get_num_option("PAN_SHIM_DRIVER_MINOR", 1);
       shim_device.driver_ioctls = panfrost_driver_ioctls;
