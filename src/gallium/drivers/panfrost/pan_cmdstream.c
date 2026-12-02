@@ -3570,38 +3570,126 @@ prepare_draw(struct pipe_context *pipe, enum mesa_prim prim)
    return batch;
 }
 
-static void
-panfrost_draw_indirect(struct pipe_context *pipe,
-                       const struct pipe_draw_info *info,
-                       unsigned drawid_offset,
-                       const struct pipe_draw_indirect_info *indirect)
+#if PAN_ARCH >= 10
+/* The command stream frontend loops over the draws of an indirect draw call
+ * by itself. */
+#define PAN_INDIRECT_DRAWS_PER_LAUNCH UINT32_MAX
+#else
+/* On the Job Manager, every draw of an indirect draw call is a job of its
+ * own, completed by a helper job (GENX(jm_launch_draw_indirect)). The draws
+ * are launched in ranges that leave room for many of them in the job chain
+ * of a batch, and each draw counts in panfrost_batch::draw_count, so that
+ * prepare_draw() spreads a large draw call over several batches. */
+#define PAN_INDIRECT_DRAWS_PER_LAUNCH 256
+#endif
+
+#if PAN_ARCH < 10
+/* Whether the vertex shader reads draw parameters from its sysvals. The
+ * parameters of an indirect draw are only known by the GPU, which writes them
+ * in the jobs, not in the sysvals. gl_DrawID is known by the CPU as long as
+ * there is a single draw. */
+static bool
+panfrost_vs_reads_draw_params(struct panfrost_context *ctx, bool multi_draw)
 {
-   struct panfrost_context *ctx = pan_context(pipe);
+   struct panfrost_compiled_shader *vs = ctx->prog[MESA_SHADER_VERTEX];
+
+   for (unsigned i = 0; i < vs->sysvals.sysval_count; i++) {
+      switch (PAN_SYSVAL_TYPE(vs->sysvals.sysvals[i])) {
+      case PAN_SYSVAL_VERTEX_INSTANCE_OFFSETS:
+      case PAN_SYSVAL_NUM_VERTICES:
+         return true;
+      case PAN_SYSVAL_DRAWID:
+         if (multi_draw)
+            return true;
+         break;
+      default:
+         break;
+      }
+   }
+
+   return false;
+}
+#endif
+
+/* Whether an indirect draw call has to be emulated by reading its parameters
+ * back on the CPU, which waits for the GPU to be done with everything that
+ * writes them. */
+static bool
+panfrost_emulate_draw_indirect(struct panfrost_context *ctx,
+                               const struct pipe_draw_indirect_info *indirect)
+{
+   if (!PAN_GPU_SUPPORTS_DRAW_INDIRECT)
+      return true;
 
    /* Transform feedback offsets and generated primitives are counted on the
     * CPU, from the draw parameters. */
-   if (!PAN_GPU_SUPPORTS_DRAW_INDIRECT ||
-       panfrost_occlusion_query_active(ctx) ||
-       panfrost_prims_generated_query_active(ctx) ||
-       ctx->streamout.num_targets) {
-      util_draw_indirect(pipe, info, drawid_offset, indirect);
-      perf_debug(ctx, "Emulating indirect draw on the CPU");
-      return;
-   }
+   if (panfrost_prims_generated_query_active(ctx) ||
+       ctx->streamout.num_targets)
+      return true;
+
+#if PAN_ARCH >= 10
+   return panfrost_occlusion_query_active(ctx);
+#else
+   /* The jobs of an indirect draw run the vertex shader and feed the tiler
+    * directly. A geometry or tessellation stage is left to the path of direct
+    * draws, which takes the draw parameters from the CPU. */
+   if (ctx->uncompiled[MESA_SHADER_GEOMETRY] ||
+       ctx->uncompiled[MESA_SHADER_TESS_EVAL])
+      return true;
+
+   /* Occlusion queries need nothing more than for direct draws: the draw
+    * descriptor of the jobs points to the query. */
+   return panfrost_vs_reads_draw_params(
+      ctx, indirect->draw_count > 1 || indirect->indirect_draw_count);
+#endif
+}
+
+/* Launch the draws [first_draw, first_draw + draw_count) of an indirect draw
+ * call. Returns false when none of the draws of the call can be launched. */
+static bool
+panfrost_launch_draw_indirect(struct pipe_context *pipe,
+                              const struct pipe_draw_info *info,
+                              unsigned drawid_offset,
+                              const struct pipe_draw_indirect_info *indirect,
+                              unsigned first_draw, unsigned draw_count)
+{
+   struct panfrost_context *ctx = pan_context(pipe);
 
    struct panfrost_batch *batch = prepare_draw(pipe, info->mode);
    if (!batch) {
       mesa_loge("prepare_draw failed");
-      return;
+      return false;
    }
+
+#if PAN_ARCH < 10
+   /* The helper job and the jobs of the draws it patches, one per draw, refer
+    * to each other by job index, so they go on the same job chain. Job
+    * indices are 16 bits wide. */
+   if (batch->jm.jobs.vtc_jc.job_index + draw_count + 1 > UINT16_MAX) {
+      batch = panfrost_get_fresh_render_batch(ctx, "Too many jobs")
+                 ? prepare_draw(pipe, info->mode)
+                 : NULL;
+      if (!batch) {
+         mesa_loge("prepare_draw failed");
+         return false;
+      }
+
+      assert(batch->jm.jobs.vtc_jc.job_index + draw_count + 1 <= UINT16_MAX);
+   }
+#endif
 
    struct pipe_draw_info tmp_info = *info;
 
    panfrost_batch_read_rsrc(batch, pan_resource(indirect->buffer));
 
+   if (indirect->indirect_draw_count) {
+      panfrost_batch_read_rsrc(batch,
+                               pan_resource(indirect->indirect_draw_count));
+   }
+
    panfrost_update_active_prim(ctx, info->mode);
 
-   ctx->drawid = drawid_offset;
+   ctx->drawid = drawid_offset + first_draw;
 
    batch->indices = 0;
    if (info->index_size) {
@@ -3623,7 +3711,7 @@ panfrost_draw_indirect(struct pipe_context *pipe,
     * to run vertex shaders if we need rasterization.
     */
    if (panfrost_batch_skip_rasterization(batch))
-      return;
+      return false;
 
 #if PAN_ARCH >= 10
    if (batch->draw_count == 0)
@@ -3631,9 +3719,36 @@ panfrost_draw_indirect(struct pipe_context *pipe,
                                &(struct panfrost_trace_cs_info){ .batch = batch });
 #endif
 
-   JOBX(launch_draw_indirect)(batch, &tmp_info, drawid_offset, indirect, 0,
-                              indirect->draw_count);
-   batch->draw_count++;
+   JOBX(launch_draw_indirect)(batch, &tmp_info, drawid_offset, indirect,
+                              first_draw, draw_count);
+   batch->draw_count += PAN_ARCH >= 10 ? 1 : draw_count;
+   return true;
+}
+
+static void
+panfrost_draw_indirect(struct pipe_context *pipe,
+                       const struct pipe_draw_info *info,
+                       unsigned drawid_offset,
+                       const struct pipe_draw_indirect_info *indirect)
+{
+   struct panfrost_context *ctx = pan_context(pipe);
+
+   if (panfrost_emulate_draw_indirect(ctx, indirect)) {
+      util_draw_indirect(pipe, info, drawid_offset, indirect);
+      perf_debug(ctx, "Emulating indirect draw on the CPU");
+      return;
+   }
+
+   for (unsigned first = 0; first < indirect->draw_count;) {
+      const unsigned count =
+         MIN2(indirect->draw_count - first, PAN_INDIRECT_DRAWS_PER_LAUNCH);
+
+      if (!panfrost_launch_draw_indirect(pipe, info, drawid_offset, indirect,
+                                         first, count))
+         return;
+
+      first += count;
+   }
 }
 
 static void

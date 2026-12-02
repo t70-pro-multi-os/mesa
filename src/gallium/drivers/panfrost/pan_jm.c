@@ -23,6 +23,7 @@
 #include "kmod/panfrost_kmod.h"
 
 #if PAN_ARCH >= 6
+#include "draw_helper.h"
 #include "pan_precomp.h"
 #endif
 
@@ -1159,6 +1160,39 @@ GENX(jm_launch_draw)(struct panfrost_batch *batch,
 #endif
 }
 
+/*
+ * Indirect draws (v9)
+ *
+ * A MALLOC_VERTEX job takes the parameters of its draw from the job
+ * descriptor, nowhere else. The CPU emits one job per draw, complete but for
+ * those parameters, and a helper job (panlib_draw_indirect_array_helper in
+ * src/panfrost/libpan/draw_helper.cl, one invocation per draw) reads the
+ * commands and writes, in the job of each draw, the job type, the index or
+ * vertex count, the base vertex, the instance count and the address of the
+ * first index. A draw that has nothing to draw, or that is past the count of
+ * pipe_draw_indirect_info::indirect_draw_count, becomes a Null job. The
+ * helper writes the job type every time, the CPU only gives it a type for the
+ * tiler chain to be right.
+ *
+ * Job chain of a range of draws:
+ *
+ *    COMPUTE         helper                          suppress prefetch
+ *    MALLOC_VERTEX   draw 0         dep 1 = helper   suppress prefetch
+ *    ...
+ *    MALLOC_VERTEX   last draw      dep 1 = helper
+ *
+ * The code assumes that the job manager may fetch a job descriptor before
+ * the jobs it depends on are done, and then runs the job as it was fetched.
+ * Suppress prefetch on the helper and on every patched job but the last keeps
+ * it from fetching any patched job before the helper is done, the dependency
+ * keeps them from running before. Dependency slot 2 of the draws is the
+ * tiler chain (pan_jc_add_job()).
+ *
+ * Nothing else depends on the parameters on v9: vertex attribute descriptors
+ * don't (start_instance is not supported, the base instance of the commands
+ * is ignored as it is for direct draws), and panfrost_draw_indirect() draws
+ * on the CPU when the vertex shader reads draw parameters from its sysvals.
+ */
 void
 GENX(jm_launch_draw_indirect)(struct panfrost_batch *batch,
                               const struct pipe_draw_info *info,
@@ -1166,7 +1200,101 @@ GENX(jm_launch_draw_indirect)(struct panfrost_batch *batch,
                               const struct pipe_draw_indirect_info *indirect,
                               unsigned first_draw, unsigned draw_count)
 {
+#if PAN_ARCH == 9
+   PAN_TRACE_FUNC(PAN_TRACE_GL_JM);
+
+   struct panfrost_context *ctx = batch->ctx;
+   struct panfrost_compiled_shader *vs = ctx->prog[MESA_SHADER_VERTEX];
+   struct panfrost_resource *cmds = pan_resource(indirect->buffer);
+   struct panfrost_resource *count =
+      indirect->indirect_draw_count ? pan_resource(indirect->indirect_draw_count)
+                                    : NULL;
+   const uint32_t job_stride = pan_size(MALLOC_VERTEX_JOB);
+
+   assert(draw_count > 0);
+   assert(!info->has_user_indices);
+   assert(vs->info.vs.idvs && "Memory allocated IDVS required on Valhall");
+
+   struct pan_ptr jobs =
+      pan_pool_alloc_desc_array(&batch->pool.base, draw_count, MALLOC_VERTEX_JOB);
+   if (!jobs.cpu) {
+      mesa_loge("jm_launch_draw_indirect failed");
+      return;
+   }
+
+   /* Every job starts as a copy of a direct draw of nothing. The template is
+    * built in CPU memory: the pool is write-combined, reading the first job
+    * back for each copy would be slow. The header is written when the job is
+    * queued. */
+   STATIC_ASSERT(pan_size(MALLOC_VERTEX_JOB) % sizeof(uint64_t) == 0);
+   uint64_t tmpl[pan_size(MALLOC_VERTEX_JOB) / sizeof(uint64_t)] = {0};
+   const struct pipe_draw_start_count_bias no_draw = {0};
+
+   jm_emit_malloc_vertex_job(batch, info, &no_draw, vs->info.vs.secondary_enable,
+                             tmpl);
+
+   for (unsigned i = 0; i < draw_count; i++)
+      memcpy((uint8_t *)jobs.cpu + ((size_t)i * job_stride), tmpl, job_stride);
+
+   const unsigned index_size = info->index_size;
+   const struct panlib_draw_indirect_array_helper_args args = {
+      .jobs = jobs.gpu,
+      .job_stride = job_stride,
+      .jobs_per_draw = 1,
+
+      .cmds = cmds->plane.base + indirect->offset +
+              ((uint64_t)first_draw * indirect->stride),
+      .cmd_stride = indirect->stride,
+      .max_draw_count = first_draw + draw_count,
+      .draw_count_addr =
+         count ? count->plane.base + indirect->indirect_draw_count_offset : 0,
+      .first_draw = first_draw,
+
+      .index_size_log2 = index_size ? util_logbase2(index_size) : 0,
+      .index_buffer =
+         index_size ? pan_resource(info->index.resource)->plane.base : 0,
+      .index_range_el =
+         index_size ? info->index.resource->width0 / index_size : 0,
+
+      /* Neither the sysvals nor the attribute descriptors depend on the draw
+       * parameters, see above. */
+      .first_vertex_offset = PANLIB_JM_NO_SYSVAL,
+      .base_instance_offset = PANLIB_JM_NO_SYSVAL,
+      .draw_id_offset = PANLIB_JM_NO_SYSVAL,
+
+      /* Conditional rendering is decided on the CPU, before the draw call
+       * gets here. */
+      .pred_addr = 0,
+   };
+
+   /* The helper reads the commands and the draw count when it runs. A job of
+    * this batch that writes them (transform feedback) is not ordered before
+    * the helper by anything else, so make the helper wait for all the jobs
+    * queued before it then. Writers in other batches have been flushed by
+    * panfrost_batch_read_rsrc(). */
+   enum panlib_barrier barrier = PANLIB_BARRIER_JM_SUPPRESS_PREFETCH;
+
+   if (panfrost_any_batch_writes_rsrc(ctx, cmds) ||
+       (count && panfrost_any_batch_writes_rsrc(ctx, count)))
+      barrier |= PANLIB_BARRIER_JM_BARRIER;
+
+   panlib_draw_indirect_array_helper_struct(batch, panlib_1d(draw_count),
+                                            barrier, args, index_size != 0);
+
+   const unsigned helper = batch->jm.jobs.vtc_jc.job_index;
+
+   for (unsigned i = 0; i < draw_count; i++) {
+      const struct pan_ptr job = {
+         .cpu = (uint8_t *)jobs.cpu + ((size_t)i * job_stride),
+         .gpu = jobs.gpu + ((uint64_t)i * job_stride),
+      };
+
+      pan_jc_add_job(&batch->jm.jobs.vtc_jc, MALI_JOB_TYPE_MALLOC_VERTEX,
+                     false, i + 1 < draw_count, helper, 0, &job, false);
+   }
+#else
    UNREACHABLE("draw indirect not implemented for jm");
+#endif
 }
 
 void
