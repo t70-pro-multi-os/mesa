@@ -148,7 +148,8 @@ panvk_per_arch(CmdWriteTimestamp2)(VkCommandBuffer commandBuffer,
  *    begin   zero the reports of the query with WRITE_VALUE jobs, then
  *            ops->begin()
  *    end     ops->end(), then make the query available with a WRITE_VALUE
- *            job once its reports are final (see results_from)
+ *            job once its reports are final: when the batch the query ends
+ *            in is done
  *
  * The memory behind this is described in panvk_query_pool.h.
  */
@@ -177,28 +178,11 @@ query_view_count(const struct panvk_cmd_buffer *cmd)
              : 1;
 }
 
-/* Which jobs write the reports of a query, which tells when the query can
- * be made available. */
-enum panvk_jm_query_results_from {
-   /* The fragment jobs, which only exist once the batch is closed: ending
-    * the query closes the batch. Inside a render pass that means the
-    * framebuffer is written out and read back for what follows. */
-   PANVK_JM_QUERY_RESULTS_FROM_FRAGMENT_JOBS,
-
-   /* Jobs of the vertex/tiler/compute chain, in the batches the query was
-    * active in, the one it ends in included. The batch is left open and the
-    * query is made available once it is done, see
-    * panvk_per_arch(cmd_defer_write_value)(). */
-   PANVK_JM_QUERY_RESULTS_FROM_VTC_JOBS,
-};
-
 struct panvk_jm_query_ops {
    /* How many values the index of CmdBegin/EndQueryIndexedEXT() can take:
     * one for the types that have no use for it, the number of vertex
     * streams for the others. */
    uint32_t index_count;
-
-   enum panvk_jm_query_results_from results_from;
 
    /* The reports are zeroed already. Set up the state the draws read. */
    void (*begin)(struct panvk_cmd_buffer *cmd, struct panvk_query_pool *pool,
@@ -233,7 +217,6 @@ end_occlusion_query(struct panvk_cmd_buffer *cmd,
 
 static const struct panvk_jm_query_ops occlusion_query_ops = {
    .index_count = 1,
-   .results_from = PANVK_JM_QUERY_RESULTS_FROM_FRAGMENT_JOBS,
    .begin = begin_occlusion_query,
    .end = end_occlusion_query,
 };
@@ -333,21 +316,18 @@ end_counter_query(struct panvk_cmd_buffer *cmd, struct panvk_query_pool *pool,
 
 static const struct panvk_jm_query_ops primitives_generated_query_ops = {
    .index_count = POLY_MAX_VERTEX_STREAMS,
-   .results_from = PANVK_JM_QUERY_RESULTS_FROM_VTC_JOBS,
    .begin = begin_counter_query,
    .end = end_counter_query,
 };
 
 static const struct panvk_jm_query_ops transform_feedback_query_ops = {
    .index_count = POLY_MAX_VERTEX_STREAMS,
-   .results_from = PANVK_JM_QUERY_RESULTS_FROM_VTC_JOBS,
    .begin = begin_counter_query,
    .end = end_counter_query,
 };
 
 static const struct panvk_jm_query_ops pipeline_statistics_query_ops = {
    .index_count = 1,
-   .results_from = PANVK_JM_QUERY_RESULTS_FROM_VTC_JOBS,
    .begin = begin_counter_query,
    .end = end_counter_query,
 };
@@ -451,45 +431,28 @@ panvk_per_arch(CmdEndQueryIndexedEXT)(VkCommandBuffer commandBuffer,
    /* Read before the batch is closed, which doesn't change it, but let's
     * not depend on that. */
    const uint32_t view_count = query_view_count(cmd);
-
-   if (ops->results_from == PANVK_JM_QUERY_RESULTS_FROM_VTC_JOBS) {
-      const bool had_batch = cmd->cur_batch != NULL;
-
-      ops->end(cmd, pool, query, index);
-
-      /* What ops->end() queued needs a batch, and so does the deferred
-       * write. If the batch was only opened for this, closing it is what
-       * makes the query available. */
-      if (!cmd->cur_batch)
-         panvk_per_arch(cmd_open_batch)(cmd);
-
-      for (uint32_t i = 0; i < view_count; i++) {
-         panvk_per_arch(cmd_defer_write_value)(
-            cmd, PANVK_JM_DEFERRED_WRITE_AVAILABILITY,
-            MALI_WRITE_VALUE_TYPE_IMMEDIATE_32,
-            panvk_query_available_dev_addr(pool, query + i), 1);
-      }
-
-      close_batch(cmd, had_batch);
-      return;
-   }
+   const bool had_batch = cmd->cur_batch != NULL;
 
    ops->end(cmd, pool, query, index);
 
-   assert(ops->results_from == PANVK_JM_QUERY_RESULTS_FROM_FRAGMENT_JOBS);
-
-   bool end_sync = cmd->cur_batch != NULL;
-
-   /* Close to ensure we are sync and flush caches */
-   if (end_sync)
-      panvk_per_arch(cmd_close_batch)(cmd);
-
-   const bool had_batch = cmd->cur_batch != NULL || end_sync;
-   struct panvk_batch *batch = panvk_jm_reserve_jobs(cmd, view_count);
+   /* The reports are final when the batch the query ends in is done: its
+    * fragment jobs write those of an occlusion query, jobs of its
+    * vertex/tiler/compute chain those of counters. The availability is
+    * written behind the batch (panvk_per_arch(cmd_defer_write_value)())
+    * instead of closing the batch here, which inside a render pass would
+    * write the framebuffer out and read it back for the draws that follow.
+    *
+    * The deferred write needs a batch, like what ops->end() queued. If the
+    * batch was only opened for this, closing it is what makes the query
+    * available. */
+   if (!cmd->cur_batch)
+      panvk_per_arch(cmd_open_batch)(cmd);
 
    for (uint32_t i = 0; i < view_count; i++) {
-      panvk_emit_write_job(cmd, batch, MALI_WRITE_VALUE_TYPE_IMMEDIATE_32,
-                           panvk_query_available_dev_addr(pool, query + i), 1);
+      panvk_per_arch(cmd_defer_write_value)(
+         cmd, PANVK_JM_DEFERRED_WRITE_AVAILABILITY,
+         MALI_WRITE_VALUE_TYPE_IMMEDIATE_32,
+         panvk_query_available_dev_addr(pool, query + i), 1);
    }
 
    close_batch(cmd, had_batch);
