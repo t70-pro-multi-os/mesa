@@ -8,8 +8,36 @@
 
 #include "pan_jc.h"
 
+#include "pipe/p_defines.h"
+#include "util/u_dynarray.h"
+
 struct panfrost_jm_context {
    uint32_t handle;
+
+   /* Reset notification of a context created with
+    * PIPE_CONTEXT_LOSE_CONTEXT_ON_RESET. The kernel puts the error of a job
+    * that faulted, or that was cancelled after a timeout, on its fence, so
+    * the fence of every job the context submits is watched until it is
+    * signalled.
+    */
+   struct {
+      bool enabled;
+
+      /* The context submits through a JM context of its own, so the jobs
+       * cancelled after a timeout are its own.
+       */
+      bool own_jm_ctx;
+
+      /* Sync files of the jobs whose fence was not seen signalled. */
+      struct util_dynarray fences;
+
+      /* Out-fence of the vertex/tiler chains of a batch with a fragment
+       * job, which need none otherwise.
+       */
+      uint32_t syncobj;
+
+      enum pipe_reset_status status;
+   } reset;
 };
 
 struct panfrost_jm_batch {

@@ -5,9 +5,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <errno.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
+
 #include "decode.h"
 
 #include "drm-uapi/panfrost_drm.h"
+#include "util/libsync.h"
 
 #include "pan_cmdstream.h"
 #include "pan_context.h"
@@ -67,6 +72,100 @@ GENX(jm_init_batch)(struct panfrost_batch *batch)
    return 0;
 }
 
+/* Status of the fence of a sync file: 1 when it signalled, 0 while it is
+ * pending, the error of the job when it failed. A sync file whose status
+ * cannot be read gives no information and counts as signalled.
+ */
+static int
+jm_sync_file_status(int fd)
+{
+   struct sync_file_info info = {0};
+
+   if (ioctl(fd, SYNC_IOC_FILE_INFO, &info))
+      return 1;
+
+   return info.status;
+}
+
+/* Bound on the sync files a context keeps open. Past it, the oldest pending
+ * job is waited for, which has normally finished long before.
+ */
+#define JM_MAX_WATCHED_FENCES 64
+
+/* Look at the fences of the jobs of the context, oldest first, remember a
+ * failed job and forget the signalled fences. Unless all is set, stop at the
+ * first pending fence.
+ */
+static void
+jm_check_job_fences(struct panfrost_context *ctx, bool all)
+{
+   struct util_dynarray *fences = &ctx->jm.reset.fences;
+   unsigned count = util_dynarray_num_elements(fences, int);
+   int *fds = util_dynarray_begin(fences);
+   unsigned kept = 0;
+   bool stop = false;
+
+   for (unsigned i = 0; i < count; i++) {
+      int status = stop ? 0 : jm_sync_file_status(fds[i]);
+
+      if (status == 0) {
+         fds[kept++] = fds[i];
+         stop = !all;
+         continue;
+      }
+
+      /* After a job timeout, the scheduler cancels that job and the pending
+       * jobs of its JM context on the same job slot. With a JM context of
+       * its own, they are jobs of this context. A job also fails when it faults, but an MMU
+       * fault disables the address space that all the contexts of the DRM
+       * file share, so the jobs of other contexts running at that time
+       * fault as well, and the cause is unknown.
+       */
+      if (status == -ECANCELED && ctx->jm.reset.own_jm_ctx)
+         ctx->jm.reset.status = PIPE_GUILTY_CONTEXT_RESET;
+      else if (status < 0 && ctx->jm.reset.status == PIPE_NO_RESET)
+         ctx->jm.reset.status = PIPE_UNKNOWN_CONTEXT_RESET;
+
+      close(fds[i]);
+   }
+
+   /* Shrinking keeps the storage. */
+   fences->size = kept * sizeof(int);
+}
+
+static void
+jm_watch_job_fence(struct panfrost_context *ctx, uint32_t syncobj)
+{
+   struct panfrost_device *dev = pan_device(ctx->base.screen);
+   struct util_dynarray *fences = &ctx->jm.reset.fences;
+   int fd = -1;
+
+   jm_check_job_fences(ctx, false);
+
+   if (util_dynarray_num_elements(fences, int) >= JM_MAX_WATCHED_FENCES) {
+      sync_wait(*util_dynarray_element(fences, int, 0), -1);
+      jm_check_job_fences(ctx, false);
+   }
+
+   if (!pan_kmod_sync_export_file(dev->kmod.dev, syncobj, &fd) && fd >= 0)
+      util_dynarray_append(&ctx->jm.reset.fences, fd);
+}
+
+static enum pipe_reset_status
+jm_get_device_reset_status(struct pipe_context *pctx)
+{
+   struct panfrost_context *ctx = pan_context(pctx);
+
+   if (!ctx->jm.reset.enabled)
+      return PIPE_NO_RESET;
+
+   jm_check_job_fences(ctx, true);
+
+   enum pipe_reset_status status = ctx->jm.reset.status;
+   ctx->jm.reset.status = PIPE_NO_RESET;
+   return status;
+}
+
 static int
 jm_submit_jc(struct panfrost_batch *batch, uint64_t first_job_desc,
              uint32_t reqs, uint32_t out_sync)
@@ -80,6 +179,10 @@ jm_submit_jc(struct panfrost_batch *batch, uint64_t first_job_desc,
    uint32_t in_syncs[1];
    uint32_t *bo_handles;
    int ret;
+
+   /* Every job of a context with reset notification needs a fence. */
+   if (!out_sync && ctx->jm.reset.enabled)
+      out_sync = ctx->jm.reset.syncobj;
 
    /* If we trace, we always need a syncobj, so make one of our own if we
     * weren't given one to use. Remember that we did so, so we can free it
@@ -152,6 +255,9 @@ jm_submit_jc(struct panfrost_batch *batch, uint64_t first_job_desc,
 
    if (ret)
       return errno;
+
+   if (ctx->jm.reset.enabled && !ctx->is_noop)
+      jm_watch_job_fence(ctx, out_sync);
 
    /* Trace the job if we're doing that */
    if (dev->debug & (PAN_DBG_TRACE | PAN_DBG_SYNC)) {
@@ -1108,14 +1214,29 @@ GENX(jm_init_context)(struct panfrost_context *ctx)
 {
    PAN_TRACE_FUNC(PAN_TRACE_GL_JM);
 
-   /* The default context is medium prio, so we use that one. */
-   if (!(ctx->flags &
-         (PIPE_CONTEXT_HIGH_PRIORITY | PIPE_CONTEXT_LOW_PRIORITY))) {
-      ctx->jm.handle = 0;
-      return 0;
-   }
-
    struct panfrost_device *dev = pan_device(ctx->base.screen);
+
+   util_dynarray_init(&ctx->jm.reset.fences, NULL);
+   ctx->jm.reset.status = PIPE_NO_RESET;
+   ctx->base.get_device_reset_status = jm_get_device_reset_status;
+
+   /* A job timeout cancels the jobs of a JM context, which tells a context
+    * that it lost work only if no other context submits through the same JM
+    * context, so a context with reset notification gets one of its own
+    * (panfrost 1.5).
+    */
+   bool reset_notification =
+      (ctx->flags & PIPE_CONTEXT_LOSE_CONTEXT_ON_RESET) &&
+      pan_kmod_driver_version_at_least(&dev->kmod.dev->driver, 1, 5);
+   bool priority =
+      ctx->flags & (PIPE_CONTEXT_HIGH_PRIORITY | PIPE_CONTEXT_LOW_PRIORITY);
+
+   ctx->jm.handle = 0;
+
+   /* The default context is medium prio, so we use that one. */
+   if (!reset_notification && !priority)
+      return 0;
+
    enum drm_panfrost_jm_ctx_priority prio;
 
    if (ctx->flags & PIPE_CONTEXT_HIGH_PRIORITY)
@@ -1132,10 +1253,25 @@ GENX(jm_init_context)(struct panfrost_context *ctx)
    int ret = pan_kmod_ioctl(panfrost_device_fd(dev),
                             DRM_IOCTL_PANFROST_JM_CTX_CREATE,
                             &args);
-   if (ret)
+
+   /* The kernel limits the number of JM contexts of a file. A context of
+    * the default priority then shares the default JM context, and can only
+    * report resets of unknown cause.
+    */
+   if (ret && priority)
       return -1;
 
-   ctx->jm.handle = args.handle;
+   if (!ret)
+      ctx->jm.handle = args.handle;
+
+   if (reset_notification) {
+      if (pan_kmod_sync_create(dev->kmod.dev, 0, &ctx->jm.reset.syncobj))
+         return -1;
+
+      ctx->jm.reset.enabled = true;
+      ctx->jm.reset.own_jm_ctx = ctx->jm.handle != 0;
+   }
+
    return 0;
 }
 
@@ -1145,6 +1281,30 @@ GENX(jm_cleanup_context)(struct panfrost_context *ctx)
    PAN_TRACE_FUNC(PAN_TRACE_GL_JM);
 
    struct panfrost_device *dev = pan_device(ctx->base.screen);
+
+   /* Destroying a JM context stops the jobs still running in it. The work of
+    * a context with reset notification may outlive the context (a shared
+    * texture, an EGLImage, an exported buffer), so let its pending jobs
+    * finish first, as is done for the default JM context below.
+    */
+   jm_check_job_fences(ctx, true);
+   util_dynarray_foreach(&ctx->jm.reset.fences, int, fd) {
+      sync_wait(*fd, -1);
+      close(*fd);
+   }
+   util_dynarray_fini(&ctx->jm.reset.fences);
+
+   if (ctx->jm.reset.enabled && ctx->jm.handle) {
+      drmSyncobjWait(panfrost_device_fd(dev), &ctx->syncobj, 1, INT64_MAX, 0,
+                     NULL);
+   }
+
+   if (ctx->jm.reset.syncobj)
+      pan_kmod_sync_destroy(dev->kmod.dev, ctx->jm.reset.syncobj);
+
+   ctx->jm.reset.syncobj = 0;
+   ctx->jm.reset.enabled = false;
+   ctx->jm.reset.own_jm_ctx = false;
 
    if (!ctx->jm.handle) {
       /* Without an explicit JM context, nothing kills the jobs this context

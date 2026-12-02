@@ -740,7 +740,15 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
    caps->texture_multisample = true;
    caps->surface_sample_count = true;
 
-   caps->device_reset_status_query = dev->arch >= 10;
+   /* Reset notification needs to know whether a context lost work. Panthor
+    * reports it in the state of the group. Panfrost puts the error of a job
+    * that faulted, or that was cancelled after a timeout, on its fence, and
+    * from 1.5 on a context can submit through a JM context of its own, so
+    * that the jobs cancelled after a timeout are its own.
+    */
+   caps->device_reset_status_query =
+      dev->arch >= 10 ||
+      pan_kmod_driver_version_at_least(&dev->kmod.dev->driver, 1, 5);
    caps->robust_buffer_access_behavior = dev->arch >= 6;
 
    caps->sampler_view_target = true;
