@@ -93,10 +93,15 @@ panlib_copy_ts_query_result(uint64_t pool_addr, global uint32_t *available_addr,
 
 #else
 
+/* The query memory of the Job Manager architectures is described in
+ * vulkan/panvk_query_pool.h: a query returns result_count values, each of
+ * them the sum of reports_per_result consecutive 64-bit reports, and has a
+ * 32-bit availability word. The kernels below don't need to know more about
+ * the type of the queries. */
+
 static inline void
-write_occlusion_query_result(uintptr_t dst_addr, int32_t idx, uint32_t flags,
-                             global uint64_t *report_addr,
-                             uint32_t report_count)
+write_summed_query_result(uintptr_t dst_addr, int32_t idx, uint32_t flags,
+                          global uint64_t *report_addr, uint32_t report_count)
 {
    uint64_t value = 0;
 
@@ -110,8 +115,8 @@ KERNEL(1)
 panlib_copy_query_result(uint64_t pool_addr, global uint32_t *available_addr,
                          uint32_t query_stride, uint32_t first_query,
                          uint32_t query_count, uint64_t dst_addr,
-                         uint64_t dst_stride, uint32_t query_type,
-                         uint32_t flags, uint32_t report_count)
+                         uint64_t dst_stride, uint32_t flags,
+                         uint32_t result_count, uint32_t reports_per_result)
 {
    uint32_t i = cl_global_id.x;
 
@@ -126,18 +131,16 @@ panlib_copy_query_result(uint64_t pool_addr, global uint32_t *available_addr,
    bool available = available_addr[query];
 
    if ((flags & VK_QUERY_RESULT_PARTIAL_BIT) || available) {
-      switch (query_type) {
-      case VK_QUERY_TYPE_OCCLUSION:
-         write_occlusion_query_result(dst, 0, flags, report_addr, report_count);
-         break;
-      default:
-         UNREACHABLE("Unsupported query type");
-         break;
+      for (uint32_t r = 0; r < result_count; r++) {
+         write_summed_query_result(dst, r, flags,
+                                   &report_addr[r * reports_per_result],
+                                   reports_per_result);
       }
    }
 
+   /* The availability comes after the values. */
    if (flags & VK_QUERY_RESULT_WITH_AVAILABILITY_BIT) {
-      vk_write_query(dst, 1, flags, available);
+      vk_write_query(dst, result_count, flags, available);
    }
 }
 

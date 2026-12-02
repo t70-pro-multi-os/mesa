@@ -225,9 +225,9 @@ panvk_meta_copy_query_pool_results(struct panvk_cmd_buffer *cmd,
       .query_count = query_count,
       .dst_addr = dst_addr,
       .dst_stride = dst_stride,
-      .query_type = pool->vk.query_type,
       .flags = flags,
-      .report_count = pool->reports_per_query,
+      .result_count = pool->result_count,
+      .reports_per_result = pool->reports_per_result,
    };
 
    bool had_batch;

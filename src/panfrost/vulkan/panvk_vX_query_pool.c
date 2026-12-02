@@ -47,20 +47,12 @@ panvk_per_arch(CreateQueryPool)(VkDevice _device,
       return vk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
 
    uint32_t reports_per_query;
+#if PAN_ARCH >= 10
    switch (pCreateInfo->queryType) {
    case VK_QUERY_TYPE_OCCLUSION: {
-      /* The counter is per core on Bifrost */
-#if PAN_ARCH < 9
-      const struct panvk_physical_device *phys_dev =
-         to_panvk_physical_device(device->vk.physical);
-
-      reports_per_query = pan_query_core_id_range(&phys_dev->kmod.dev->props);
-#else
       reports_per_query = 1;
-#endif
       break;
    }
-#if PAN_ARCH >= 10
    case VK_QUERY_TYPE_TIMESTAMP: {
       /* One value per subqueue + 1 value for metadata. */
       reports_per_query = PANVK_SUBQUEUE_COUNT + 1;
@@ -70,10 +62,57 @@ panvk_per_arch(CreateQueryPool)(VkDevice _device,
       reports_per_query = 1;
       break;
    }
+   default:
+      UNREACHABLE("Unsupported query type");
+   }
+#else
+   /* The layout is described in panvk_query_pool.h. */
+   switch (pCreateInfo->queryType) {
+   case VK_QUERY_TYPE_OCCLUSION: {
+      pool->result_count = 1;
+
+      /* The counter is per core on Bifrost */
+#if PAN_ARCH < 9
+      const struct panvk_physical_device *phys_dev =
+         to_panvk_physical_device(device->vk.physical);
+
+      pool->reports_per_result =
+         pan_query_core_id_range(&phys_dev->kmod.dev->props);
+#else
+      pool->reports_per_result = 1;
+#endif
+      break;
+   }
+   case VK_QUERY_TYPE_TIMESTAMP: {
+      pool->result_count = 1;
+      pool->reports_per_result = 1;
+      break;
+   }
+#if PAN_ARCH == 9
+   case VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT: {
+      pool->result_count = 1;
+      pool->reports_per_result = PANVK_QUERY_COUNTER_REPORTS;
+      break;
+   }
+   case VK_QUERY_TYPE_TRANSFORM_FEEDBACK_STREAM_EXT: {
+      pool->result_count = PANVK_QUERY_XFB_COUNTERS;
+      pool->reports_per_result = PANVK_QUERY_COUNTER_REPORTS;
+      break;
+   }
+   case VK_QUERY_TYPE_PIPELINE_STATISTICS: {
+      pool->result_count = util_bitcount(pool->vk.pipeline_statistics);
+      pool->reports_per_result = PANVK_QUERY_COUNTER_REPORTS;
+      break;
+   }
 #endif
    default:
       UNREACHABLE("Unsupported query type");
    }
+
+   /* A pipeline statistics pool may ask for no statistic at all, the memory
+    * allocation below still wants a size. */
+   reports_per_query = MAX2(pool->result_count * pool->reports_per_result, 1);
+#endif
 
    pool->reports_per_query = reports_per_query;
    pool->query_stride = reports_per_query * sizeof(struct panvk_query_report);
@@ -183,16 +222,19 @@ cpu_write_query_result(void *dst, uint32_t idx, VkQueryResultFlags flags,
    }
 }
 
+/* A value is the sum of consecutive reports: one for each core for the
+ * occlusion counters of Bifrost, the GPU and CPU reports of a counter on
+ * the job manager, see panvk_query_pool.h. */
 static void
-cpu_write_occlusion_query_result(void *dst, uint32_t idx,
-                                 VkQueryResultFlags flags,
-                                 const struct panvk_query_report *src,
-                                 unsigned core_count)
+cpu_write_summed_query_result(void *dst, uint32_t idx,
+                              VkQueryResultFlags flags,
+                              const struct panvk_query_report *src,
+                              unsigned report_count)
 {
    uint64_t result = 0;
 
-   for (uint32_t core_idx = 0; core_idx < core_count; core_idx++)
-      result += src[core_idx].value;
+   for (uint32_t i = 0; i < report_count; i++)
+      result += src[i].value;
 
    cpu_write_query_result(dst, idx, flags, result);
 }
@@ -262,18 +304,24 @@ panvk_per_arch(GetQueryPoolResults)(VkDevice _device, VkQueryPool queryPool,
       assert(i * stride < dataSize);
       void *dst = (char *)pData + i * stride;
 
+#if PAN_ARCH >= 10
+      const uint32_t result_count = 1;
+#else
+      const uint32_t result_count = pool->result_count;
+#endif
+
       panvk_priv_mem_readback_array(pool->mem,
                                     panvk_query_offset(pool, query),
                                     struct panvk_query_report,
                                     pool->reports_per_query, src) {
+#if PAN_ARCH >= 10
          switch (pool->vk.query_type) {
          case VK_QUERY_TYPE_OCCLUSION: {
             if (write_results)
-               cpu_write_occlusion_query_result(dst, 0, flags, src,
-                                                pool->reports_per_query);
+               cpu_write_summed_query_result(dst, 0, flags, src,
+                                             pool->reports_per_query);
             break;
          }
-#if PAN_ARCH >= 10
          case VK_QUERY_TYPE_TIMESTAMP: {
             if (write_results)
                cpu_write_timestamp_query_result(dst, 0, flags, src,
@@ -285,17 +333,24 @@ panvk_per_arch(GetQueryPoolResults)(VkDevice _device, VkQueryPool queryPool,
                cpu_write_query_result(dst, 0, flags, src[0].value);
             break;
          }
-#endif
          default:
             UNREACHABLE("Unsupported query type");
          }
+#else
+         /* Whatever the type, see panvk_query_pool.h. */
+         for (uint32_t r = 0; write_results && r < result_count; r++) {
+            cpu_write_summed_query_result(
+               dst, r, flags, &src[r * pool->reports_per_result],
+               pool->reports_per_result);
+         }
+#endif
       }
 
       if (!write_results)
          status = VK_NOT_READY;
 
       if (flags & VK_QUERY_RESULT_WITH_AVAILABILITY_BIT)
-         cpu_write_query_result(dst, 1, flags, available);
+         cpu_write_query_result(dst, result_count, flags, available);
    }
 
    return status;
