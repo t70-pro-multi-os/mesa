@@ -236,6 +236,14 @@ void panvk_per_arch(jm_query_counter_add_gpu)(
    struct panvk_cmd_buffer *cmdbuf, const struct panvk_query_counter *counter,
    uint64_t values, uint32_t value_stride, uint32_t value_count,
    uint32_t multiplier);
+
+/* Add the compute shader invocations of a dispatch of cs to the pipeline
+ * statistics query that counts them, if any. Call it once the batch of the
+ * dispatch is open and before anything the dispatch patches is queued: an
+ * indirect dispatch is counted by a job of that batch. */
+void panvk_per_arch(jm_query_count_dispatch)(
+   struct panvk_cmd_buffer *cmdbuf, const struct panvk_shader_variant *cs,
+   const struct panvk_dispatch_info *info);
 #endif
 
 VkResult panvk_per_arch(cmd_alloc_fb_desc)(struct panvk_cmd_buffer *cmdbuf);

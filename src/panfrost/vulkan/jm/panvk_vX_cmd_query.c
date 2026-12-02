@@ -345,6 +345,80 @@ panvk_per_arch(jm_query_counter_add_gpu)(
    panlib_query_add_struct(&precomp_ctx, panlib_1d(1),
                            PANLIB_BARRIER_JM_BARRIER, push);
 }
+
+/*
+ * Pipeline statistics
+ * ===================
+ *
+ * A pipeline statistics query has one counter per statistic it was created
+ * with (panvk_query_pool.h). The commands the statistics are about add to
+ * them through the functions below, which the dispatch and draw paths call.
+ *
+ * The CPU counts what it knows when the command is recorded. A command
+ * whose parameters are in memory (indirect commands), or which may not run
+ * at all (a predicate is set), is counted by a job of its batch instead:
+ * the libpan/pipeline_stats.cl kernels.
+ */
+
+static struct panvk_query_counter *
+stat_counter(struct panvk_cmd_buffer *cmd,
+             VkQueryPipelineStatisticFlagBits stat)
+{
+   assert(util_is_power_of_two_nonzero(stat));
+   return &cmd->state.queries.stats[util_logbase2(stat)];
+}
+
+void
+panvk_per_arch(jm_query_count_dispatch)(struct panvk_cmd_buffer *cmd,
+                                        const struct panvk_shader_variant *cs,
+                                        const struct panvk_dispatch_info *info)
+{
+   struct panvk_query_counter *counter = stat_counter(
+      cmd, VK_QUERY_PIPELINE_STATISTIC_COMPUTE_SHADER_INVOCATIONS_BIT);
+
+   if (!panvk_query_counter_active(counter))
+      return;
+
+   const uint32_t workgroup_size =
+      cs->cs.local_size.x * cs->cs.local_size.y * cs->cs.local_size.z;
+   const struct panvk_jm_predicate pred = panvk_jm_cmd_predicate(cmd);
+   uint64_t cmd_addr = info->indirect.buffer_dev_addr;
+
+   if (!cmd_addr && !pred.addr) {
+      panvk_query_counter_add(counter, (uint64_t)info->direct.wg_count.x *
+                                          info->direct.wg_count.y *
+                                          info->direct.wg_count.z *
+                                          workgroup_size);
+      return;
+   }
+
+   if (!cmd_addr) {
+      const VkDispatchIndirectCommand direct = {
+         .x = info->direct.wg_count.x,
+         .y = info->direct.wg_count.y,
+         .z = info->direct.wg_count.z,
+      };
+
+      cmd_addr =
+         panvk_cmd_upload_dev_mem(cmd, desc, &direct, sizeof(direct), 4).gpu;
+      if (!cmd_addr)
+         return;
+   }
+
+   const struct panlib_query_add_dispatch_stats_args args = {
+      .cs_invocations = counter->gpu_report,
+      .cmd = cmd_addr,
+      .workgroup_size = workgroup_size,
+      .pred_addr = pred.addr,
+      .pred_inverted = pred.inverted,
+   };
+
+   panvk_jm_reserve_jobs(cmd, 1);
+
+   struct panvk_precomp_ctx precomp_ctx = panvk_per_arch(precomp_cs)(cmd);
+   panlib_query_add_dispatch_stats_struct(&precomp_ctx, panlib_1d(1),
+                                          PANLIB_BARRIER_JM_BARRIER, args);
+}
 #endif
 
 /* The types that can be begun and ended. A new type adds its ops here, the
