@@ -49,10 +49,11 @@ panvk_per_arch(cmd_dispatch_prepare_tls)(
 
    /* All the jobs of a batch share one local storage descriptor, and a batch
     * can hold several compute jobs: the precompiled kernel that patches an
-    * indirect dispatch next to the dispatch itself, or the compute jobs of a
-    * render pass. Keep the largest workgroup storage any of them asked for,
-    * both in size and in number of instances: a shader is fine with more of
-    * either than it needs. */
+    * indirect dispatch next to the dispatch itself, the dispatches recorded
+    * between two barriers (Valhall, see cmd_dispatch()), or the compute jobs
+    * of a render pass. Keep the largest workgroup storage any of them asked
+    * for, both in size and in number of instances: a shader is fine with
+    * more of either than it needs. */
    if (cs->info.wls_size) {
       unsigned core_id_range =
          pan_query_core_id_range(&phys_dev->kmod.dev->props);
@@ -121,8 +122,44 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
       return;
 #endif
 
+#if PAN_ARCH >= 9
+   /* A dispatch goes on the batch that is open, if any, instead of getting a
+    * job chain of its own: the dispatches and transfers recorded since the
+    * last barrier share one chain. That batch is not a render pass: render
+    * passes close their batch when they end, and no action command can sit
+    * between a suspended render pass and its resumption. A dispatch only has
+    * to be ordered against what came before it if a barrier separates them,
+    * and CmdPipelineBarrier2() closes the batch. What the driver prepares for
+    * a dispatch (driver set, resource table, FAUs) is written by the CPU, or
+    * by the indirect dispatch kernel it depends on, so it doesn't have to
+    * wait for any other job of the chain either.
+    *
+    * The jobs of a batch share its local storage descriptor, sized for the
+    * largest of them, see cmd_dispatch_prepare_tls(). This assumes that
+    * compute jobs running at the same time can share the workgroup local
+    * storage instances of one descriptor: the hardware holds back workgroups
+    * until an instance is free (see pan_calc_wls_instances()).
+    *
+    * Writes deferred to the end of the open batch (timestamps, availability
+    * of queries, see panvk_per_arch(cmd_defer_write_value)()) belong between
+    * what was recorded before them and this dispatch: the batch is closed
+    * then, so that they are not delayed until the dispatch is done. */
+   if (cmdbuf->cur_batch &&
+       util_dynarray_num_elements(&cmdbuf->cur_batch->deferred_writes,
+                                  struct panvk_jm_deferred_write) > 0)
+      panvk_per_arch(cmd_close_batch)(cmdbuf);
+#else
+   /* Bifrost fills the descriptor tables of a dispatch on the GPU, with the
+    * descriptor copy job, which is only queued when the descriptors or the
+    * shader change. A dispatch that uses the tables of an earlier one doesn't
+    * depend on the job that fills them: give each dispatch a job chain of its
+    * own, chains run one after the other. */
    panvk_per_arch(cmd_close_batch)(cmdbuf);
-   struct panvk_batch *batch = panvk_per_arch(cmd_open_batch)(cmdbuf);
+#endif
+
+   /* Three jobs at most: the indirect dispatch kernel, the descriptor copy
+    * job (Bifrost) and the dispatch. */
+   struct panvk_batch *batch = panvk_jm_reserve_jobs(cmdbuf, 3);
 
 #if PAN_ARCH == 9
    panvk_per_arch(jm_query_count_dispatch)(cmdbuf, cs, info);
@@ -320,7 +357,9 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
                                   copy_desc_dep, &job);
    }
 
+#if PAN_ARCH < 9
    panvk_per_arch(cmd_close_batch)(cmdbuf);
+#endif
    clear_dirty_after_dispatch(cmdbuf);
 }
 
