@@ -2529,6 +2529,12 @@ st_CompressedTexSubImage(struct gl_context *ctx, GLuint dims,
       goto fallback;
    }
 
+   /* The blit addresses the layers of the destination by texel slice, while
+    * resources with 3D compressed blocks count their slices in blocks.
+    */
+   if (util_format_get_blockdepth(dst->format) > 1)
+      goto fallback;
+
    if (!st->pbo.upload_enabled ||
        !screen->caps.surface_reinterpret_blocks) {
       goto fallback;
