@@ -513,7 +513,7 @@ panfrost_prepare_fs_state(struct panfrost_context *ctx, uint64_t *blend_shaders,
             fs->earlyzs, ctx->depth_stencil->writes_zs || has_oq,
             ctx->blend->base.alpha_to_coverage,
             ctx->depth_stencil->zs_always_passes,
-            PAN_EARLYZS_ZS_TILEBUF_NOT_READ);
+            panfrost_fs_zs_tilebuf_read(fs));
 
          cfg.properties.pixel_kill_operation = earlyzs.kill;
          cfg.properties.zs_update_operation = earlyzs.update;
@@ -3256,7 +3256,8 @@ panfrost_update_state_3d(struct panfrost_batch *batch)
    if (dirty & PAN_DIRTY_BLEND)
       panfrost_set_batch_masks_blend(batch);
 
-   if (dirty & PAN_DIRTY_ZS)
+   if ((dirty & PAN_DIRTY_ZS) ||
+       (ctx->dirty_shader[MESA_SHADER_FRAGMENT] & PAN_DIRTY_STAGE_SHADER))
       panfrost_set_batch_masks_zs(batch);
 
 #if PAN_ARCH >= 9

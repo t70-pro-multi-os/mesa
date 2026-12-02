@@ -257,6 +257,17 @@ panfrost_set_batch_masks_zs(struct panfrost_batch *batch)
       /* Assume stencil is read (TODO: perf) */
       batch->read |= PIPE_CLEAR_STENCIL;
    }
+
+   /* A fragment shader that fetches depth or stencil reads them whatever
+    * the tests are.
+    */
+   struct panfrost_compiled_shader *fs = ctx->prog[MESA_SHADER_FRAGMENT];
+
+   if (fs && (fs->info.fs.outputs_read & BITFIELD_BIT(FRAG_RESULT_DEPTH)))
+      batch->read |= PIPE_CLEAR_DEPTH;
+
+   if (fs && (fs->info.fs.outputs_read & BITFIELD_BIT(FRAG_RESULT_STENCIL)))
+      batch->read |= PIPE_CLEAR_STENCIL;
 }
 
 void

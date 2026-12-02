@@ -45,3 +45,4 @@ VK_EXT_descriptor_buffer on panvk/v9+
 VK_KHR_draw_indirect_count on panvk/v9
 GL_EXT_shader_non_constant_global_initializers on all drivers
 GL_OES_texture_compression_astc on panfrost
+GL_ARM_shader_framebuffer_fetch_depth_stencil on panfrost/v9+

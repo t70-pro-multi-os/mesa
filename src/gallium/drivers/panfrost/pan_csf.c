@@ -1508,7 +1508,7 @@ csf_emit_draw_flags(struct panfrost_context *ctx, enum mesa_prim mode,
             fs->earlyzs, ctx->depth_stencil->writes_zs || has_oq,
             ctx->blend->base.alpha_to_coverage,
             ctx->depth_stencil->zs_always_passes,
-            PAN_EARLYZS_ZS_TILEBUF_NOT_READ);
+            panfrost_fs_zs_tilebuf_read(fs));
 
          flags_0->pixel_kill_operation = (enum mali_pixel_kill)earlyzs.kill;
          flags_0->zs_update_operation = (enum mali_pixel_kill)earlyzs.update;

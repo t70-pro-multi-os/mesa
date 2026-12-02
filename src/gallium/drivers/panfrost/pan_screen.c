@@ -714,6 +714,7 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
    caps->max_render_targets =
    caps->fbfetch = pan_get_max_cbufs(dev->arch, max_tib_size);
    caps->fbfetch_coherent = true;
+   caps->fbfetch_zs = dev->arch >= 9;
 
    caps->max_dual_source_render_targets = 1;
 

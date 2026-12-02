@@ -591,7 +591,7 @@ jm_emit_tiler_draw(struct mali_draw_packed *out, struct panfrost_batch *batch,
             fs->earlyzs, ctx->depth_stencil->writes_zs || has_oq,
             ctx->blend->base.alpha_to_coverage,
             ctx->depth_stencil->zs_always_passes,
-            PAN_EARLYZS_ZS_TILEBUF_NOT_READ);
+            panfrost_fs_zs_tilebuf_read(fs));
 
          cfg.flags_0.pixel_kill_operation = earlyzs.kill;
          cfg.flags_0.zs_update_operation = earlyzs.update;

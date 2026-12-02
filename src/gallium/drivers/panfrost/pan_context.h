@@ -433,6 +433,20 @@ struct panfrost_compiled_shader {
    unsigned dirty_3d, dirty_shader;
 };
 
+/* Whether a fragment shader reads depth or stencil from the tile buffer, with
+ * ARM_shader_framebuffer_fetch_depth_stencil. It must then see the values of
+ * the earlier fragments only, which requires late Z/S updates.
+ */
+static inline enum pan_earlyzs_zs_tilebuf_read
+panfrost_fs_zs_tilebuf_read(const struct panfrost_compiled_shader *fs)
+{
+   const uint32_t zs =
+      BITFIELD_BIT(FRAG_RESULT_DEPTH) | BITFIELD_BIT(FRAG_RESULT_STENCIL);
+
+   return (fs->info.fs.outputs_read & zs) ? PAN_EARLYZS_ZS_TILEBUF_READ_NO_OPT
+                                          : PAN_EARLYZS_ZS_TILEBUF_NOT_READ;
+}
+
 /* Shader CSO */
 struct panfrost_uncompiled_shader {
    /* NIR for the shader. For graphics, this will be non-NULL even for
