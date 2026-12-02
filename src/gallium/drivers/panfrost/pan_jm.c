@@ -860,6 +860,11 @@ jm_emit_primitive(struct panfrost_batch *batch,
       cfg.allow_rotating_primitives = allow_rotating_primitives(fs, info);
       cfg.primitive_restart = info->primitive_restart;
 
+      /* gl_PrimitiveID of the fragment shader is the primitive counter of
+       * the tiler. When a geometry shader writes it, the linker makes it an
+       * ordinary flat varying. */
+      cfg.primitive_index_enable = fs->info.fs.reads_primitive_id;
+
       /* Non-fixed restart indices should have been lowered */
       assert(!cfg.primitive_restart || panfrost_is_implicit_prim_restart(info));
 #endif
