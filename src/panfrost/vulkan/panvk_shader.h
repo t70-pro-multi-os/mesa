@@ -206,6 +206,21 @@ struct panvk_graphics_sysvals {
    int32_t layer_id;
 #endif
 
+#if PAN_ARCH == 9
+   /* gl_ViewportIndex goes the same way on v9: with several viewports, a
+    * draw whose last pre-rasterization stage writes it is issued once per
+    * viewport, with this set to the index of that viewport, and the
+    * primitives of the other viewports are filtered out at the vertex level.
+    * Fragment shaders read gl_ViewportIndex from here. It is zero when draws
+    * are not issued per viewport.
+    *
+    * Whether a shader reads a sysval is known per FAU word (see
+    * shader_uses_sysval()), and a draw is only issued per layer or per
+    * viewport if the shader reads layer_id or viewport_id, so the two don't
+    * share a word. */
+   int32_t viewport_id __attribute__((aligned(FAU_WORD_SIZE)));
+#endif
+
 #if PAN_ARCH < 9
    struct {
       aligned_u64 sets[PANVK_DESC_TABLE_GFX_COUNT];
@@ -244,6 +259,13 @@ static_assert((offsetof(struct panvk_graphics_sysvals, vs_robust2) %
 static_assert((offsetof(struct panvk_graphics_sysvals, desc) % FAU_WORD_SIZE) ==
                  0,
               "panvk_graphics_sysvals::desc must be 8-byte aligned");
+#endif
+#if PAN_ARCH == 9
+static_assert(offsetof(struct panvk_graphics_sysvals, layer_id) /
+                    FAU_WORD_SIZE !=
+                 offsetof(struct panvk_graphics_sysvals, viewport_id) /
+                    FAU_WORD_SIZE,
+              "layer_id and viewport_id must be in different FAU words");
 #endif
 
 struct panvk_compute_sysvals {

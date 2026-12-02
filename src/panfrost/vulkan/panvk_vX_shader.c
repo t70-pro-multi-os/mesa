@@ -416,20 +416,25 @@ lower_layer_writes(nir_shader *nir)
 
 #if PAN_ARCH == 9
 /* The JM backend renders layered framebuffers with one draw per layer, and
- * the vertex stage that runs in the MALLOC_VERTEX job moves the primitives
- * that belong to another layer out of the way. That stage is the hardware
+ * several viewports with one draw per viewport: a job has a single scissor,
+ * and the viewport transform is done by the vertex stage. The vertex stage
+ * that runs in the MALLOC_VERTEX job moves the primitives that belong to
+ * another layer or viewport out of the way. That stage is the hardware
  * variant of a vertex shader or the rasterization variant of a geometry
  * shader. The filter goes there, once the outputs are store_output
  * intrinsics. The variants that run as compute jobs run once for all the
- * layers, and keep gl_Layer as an output without filter: only the last
- * pre-rasterization stage selects the layer.
+ * layers and viewports, and keep gl_Layer and gl_ViewportIndex as outputs
+ * without filter: only the last pre-rasterization stage selects the layer
+ * and the viewport.
  *
- * The position and gl_Layer outputs are stored to local variables instead,
- * and the position is output once at the end of the shader, moved out of
- * the way if the layer is not the one the draw is replayed for. */
+ * The position, gl_Layer and gl_ViewportIndex outputs are stored to local
+ * variables instead, and the position is output once at the end of the
+ * shader, moved out of the way if the layer or the viewport is not the one
+ * the draw is replayed for. */
 struct replay_filter_ctx {
    nir_variable *pos_var;
    nir_variable *layer_var;
+   nir_variable *viewport_var;
 
    /* How the shader outputs the position. */
    nir_io_semantics pos_sem;
@@ -481,11 +486,14 @@ store_replay_output_to_var(nir_builder *b, nir_intrinsic_instr *intr,
    case VARYING_SLOT_LAYER:
       var = ctx->layer_var;
       break;
+   case VARYING_SLOT_VIEWPORT:
+      var = ctx->viewport_var;
+      break;
    default:
       return false;
    }
 
-   /* Neither output is an array, and both are 32-bit. */
+   /* None of those outputs is an array, and all are 32-bit. */
    nir_def *value = intr->src[0].ssa;
    assert(nir_src_is_const(intr->src[1]) && nir_src_as_uint(intr->src[1]) == 0);
    assert(value->bit_size == 32);
@@ -509,19 +517,24 @@ static bool
 lower_replay_filter_outputs(nir_shader *nir)
 {
    nir_function_impl *impl = nir_shader_get_entrypoint(nir);
+   const bool writes_layer = writes_output(nir, VARYING_SLOT_LAYER);
+   const bool writes_viewport = writes_output(nir, VARYING_SLOT_VIEWPORT);
 
-   if (!writes_output(nir, VARYING_SLOT_LAYER))
+   if (!writes_layer && !writes_viewport)
       return nir_no_progress(impl);
 
    nir_builder b = nir_builder_at(nir_before_impl(impl));
    struct replay_filter_ctx ctx = {
       .pos_var = nir_local_variable_create(impl, glsl_vec4_type(), "pos"),
       .layer_var = nir_local_variable_create(impl, glsl_int_type(), "layer"),
+      .viewport_var =
+         nir_local_variable_create(impl, glsl_int_type(), "viewport"),
    };
 
-   /* An invocation that doesn't write gl_Layer, whose layer is undefined,
-    * goes to layer 0. */
+   /* An invocation that doesn't write gl_Layer or gl_ViewportIndex, whose
+    * layer or viewport is undefined, goes to layer or viewport 0. */
    nir_store_var(&b, ctx.layer_var, nir_imm_int(&b, 0), 0x1);
+   nir_store_var(&b, ctx.viewport_var, nir_imm_int(&b, 0), 0x1);
 
    nir_shader_intrinsics_pass(nir, store_replay_output_to_var,
                               nir_metadata_control_flow, &ctx);
@@ -531,12 +544,30 @@ lower_replay_filter_outputs(nir_shader *nir)
       nir_foreach_pred(block, impl->end_block) {
          b.cursor = nir_after_block_before_jump(block);
 
-         nir_def *layer = nir_load_var(&b, ctx.layer_var);
-         nir_def *ref_layer = load_sysval(&b, graphics, 32, layer_id);
+         /* Only the sysvals of what the shader writes are read: the draw is
+          * replayed per layer or per viewport if the shader reads layer_id
+          * or viewport_id. */
+         nir_def *reject = nir_imm_false(&b);
+
+         if (writes_layer) {
+            nir_def *layer = nir_load_var(&b, ctx.layer_var);
+            nir_def *ref_layer = load_sysval(&b, graphics, 32, layer_id);
+
+            reject = nir_ior(&b, reject, nir_ine(&b, layer, ref_layer));
+         }
+
+         if (writes_viewport) {
+            nir_def *viewport = nir_load_var(&b, ctx.viewport_var);
+            nir_def *ref_viewport =
+               load_sysval(&b, graphics, 32, viewport_id);
+
+            reject = nir_ior(&b, reject, nir_ine(&b, viewport, ref_viewport));
+         }
+
          nir_def *inf_pos =
             nir_imm_vec4(&b, INFINITY, INFINITY, INFINITY, 1.0f);
-         nir_def *pos = nir_bcsel(&b, nir_ine(&b, layer, ref_layer), inf_pos,
-                                  nir_load_var(&b, ctx.pos_var));
+         nir_def *pos =
+            nir_bcsel(&b, reject, inf_pos, nir_load_var(&b, ctx.pos_var));
 
          nir_store_output(&b, pos, nir_imm_int(&b, 0), .base = ctx.pos_base,
                           .write_mask = ctx.pos_mask,
@@ -545,7 +576,7 @@ lower_replay_filter_outputs(nir_shader *nir)
       }
    }
 
-   nir->info.outputs_written &= ~VARYING_BIT_LAYER;
+   nir->info.outputs_written &= ~(VARYING_BIT_LAYER | VARYING_BIT_VIEWPORT);
 
    nir_progress(true, impl, nir_metadata_control_flow);
    return true;
@@ -561,6 +592,37 @@ panvk_lower_replay_filter(nir_shader *nir)
       NIR_PASS(_, nir, nir_lower_vars_to_ssa);
       NIR_PASS(_, nir, nir_recompute_io_bases, nir_var_shader_out);
    }
+}
+
+/* A fragment shader reads gl_ViewportIndex from the viewport_id sysval,
+ * which holds the viewport the draw is replayed for, and zero when the draw
+ * is not replayed per viewport: the primitives that are drawn then go to
+ * viewport 0. */
+static bool
+lower_fs_viewport_read(nir_shader *nir)
+{
+   nir_function_impl *impl = nir_shader_get_entrypoint(nir);
+   nir_variable *viewport_var = nir_find_variable_with_location(
+      nir, nir_var_shader_in, VARYING_SLOT_VIEWPORT);
+
+   if (!viewport_var)
+      return nir_no_progress(impl);
+
+   /* Clear nir_variable_data and make it a temporary */
+   viewport_var->data = (nir_variable_data){
+      .mode = nir_var_shader_temp,
+   };
+
+   nir_builder b = nir_builder_at(nir_before_impl(impl));
+   nir_store_var(&b, viewport_var, load_sysval(&b, graphics, 32, viewport_id),
+                 0x1);
+
+   nir_progress(true, impl, nir_metadata_none);
+
+   /* Fix up the references to the input, which is now a temporary */
+   nir_fixup_deref_modes(nir);
+
+   return true;
 }
 #endif
 
@@ -801,6 +863,11 @@ panvk_preprocess_nir(struct vk_physical_device *vk_pdev,
     * collected into one by lower_io_vars_to_temporaries.
     */
    NIR_PASS(_, nir, lower_layer_writes);
+#endif
+
+#if PAN_ARCH == 9
+   if (nir->info.stage == MESA_SHADER_FRAGMENT)
+      NIR_PASS(_, nir, lower_fs_viewport_read);
 #endif
 
    NIR_PASS(_, nir, nir_lower_io_vars_to_temporaries,
