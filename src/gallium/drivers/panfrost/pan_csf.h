@@ -152,7 +152,8 @@ void GENX(csf_launch_draw)(struct panfrost_batch *batch,
 void GENX(csf_launch_draw_indirect)(struct panfrost_batch *batch,
                                     const struct pipe_draw_info *info,
                                     unsigned drawid_offset,
-                                    const struct pipe_draw_indirect_info *indirect);
+                                    const struct pipe_draw_indirect_info *indirect,
+                                    unsigned first_draw, unsigned draw_count);
 void GENX(csf_launch_draw_fullscreen)(struct panfrost_batch *batch,
                                       enum blitter_attrib_type type,
                                       const struct blitter_attrib *attrib);

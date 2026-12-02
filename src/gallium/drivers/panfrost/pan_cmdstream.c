@@ -3631,7 +3631,8 @@ panfrost_draw_indirect(struct pipe_context *pipe,
                                &(struct panfrost_trace_cs_info){ .batch = batch });
 #endif
 
-   JOBX(launch_draw_indirect)(batch, &tmp_info, drawid_offset, indirect);
+   JOBX(launch_draw_indirect)(batch, &tmp_info, drawid_offset, indirect, 0,
+                              indirect->draw_count);
    batch->draw_count++;
 }
 

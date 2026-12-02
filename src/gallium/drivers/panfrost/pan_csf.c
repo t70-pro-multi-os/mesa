@@ -1773,22 +1773,29 @@ void
 GENX(csf_launch_draw_indirect)(struct panfrost_batch *batch,
                                const struct pipe_draw_info *info,
                                unsigned drawid_offset,
-                               const struct pipe_draw_indirect_info *indirect)
+                               const struct pipe_draw_indirect_info *indirect,
+                               unsigned first_draw, unsigned draw_count)
 {
    PAN_TRACE_FUNC(PAN_TRACE_GL_CSF);
 
    csf_select_endpoint_sb(batch, PANFROST_SB_RENDER);
    struct cs_builder *b = batch->csf.cs.builder;
 
-   uint32_t flags_override = csf_emit_draw_state(batch, info, drawid_offset);
-   struct cs_index drawid = csf_emit_draw_id_register(batch, drawid_offset);
+   /* The count buffer of pipe_draw_indirect_info::indirect_draw_count is
+    * not supported (caps.multi_draw_indirect_params). */
+   assert(!indirect->indirect_draw_count);
+
+   uint32_t flags_override =
+      csf_emit_draw_state(batch, info, drawid_offset + first_draw);
+   struct cs_index drawid =
+      csf_emit_draw_id_register(batch, drawid_offset + first_draw);
 
    struct cs_index address = cs_reg64(b, 64);
    struct cs_index counter = cs_reg32(b, 66);
-   cs_move64_to(
-      b, address,
-      pan_resource(indirect->buffer)->plane.base + indirect->offset);
-   cs_move32_to(b, counter, indirect->draw_count);
+   cs_move64_to(b, address,
+                pan_resource(indirect->buffer)->plane.base + indirect->offset +
+                   (uint64_t)first_draw * indirect->stride);
+   cs_move32_to(b, counter, draw_count);
 
    cs_while(b, MALI_CS_CONDITION_GREATER, counter) {
       if (info->index_size) {
