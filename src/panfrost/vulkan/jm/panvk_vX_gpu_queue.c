@@ -348,6 +348,13 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
          if (dev->bc_decode_tables)
             bos[bo_idx++] = pan_kmod_bo_handle(dev->bc_decode_tables->bo);
 
+         /* Every batch lists this one, whether it uses it or not: panfrost
+          * makes a job wait for the earlier jobs that share a BO with it, so
+          * the jobs that the queues of the device submit run in submission
+          * order (see the queue count in panvk_physical_device.c). A
+          * submission that queues no job merges its waits into the queue
+          * sync object instead.
+          */
          bos[bo_idx++] = pan_kmod_bo_handle(dev->sample_positions->bo);
          assert(bo_idx == nr_bos);
 
@@ -370,9 +377,14 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
 
          panvk_add_wait_event_syncobjs(batch, in_fences, &nr_in_fences);
 
+         /* The tiler heap is shared by the queues and filled again by each
+          * batch: no tiler job of another queue may get between the
+          * vertex/tiler/compute chain of a batch and its fragment job. */
+         simple_mtx_lock(&dev->jm.submit_lock);
          queued_jobs |= panvk_queue_submit_batch(queue, cmdbuf, batch, bos,
                                                  nr_bos, in_fences,
                                                  nr_in_fences);
+         simple_mtx_unlock(&dev->jm.submit_lock);
 
          panvk_signal_event_syncobjs(queue, batch);
       }

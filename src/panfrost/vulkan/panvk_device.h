@@ -138,6 +138,12 @@ struct panvk_device {
 
    union {
       struct {
+         /* Held while the job chains of a batch are submitted: the queues
+          * share the tiler heap, see jm/panvk_vX_gpu_queue.c. */
+         simple_mtx_t submit_lock;
+      } jm;
+
+      struct {
          struct {
             uint8_t count;
             uint8_t iter_count;

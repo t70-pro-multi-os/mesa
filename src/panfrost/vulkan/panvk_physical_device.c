@@ -573,8 +573,16 @@ panvk_GetPhysicalDeviceQueueFamilyProperties2(
                 ? VK_QUEUE_SPARSE_BINDING_BIT
                 : 0),
          /* On v10+ we can support up to 127 queues but this causes timeout on
-            some CTS tests */
-         .queueCount = arch >= 10 ? 2 : 1,
+            some CTS tests.
+
+            On v9, the jobs of the queues of a device run in submission
+            order: every job chain lists the device's sample position BO,
+            and panfrost makes a job wait for all the earlier jobs that use
+            one of its BOs. The job chains of a batch are submitted under a
+            device lock, so that the batches of different queues use the
+            tiler heap they share one after the other. A submission that
+            queues no job merges its waits into the queue sync object. */
+         .queueCount = arch >= 9 ? 2 : 1,
          .timestampValidBits =
             arch >= 9 &&
                   physical_device->kmod.dev->props.gpu_can_query_timestamp

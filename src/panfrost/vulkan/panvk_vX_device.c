@@ -572,6 +572,9 @@ panvk_per_arch(create_device)(struct panvk_physical_device *physical_device,
 #endif
 
    simple_mtx_init(&device->as.lock, mtx_plain);
+#if PAN_ARCH < 10
+   simple_mtx_init(&device->jm.submit_lock, mtx_plain);
+#endif
 
    panvk_device_init_mempools(device);
 
@@ -734,6 +737,9 @@ err_free_priv_bos:
    vk_free(&device->vk.alloc, device->dump_region_size);
    pan_kmod_vm_destroy(device->kmod.vm);
    cleanup_va_heaps(device);
+#if PAN_ARCH < 10
+   simple_mtx_destroy(&device->jm.submit_lock);
+#endif
    simple_mtx_destroy(&device->as.lock);
 
 err_destroy_kdev:
@@ -784,6 +790,9 @@ panvk_per_arch(destroy_device)(struct panvk_device *device,
    vk_free(&device->vk.alloc, device->dump_region_size);
    pan_kmod_vm_destroy(device->kmod.vm);
    cleanup_va_heaps(device);
+#if PAN_ARCH < 10
+   simple_mtx_destroy(&device->jm.submit_lock);
+#endif
    simple_mtx_destroy(&device->as.lock);
 
    if (device->debug.decode_ctx)
