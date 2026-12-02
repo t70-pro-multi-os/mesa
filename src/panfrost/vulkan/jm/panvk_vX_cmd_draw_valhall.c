@@ -2064,7 +2064,8 @@ panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
       const bool indirect = draw->info.indirect.buffer_dev_addr != 0;
       const uint32_t draw_count = indirect ? draw->info.indirect.draw_count : 1;
 
-      /* The poly chain takes indirect draws one at a time. */
+      /* The poly chain takes indirect draws one at a time, and sees to the
+       * count buffer of the draw call for each of them. */
       for (uint32_t i = 0; i < draw_count; i++) {
          struct panvk_draw_info info = draw->info;
 
@@ -2226,8 +2227,6 @@ panvk_per_arch(CmdDrawIndirect)(VkCommandBuffer commandBuffer, VkBuffer _buffer,
    if (drawCount == 0)
       return;
 
-   /* multiDrawIndirect is not exposed on JM, so drawCount is 1 for a valid
-    * application. More draws take the same path. */
    const struct panvk_draw_info info = {
       .vertex.count = 1,
       .instance.count = 1,
@@ -2260,6 +2259,107 @@ panvk_per_arch(CmdDrawIndexedIndirect)(VkCommandBuffer commandBuffer,
       .instance.count = 1,
       .indirect.buffer_dev_addr = panvk_buffer_gpu_ptr(buffer, offset),
       .indirect.draw_count = drawCount,
+      .indirect.stride = stride,
+      .prim = panvk_get_client_prim(cmdbuf),
+   };
+
+   panvk_cmd_draw_indirect(cmdbuf, &info);
+}
+
+/* A draw call with a count buffer that lays down more MALLOC_VERTEX jobs
+ * than this is reported as a performance problem. */
+#define PANVK_JM_COUNT_DRAW_PERF_JOBS 4096
+
+/* How many draws to lay down for a draw call with a count buffer. Each of
+ * them costs its jobs and descriptors whether the count lets it happen or
+ * not, and maxDrawCount is only bound by the size of the buffer holding the
+ * commands. The count is what a valid application keeps within
+ * maxDrawIndirectCount (VUID-vkCmdDrawIndirectCount-countBuffer-02717), so
+ * the draws past that limit can't happen.
+ *
+ * The draws the count leaves out still take memory until the command buffer
+ * is reset, the job manager walks their Null jobs, and with a geometry shader
+ * each of them has a chain of compute jobs in front of it. A draw call whose
+ * draws may take more than PANVK_JM_COUNT_DRAW_PERF_JOBS jobs, counted with
+ * the upper bound of jm_draw_max_layer_count() jobs per draw, is reported
+ * through vk_perf(). */
+static uint32_t
+clamp_max_draw_count(struct panvk_cmd_buffer *cmdbuf, uint32_t max_draw_count)
+{
+   const struct panvk_physical_device *phys_dev =
+      to_panvk_physical_device(cmdbuf->vk.base.device->physical);
+   const uint32_t draw_count =
+      MIN2(max_draw_count, phys_dev->vk.properties.maxDrawIndirectCount);
+   const uint32_t jobs_per_draw = jm_draw_max_layer_count(cmdbuf);
+
+   if ((uint64_t)draw_count * jobs_per_draw > PANVK_JM_COUNT_DRAW_PERF_JOBS) {
+      const bool gs = panvk_jm_poly_needed(cmdbuf);
+
+      vk_perf(VK_LOG_OBJS(&cmdbuf->vk.base),
+              "Indirect draw with a count buffer: %u draws of up to %u jobs "
+              "each%s are laid down, whatever the count",
+              draw_count, jobs_per_draw,
+              gs ? " and a geometry shader chain" : "");
+   }
+
+   return draw_count;
+}
+
+VKAPI_ATTR void VKAPI_CALL
+panvk_per_arch(CmdDrawIndirectCount)(VkCommandBuffer commandBuffer,
+                                     VkBuffer _buffer, VkDeviceSize offset,
+                                     VkBuffer countBuffer,
+                                     VkDeviceSize countBufferOffset,
+                                     uint32_t maxDrawCount, uint32_t stride)
+{
+   VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
+   VK_FROM_HANDLE(panvk_buffer, buffer, _buffer);
+   VK_FROM_HANDLE(panvk_buffer, count_buffer, countBuffer);
+
+   maxDrawCount = clamp_max_draw_count(cmdbuf, maxDrawCount);
+   if (maxDrawCount == 0)
+      return;
+
+   const struct panvk_draw_info info = {
+      .vertex.count = 1,
+      .instance.count = 1,
+      .indirect.buffer_dev_addr = panvk_buffer_gpu_ptr(buffer, offset),
+      .indirect.count_buffer_dev_addr =
+         panvk_buffer_gpu_ptr(count_buffer, countBufferOffset),
+      .indirect.draw_count = maxDrawCount,
+      .indirect.stride = stride,
+      .prim = panvk_get_client_prim(cmdbuf),
+   };
+
+   panvk_cmd_draw_indirect(cmdbuf, &info);
+}
+
+VKAPI_ATTR void VKAPI_CALL
+panvk_per_arch(CmdDrawIndexedIndirectCount)(VkCommandBuffer commandBuffer,
+                                            VkBuffer _buffer,
+                                            VkDeviceSize offset,
+                                            VkBuffer countBuffer,
+                                            VkDeviceSize countBufferOffset,
+                                            uint32_t maxDrawCount,
+                                            uint32_t stride)
+{
+   VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
+   VK_FROM_HANDLE(panvk_buffer, buffer, _buffer);
+   VK_FROM_HANDLE(panvk_buffer, count_buffer, countBuffer);
+
+   maxDrawCount = clamp_max_draw_count(cmdbuf, maxDrawCount);
+   if (maxDrawCount == 0)
+      return;
+
+   /* See CmdDrawIndexedIndirect() for the index buffer. */
+   const struct panvk_draw_info info = {
+      .index = panvk_draw_info_index(cmdbuf, 0),
+      .vertex.count = 1,
+      .instance.count = 1,
+      .indirect.buffer_dev_addr = panvk_buffer_gpu_ptr(buffer, offset),
+      .indirect.count_buffer_dev_addr =
+         panvk_buffer_gpu_ptr(count_buffer, countBufferOffset),
+      .indirect.draw_count = maxDrawCount,
       .indirect.stride = stride,
       .prim = panvk_get_client_prim(cmdbuf),
    };
