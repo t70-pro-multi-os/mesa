@@ -48,18 +48,12 @@ panvk_CreateCommandPool(VkDevice _device,
    return VK_SUCCESS;
 }
 
-VKAPI_ATTR void VKAPI_CALL
-panvk_DestroyCommandPool(VkDevice _device, VkCommandPool commandPool,
-                         const VkAllocationCallbacks *pAllocator)
+/* Release what the command buffers of the pool gave back to it when they
+ * were reset or destroyed: no command buffer uses it, and a command buffer
+ * that is reset is not pending, so neither does the GPU. */
+static void
+panvk_cmd_pool_release_free_resources(struct panvk_cmd_pool *pool)
 {
-   VK_FROM_HANDLE(panvk_device, device, _device);
-   VK_FROM_HANDLE(panvk_cmd_pool, pool, commandPool);
-
-   if (!pool)
-      return;
-
-   vk_command_pool_finish(&pool->vk);
-
    panvk_bo_pool_cleanup(&pool->cs_bo_pool);
    panvk_bo_pool_cleanup(&pool->desc_bo_pool);
    panvk_bo_pool_cleanup(&pool->varying_bo_pool);
@@ -71,8 +65,34 @@ panvk_DestroyCommandPool(VkDevice _device, VkCommandPool commandPool,
       list_del(&obj->node);
       vk_free(&pool->vk.alloc, obj);
    }
+}
+
+VKAPI_ATTR void VKAPI_CALL
+panvk_DestroyCommandPool(VkDevice _device, VkCommandPool commandPool,
+                         const VkAllocationCallbacks *pAllocator)
+{
+   VK_FROM_HANDLE(panvk_device, device, _device);
+   VK_FROM_HANDLE(panvk_cmd_pool, pool, commandPool);
+
+   if (!pool)
+      return;
+
+   vk_command_pool_finish(&pool->vk);
+   panvk_cmd_pool_release_free_resources(pool);
 
    vk_free2(&device->vk.alloc, pAllocator, pool);
+}
+
+VKAPI_ATTR void VKAPI_CALL
+panvk_TrimCommandPool(VkDevice _device, VkCommandPool commandPool,
+                      VkCommandPoolTrimFlags flags)
+{
+   VK_FROM_HANDLE(panvk_cmd_pool, pool, commandPool);
+
+   /* This destroys the command buffers that were freed and kept for reuse,
+    * which gives their resources back to the pool first. */
+   vk_common_TrimCommandPool(_device, commandPool, flags);
+   panvk_cmd_pool_release_free_resources(pool);
 }
 
 VKAPI_ATTR VkResult VKAPI_CALL
