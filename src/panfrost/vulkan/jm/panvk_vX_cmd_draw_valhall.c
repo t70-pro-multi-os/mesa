@@ -761,22 +761,69 @@ prepare_descs(struct panvk_cmd_buffer *cmdbuf,
    return prepare_fs_desc(cmdbuf);
 }
 
+/* Blend, depth/stencil and draw descriptors are kept across draws, in
+ * cmdbuf->state.draw_descs, and rebuilt when what they are made from changed
+ * (struct panvk_jm_draw_descs). The dirty lists below follow the ones of the
+ * CSF backend, with these differences:
+ *
+ *  - A descriptor that was never built is dirty: nothing marks the state of
+ *    a command buffer dirty when it starts.
+ *
+ *  - RENDER_STATE is in all of them: whether a depth or stencil attachment
+ *    is bound and how many render targets there are comes from the render
+ *    pass.
+ *
+ *  - The fragment shader is compared instead of going by fs_user_dirty(). A
+ *    fragment shader that is bound and that draws have no use for stays
+ *    dirty for as long as that lasts (clear_dirty_after_draw()), which is
+ *    every draw of a depth-only pass. What the descriptors depend on is the
+ *    shader get_fs() returns, and that one doesn't change then.
+ *
+ * A draw whose rasterization is discarded builds none of them but clears
+ * the dirty bits all the same: it throws the descriptors away, see
+ * jm_draw_prepare(). */
+static bool
+blend_dirty(struct panvk_cmd_buffer *cmdbuf,
+            const struct panvk_shader_variant *fs)
+{
+   const struct panvk_jm_draw_descs *descs = &cmdbuf->state.draw_descs;
+
+   return !descs->blend || descs->blend_fs != fs ||
+          dyn_gfx_state_dirty(cmdbuf, MS_ALPHA_TO_ONE_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, CB_LOGIC_OP_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, CB_LOGIC_OP) ||
+          dyn_gfx_state_dirty(cmdbuf, CB_ATTACHMENT_COUNT) ||
+          dyn_gfx_state_dirty(cmdbuf, CB_COLOR_WRITE_ENABLES) ||
+          dyn_gfx_state_dirty(cmdbuf, CB_BLEND_ENABLES) ||
+          dyn_gfx_state_dirty(cmdbuf, CB_BLEND_EQUATIONS) ||
+          dyn_gfx_state_dirty(cmdbuf, CB_WRITE_MASKS) ||
+          dyn_gfx_state_dirty(cmdbuf, CB_BLEND_CONSTANTS) ||
+          dyn_gfx_state_dirty(cmdbuf, COLOR_ATTACHMENT_MAP) ||
+          gfx_state_dirty(cmdbuf, RENDER_STATE);
+}
+
 static VkResult
 prepare_blend(struct panvk_cmd_buffer *cmdbuf,
-              const struct panvk_shader_variant *fs,
-              struct panvk_jm_draw *draw)
+              const struct panvk_shader_variant *fs)
 {
+   struct panvk_jm_draw_descs *descs = &cmdbuf->state.draw_descs;
+
+   if (!blend_dirty(cmdbuf, fs))
+      return VK_SUCCESS;
+
    uint32_t bd_count = cmdbuf->state.gfx.render.fb.layout.rt_count;
    struct pan_ptr ptr = panvk_cmd_alloc_desc_array(cmdbuf, bd_count, BLEND);
    struct mali_blend_packed *bds = ptr.cpu;
 
-   if (bd_count && !ptr.gpu)
+   assert(bd_count > 0);
+   if (!ptr.gpu)
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
 
    if (fs) {
       /* This also updates the blend descriptors stored in the FS sysvals,
        * which BLEND instructions read, so it must happen before
-       * cmd_prepare_draw_sysvals(). */
+       * cmd_prepare_draw_sysvals(). It marks the fragment FAUs dirty too,
+       * which is why it is not called for nothing. */
       VkResult result = panvk_per_arch(blend_emit_descs)(cmdbuf, bds);
       if (result != VK_SUCCESS)
          return result;
@@ -789,16 +836,41 @@ prepare_blend(struct panvk_cmd_buffer *cmdbuf,
       }
    }
 
-   draw->blend = ptr.gpu;
-   draw->blend_count = bd_count;
+   descs->blend = ptr.gpu;
+   descs->blend_count = bd_count;
+   descs->blend_fs = fs;
    return VK_SUCCESS;
+}
+
+static bool
+zsd_dirty(struct panvk_cmd_buffer *cmdbuf,
+          const struct panvk_shader_variant *fs)
+{
+   const struct panvk_jm_draw_descs *descs = &cmdbuf->state.draw_descs;
+
+   return !descs->zsd || descs->zsd_fs != fs ||
+          dyn_gfx_state_dirty(cmdbuf, DS_DEPTH_TEST_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_DEPTH_WRITE_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_DEPTH_COMPARE_OP) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_STENCIL_TEST_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_STENCIL_OP) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_STENCIL_COMPARE_MASK) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_STENCIL_WRITE_MASK) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_STENCIL_REFERENCE) ||
+          dyn_gfx_state_dirty(cmdbuf, RS_DEPTH_CLAMP_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, RS_DEPTH_CLIP_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, RS_DEPTH_BIAS_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, RS_DEPTH_BIAS_FACTORS) ||
+          gfx_state_dirty(cmdbuf, RENDER_STATE);
 }
 
 static VkResult
 prepare_zsd(struct panvk_cmd_buffer *cmdbuf,
-            const struct panvk_shader_variant *fs,
-            struct panvk_jm_draw *draw)
+            const struct panvk_shader_variant *fs)
 {
+   if (!zsd_dirty(cmdbuf, fs))
+      return VK_SUCCESS;
+
    const struct vk_dynamic_graphics_state *dyns =
       &cmdbuf->vk.dynamic_graphics_state;
    const struct vk_depth_stencil_state *ds = &dyns->ds;
@@ -852,21 +924,86 @@ prepare_zsd(struct panvk_cmd_buffer *cmdbuf,
       cfg.depth_bias_clamp = rs->depth_bias.clamp;
    }
 
-   draw->zsd = zsd.gpu;
+   cmdbuf->state.draw_descs.zsd = zsd.gpu;
+   cmdbuf->state.draw_descs.zsd_fs = fs;
    return VK_SUCCESS;
 }
 
+/* The state the flags of the DCD are computed from, apart from what is in
+ * struct panvk_jm_dcd_key. The fragment shader is in the key, and so are the
+ * blend descriptors, which get a new address whenever the blend info
+ * (any_dest_read, needs_shader) is recomputed. */
+static bool
+dcd_flags_dirty(struct panvk_cmd_buffer *cmdbuf)
+{
+   return dyn_gfx_state_dirty(cmdbuf, RS_CULL_MODE) ||
+          dyn_gfx_state_dirty(cmdbuf, RS_FRONT_FACE) ||
+          dyn_gfx_state_dirty(cmdbuf, RS_LINE_MODE) ||
+          dyn_gfx_state_dirty(cmdbuf, MS_RASTERIZATION_SAMPLES) ||
+          dyn_gfx_state_dirty(cmdbuf, MS_SAMPLE_MASK) ||
+          dyn_gfx_state_dirty(cmdbuf, MS_ALPHA_TO_COVERAGE_ENABLE) ||
+          /* writes_depth(), writes_stencil(), ds_test_always_passes() */
+          dyn_gfx_state_dirty(cmdbuf, DS_DEPTH_TEST_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_DEPTH_WRITE_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_DEPTH_COMPARE_OP) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_STENCIL_TEST_ENABLE) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_STENCIL_OP) ||
+          dyn_gfx_state_dirty(cmdbuf, DS_STENCIL_WRITE_MASK) ||
+          /* Which render targets the fragment shader reads and writes. */
+          dyn_gfx_state_dirty(cmdbuf, COLOR_ATTACHMENT_MAP) ||
+          dyn_gfx_state_dirty(cmdbuf, INPUT_ATTACHMENT_MAP) ||
+          gfx_state_dirty(cmdbuf, RENDER_STATE);
+}
+
 /* Everything in the DCD but the shader environment is shared by all the
- * layers of a draw, so it's packed once and copied in each job. */
+ * layers of a draw, and by the draws that follow until something it is made
+ * from changes: it is packed once, kept in the command buffer state and
+ * copied in each job. Must come after everything it points to was prepared:
+ * local storage, blend and depth/stencil descriptors, resource table and
+ * FAUs of the fragment shader, viewport sysvals. */
 static void
 prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
             const struct panvk_shader_variant *fs,
             struct panvk_jm_draw *draw)
 {
+   struct panvk_jm_draw_descs *descs = &cmdbuf->state.draw_descs;
    const struct vk_dynamic_graphics_state *dyns =
       &cmdbuf->vk.dynamic_graphics_state;
    const struct vk_rasterization_state *rs = &dyns->rs;
    enum mesa_prim reduced_prim = u_reduced_prim(draw->info.prim);
+   float min_z, max_z;
+
+   panvk_depth_range(&cmdbuf->state.gfx, &dyns->vp, &min_z, &max_z);
+
+   /* The key is compared as memory. */
+   struct panvk_jm_dcd_key key;
+   memset(&key, 0, sizeof(key));
+   key.tls = draw->tls;
+   key.blend = descs->blend;
+   key.blend_count = descs->blend_count;
+   key.zsd = descs->zsd;
+   key.occlusion = cmdbuf->state.gfx.occlusion_query.ptr;
+   key.occlusion_mode = cmdbuf->state.gfx.occlusion_query.mode;
+   key.reduced_prim = reduced_prim;
+   key.min_z = min_z;
+   key.max_z = max_z;
+   if (fs) {
+      key.fs_res_table = cmdbuf->state.gfx.fs.desc.res_table;
+      key.fs_spd = panvk_priv_mem_dev_addr(fs->spd);
+      key.fs_fau = cmdbuf->state.gfx.fs.push_uniforms;
+      key.fs_fau_count = fs->fau.total_count;
+   }
+
+   draw->blend = descs->blend;
+   draw->blend_count = descs->blend_count;
+   draw->zsd = descs->zsd;
+
+   if (descs->dcd.valid && !dcd_flags_dirty(cmdbuf) &&
+       !memcmp(&key, &descs->dcd.key, sizeof(key))) {
+      draw->dcd = descs->dcd.desc;
+      return;
+   }
+
    bool alpha_to_coverage = dyns->ms.alpha_to_coverage_enable;
    bool writes_z = writes_depth(cmdbuf);
    bool writes_s = writes_stencil(cmdbuf);
@@ -874,7 +1011,6 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
                      MESA_VK_RP_ATTACHMENT_ANY_COLOR_BITS;
    uint32_t rt_written = 0, rt_read = 0;
    bool msaa = dyns->ms.rasterization_samples > 1;
-   float min_z, max_z;
 
    if (reduced_prim == MESA_PRIM_LINES &&
        rs->line.mode == VK_LINE_RASTERIZATION_MODE_BRESENHAM) {
@@ -891,9 +1027,7 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
       rt_read = color_attachment_read_mask(fs, &dyns->ial, rt_mask);
    }
 
-   panvk_depth_range(&cmdbuf->state.gfx, &dyns->vp, &min_z, &max_z);
-
-   pan_pack(&draw->dcd, DRAW, cfg) {
+   pan_pack(&descs->dcd.desc, DRAW, cfg) {
       if (fs) {
          enum pan_earlyzs_zs_tilebuf_read zs_read =
             PAN_EARLYZS_ZS_TILEBUF_NOT_READ;
@@ -910,8 +1044,7 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
          cfg.flags_0.allow_forward_pixel_to_be_killed =
             !fs->info.writes_global;
 
-         bool oq = cmdbuf->state.gfx.occlusion_query.mode !=
-                   MALI_OCCLUSION_MODE_DISABLED;
+         bool oq = key.occlusion_mode != MALI_OCCLUSION_MODE_DISABLED;
          struct pan_earlyzs_state earlyzs =
             pan_earlyzs_get(fs->fs.earlyzs_lut, writes_z || writes_s || oq,
                             alpha_to_coverage, ds_test_always_passes(cmdbuf),
@@ -934,8 +1067,8 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
                                                 fs->info.fs.can_discard ||
                                                 alpha_to_coverage;
 
-         cfg.blend = draw->blend;
-         cfg.blend_count = draw->blend_count;
+         cfg.blend = key.blend;
+         cfg.blend_count = key.blend_count;
       } else {
          /* These operations need to be FORCE to benefit from the depth-only
           * pass optimizations. */
@@ -962,7 +1095,7 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
          !non_polygon && (rs->cull_mode & VK_CULL_MODE_BACK_BIT) != 0;
 
       cfg.flags_0.multisample_enable = msaa;
-      cfg.flags_0.occlusion_query = cmdbuf->state.gfx.occlusion_query.mode;
+      cfg.flags_0.occlusion_query = key.occlusion_mode;
       cfg.flags_0.alpha_to_coverage = alpha_to_coverage;
       cfg.flags_0.scissor_to_bounding_box = true;
 
@@ -975,17 +1108,21 @@ prepare_dcd(struct panvk_cmd_buffer *cmdbuf,
 
       cfg.minimum_z = min_z;
       cfg.maximum_z = max_z;
-      cfg.depth_stencil = draw->zsd;
-      cfg.occlusion = cmdbuf->state.gfx.occlusion_query.ptr;
+      cfg.depth_stencil = key.zsd;
+      cfg.occlusion = key.occlusion;
 
       if (fs) {
-         cfg.shader.resources = cmdbuf->state.gfx.fs.desc.res_table;
-         cfg.shader.shader = panvk_priv_mem_dev_addr(fs->spd);
-         cfg.shader.thread_storage = draw->tls;
-         cfg.shader.fau = cmdbuf->state.gfx.fs.push_uniforms;
-         cfg.shader.fau_count = fs->fau.total_count;
+         cfg.shader.resources = key.fs_res_table;
+         cfg.shader.shader = key.fs_spd;
+         cfg.shader.thread_storage = key.tls;
+         cfg.shader.fau = key.fs_fau;
+         cfg.shader.fau_count = key.fs_fau_count;
       }
    }
+
+   descs->dcd.key = key;
+   descs->dcd.valid = true;
+   draw->dcd = descs->dcd.desc;
 }
 
 static void
@@ -1574,12 +1711,16 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
 
    /* The blend descriptors feed the fragment shader sysvals, so they come
     * before cmd_prepare_draw_sysvals(). */
-   if (!draw->skip_raster) {
-      result = prepare_blend(cmdbuf, fs, draw);
+   if (draw->skip_raster) {
+      /* jm_draw_finish() clears dirty bits that nobody looked at on behalf
+       * of the descriptors only the rasterizer needs. */
+      memset(&cmdbuf->state.draw_descs, 0, sizeof(cmdbuf->state.draw_descs));
+   } else {
+      result = prepare_blend(cmdbuf, fs);
       if (result != VK_SUCCESS)
          return false;
 
-      result = prepare_zsd(cmdbuf, fs, draw);
+      result = prepare_zsd(cmdbuf, fs);
       if (result != VK_SUCCESS)
          return false;
    }

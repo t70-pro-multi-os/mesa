@@ -126,6 +126,53 @@ struct panvk_cmd_event_op {
    struct panvk_event *event;
 };
 
+#if PAN_ARCH == 9
+/* Descriptors of the Valhall draw path that outlive the draw they were built
+ * for, see jm/panvk_vX_cmd_draw_valhall.c. Each one is rebuilt when something
+ * it is made from changed, and reused by the draws in between. They live in
+ * the descriptor pool of the command buffer, like everything a batch points
+ * to, so a batch that ends doesn't invalidate them. */
+struct panvk_jm_draw_descs {
+   /* Blend descriptors, one per render target (a render pass has at least
+    * one, see cmd_init_render_state()), and the depth/stencil descriptor.
+    * Zero until the first ones are built. */
+   uint64_t blend;
+   uint32_t blend_count;
+   uint64_t zsd;
+
+   /* The fragment shader they were built for: what get_fs() returned, NULL
+    * if the draw had no use for one. */
+   const struct panvk_shader_variant *blend_fs;
+   const struct panvk_shader_variant *zsd_fs;
+
+   /* The DCD, without the shader environments of the vertex stage. Most of
+    * what a DCD is packed from has no dirty bit: addresses (the local storage
+    * of the batch, the descriptors above, the resource table and FAUs of the
+    * fragment shader), the primitive type of the draw, the depth range. That
+    * part is the key, and the DCD is repacked when the key differs. */
+   struct {
+      struct mali_draw_packed desc;
+      bool valid;
+
+      struct panvk_jm_dcd_key {
+         uint64_t tls;
+         uint64_t blend;
+         uint64_t zsd;
+         uint64_t occlusion;
+         uint64_t fs_res_table;
+         uint64_t fs_spd;
+         uint64_t fs_fau;
+         uint32_t blend_count;
+         uint32_t fs_fau_count;
+         uint32_t occlusion_mode;
+         enum mesa_prim reduced_prim;
+         float min_z;
+         float max_z;
+      } key;
+   } dcd;
+};
+#endif
+
 struct panvk_cmd_buffer {
    struct vk_command_buffer vk;
 
@@ -147,6 +194,8 @@ struct panvk_cmd_buffer {
       /* Counters of the active queries, see panvk_cmd_query.h. Graphics and
        * compute alike: a pipeline statistics query counts both. */
       struct panvk_jm_query_state queries;
+
+      struct panvk_jm_draw_descs draw_descs;
 #endif
    } state;
 };
