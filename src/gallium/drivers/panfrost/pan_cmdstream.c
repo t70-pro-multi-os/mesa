@@ -3578,8 +3578,11 @@ panfrost_draw_indirect(struct pipe_context *pipe,
 {
    struct panfrost_context *ctx = pan_context(pipe);
 
+   /* Transform feedback offsets and generated primitives are counted on the
+    * CPU, from the draw parameters. */
    if (!PAN_GPU_SUPPORTS_DRAW_INDIRECT ||
        panfrost_occlusion_query_active(ctx) ||
+       panfrost_prims_generated_query_active(ctx) ||
        ctx->streamout.num_targets) {
       util_draw_indirect(pipe, info, drawid_offset, indirect);
       perf_debug(ctx, "Emulating indirect draw on the CPU");

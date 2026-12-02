@@ -168,6 +168,8 @@ struct panfrost_context {
    bool active_queries;
    uint64_t prims_generated;
    uint64_t tf_prims_generated;
+   /* Number of PRIMITIVES_GENERATED queries between begin and end. */
+   unsigned prims_generated_queries;
    uint64_t draw_calls;
    struct panfrost_query *occlusion_query;
 
@@ -637,6 +639,16 @@ static inline bool
 panfrost_occlusion_query_active(struct panfrost_context *ctx)
 {
    return ctx->occlusion_query && ctx->active_queries;
+}
+
+/* Whether the primitives of a draw are being counted for a
+ * PRIMITIVES_GENERATED query. They are counted on the CPU, from the draw
+ * parameters, see panfrost_statistics_record(). PRIMITIVES_EMITTED is counted
+ * the same way, but only while stream output targets are bound. */
+static inline bool
+panfrost_prims_generated_query_active(struct panfrost_context *ctx)
+{
+   return ctx->prims_generated_queries && ctx->active_queries;
 }
 
 void panfrost_set_batch_masks_blend(struct panfrost_batch *batch);
