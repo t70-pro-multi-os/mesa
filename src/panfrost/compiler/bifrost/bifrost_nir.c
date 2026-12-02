@@ -571,17 +571,48 @@ bi_fetch_sample_id(nir_builder *b)
 }
 
 static bool
-bi_lower_load_output(nir_builder *b, nir_intrinsic_instr *intr,
-                     UNUSED void *data)
+bi_lower_load_output(nir_builder *b, nir_intrinsic_instr *intr, void *data)
 {
+   ASSERTED const unsigned *arch = data;
+
    if (intr->intrinsic != nir_intrinsic_load_output)
       return false;
 
-   unsigned loc = nir_intrinsic_io_semantics(intr).location;
-   assert(loc >= FRAG_RESULT_DATA0);
-   unsigned rt = loc - FRAG_RESULT_DATA0;
+   nir_io_semantics sem = nir_intrinsic_io_semantics(intr);
+   unsigned loc = sem.location;
 
    b->cursor = nir_before_instr(&intr->instr);
+
+   if (loc == FRAG_RESULT_DEPTH || loc == FRAG_RESULT_STENCIL) {
+      /* Depth/stencil framebuffer fetch reads the Z/S tile buffer. As the
+       * preload shaders of pan_fb_nir.c do, this assumes that a zero
+       * conversion descriptor returns depth as a 32-bit float and stencil in
+       * the low 8 bits from v9 on. Before v9 the conversion depends on the
+       * Z/S format.
+       */
+      assert(*arch >= 9);
+      bool depth = loc == FRAG_RESULT_DEPTH;
+      nir_def *val = nir_load_tile_pan(
+         b, 1, 32, pan_nir_tile_location_sample(b, loc, bi_fetch_sample_id(b)),
+         pan_nir_tile_default_coverage(b), nir_imm_int(b, 0),
+         .dest_type = depth ? nir_type_float32 : nir_type_uint32,
+         .io_semantics = sem);
+
+      /* Only the low 8 bits of a stencil load are defined. */
+      if (!depth)
+         val = nir_iand_imm(b, val, BITFIELD_MASK(8));
+
+      if (intr->def.bit_size != 32) {
+         val = depth ? nir_f2fN(b, val, intr->def.bit_size)
+                     : nir_u2uN(b, val, intr->def.bit_size);
+      }
+
+      nir_def_replace(&intr->def, val);
+      return true;
+   }
+
+   assert(loc >= FRAG_RESULT_DATA0);
+   unsigned rt = loc - FRAG_RESULT_DATA0;
 
    nir_def *conversion = nir_load_rt_conversion_pan(
       b, .base = rt, .src_type = nir_intrinsic_dest_type(intr));
@@ -598,13 +629,13 @@ bi_lower_load_output(nir_builder *b, nir_intrinsic_instr *intr,
 }
 
 static bool
-bifrost_nir_lower_load_output(nir_shader *nir)
+bifrost_nir_lower_load_output(nir_shader *nir, unsigned arch)
 {
    assert(nir->info.stage == MESA_SHADER_FRAGMENT);
 
    return nir_shader_intrinsics_pass(
       nir, bi_lower_load_output,
-      nir_metadata_control_flow, NULL);
+      nir_metadata_control_flow, &arch);
 }
 
 static bool
@@ -848,7 +879,7 @@ bifrost_postprocess_nir(nir_shader *nir,
 
       NIR_PASS(_, nir, nir_lower_mediump_io, nir_var_shader_out, 0, false);
 
-      NIR_PASS(_, nir, bifrost_nir_lower_load_output);
+      NIR_PASS(_, nir, bifrost_nir_lower_load_output, gpu_arch);
 
       /* Collect format varyings */
       pan_varying_collect_formats(&info->varyings.formats, nir, gpu_arch,
