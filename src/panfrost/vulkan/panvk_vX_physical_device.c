@@ -36,7 +36,10 @@
 static bool
 has_geometry_shaders(const struct panvk_instance *instance)
 {
-   return instance->drirc.misc.enable_gs_xfb;
+   /* Geometry shaders run as compute variants dispatched with 1x1x1
+    * workgroups that rely on workgroup merging, which Bifrost doesn't have,
+    * and the Bifrost draw path has no job chain for them. */
+   return PAN_ARCH >= 9 && instance->drirc.misc.enable_gs_xfb;
 }
 
 /* On v9, a draw whose last pre-rasterization stage writes gl_ViewportIndex
