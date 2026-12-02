@@ -626,7 +626,6 @@ prepare_vs_driver_set(struct panvk_cmd_buffer *cmdbuf, uint32_t repeat_count)
 
    vs_desc_state->driver_set.dev_addr = driver_set.gpu;
    vs_desc_state->driver_set.size = desc_count * PANVK_DESCRIPTOR_SIZE;
-   gfx_state_set_dirty(cmdbuf, DESC_STATE);
    return VK_SUCCESS;
 }
 
@@ -675,8 +674,11 @@ hw_vs_attribs_gpu_patched(struct panvk_cmd_buffer *cmdbuf,
    return draw->instance_attribs != 0 && hw_vs_is_api_vs(cmdbuf);
 }
 
+/* Whether the driver set of the API vertex shader must be rebuilt. Of the
+ * bound descriptor sets, it only holds copies of the dynamic buffers: binding
+ * other sets is only a matter of resource table for a shader that has none. */
 static bool
-vs_desc_dirty(struct panvk_cmd_buffer *cmdbuf, bool indirect)
+vs_driver_set_dirty(struct panvk_cmd_buffer *cmdbuf, bool indirect)
 {
    /* Indirect draws patch the per-instance attribute offsets on the GPU, so
     * they need their own copy of the descriptors. */
@@ -684,11 +686,14 @@ vs_desc_dirty(struct panvk_cmd_buffer *cmdbuf, bool indirect)
        (indirect || gfx_state_dirty(cmdbuf, BASE_INSTANCE)))
       return true;
 
-   return dyn_gfx_state_dirty(cmdbuf, VI) ||
-          dyn_gfx_state_dirty(cmdbuf, VI_BINDINGS_VALID) ||
-          dyn_gfx_state_dirty(cmdbuf, VI_BINDING_STRIDES) ||
-          gfx_state_dirty(cmdbuf, VB) || gfx_state_dirty(cmdbuf, VS) ||
-          gfx_state_dirty(cmdbuf, DESC_STATE);
+   if (dyn_gfx_state_dirty(cmdbuf, VI) ||
+       dyn_gfx_state_dirty(cmdbuf, VI_BINDINGS_VALID) ||
+       dyn_gfx_state_dirty(cmdbuf, VI_BINDING_STRIDES) ||
+       gfx_state_dirty(cmdbuf, VB) || gfx_state_dirty(cmdbuf, VS))
+      return true;
+
+   return gfx_state_dirty(cmdbuf, DESC_STATE) &&
+          cmdbuf->state.gfx.vs.shader->desc_info.dyn_bufs.count > 0;
 }
 
 /* Driver set and resource table of the API vertex shader. info is the draw
@@ -697,38 +702,41 @@ static VkResult
 prepare_vs_desc(struct panvk_cmd_buffer *cmdbuf,
                 const struct panvk_draw_info *info)
 {
+   struct panvk_shader_desc_state *vs_desc_state = &cmdbuf->state.gfx.vs.desc;
    const bool indirect = info->indirect.buffer_dev_addr != 0;
 
    prepare_vi(cmdbuf);
 
-   if (!vs_desc_dirty(cmdbuf, indirect))
+   if (vs_driver_set_dirty(cmdbuf, indirect)) {
+      /* When the GPU writes the per-instance attribute offsets, each draw of
+       * the call may end up with different ones: give each of them its own
+       * driver set, and its own resource table to point to it. Draw i uses
+       * res_table + i * (panvk_shader_res_table_count() * pan_size(RESOURCE))
+       * and driver_set.dev_addr + i * driver_set.size.
+       *
+       * As on CSF, a non-zero repeat count also means that the descriptors
+       * can't be reused by the next draw, which jm_draw_finish() sees to by
+       * leaving BASE_INSTANCE dirty after an indirect draw: the driver set
+       * is always rebuilt then, and the repeat count of the resource table
+       * below is that of the driver set. */
+      cmdbuf->state.gfx.vs.desc_repeat_count =
+         gpu_patches_instance_attribs(cmdbuf, indirect)
+            ? info->indirect.draw_count
+            : 0;
+
+      VkResult result = prepare_vs_driver_set(
+         cmdbuf, MAX2(cmdbuf->state.gfx.vs.desc_repeat_count, 1));
+      if (result != VK_SUCCESS)
+         return result;
+   } else if (!gfx_state_dirty(cmdbuf, DESC_STATE) && vs_desc_state->res_table) {
       return VK_SUCCESS;
+   }
 
-   /* When the GPU writes the per-instance attribute offsets, each draw of
-    * the call may end up with different ones: give each of them its own
-    * driver set, and its own resource table to point to it. Draw i uses
-    * res_table + i * (panvk_shader_res_table_count() * pan_size(RESOURCE))
-    * and driver_set.dev_addr + i * driver_set.size.
-    *
-    * As on CSF, a non-zero repeat count also means that the descriptors
-    * can't be reused by the next draw, which jm_draw_finish() sees to by
-    * leaving BASE_INSTANCE dirty after an indirect draw. */
-   cmdbuf->state.gfx.vs.desc_repeat_count =
-      gpu_patches_instance_attribs(cmdbuf, indirect)
-         ? info->indirect.draw_count
-         : 0;
-
-   const uint32_t repeat_count =
-      MAX2(cmdbuf->state.gfx.vs.desc_repeat_count, 1);
-
-   VkResult result = prepare_vs_driver_set(cmdbuf, repeat_count);
-   if (result != VK_SUCCESS)
-      return result;
-
+   /* The resource table points to the driver set and to the bound sets. */
    return panvk_per_arch(cmd_prepare_shader_res_table)(
       cmdbuf, &cmdbuf->state.gfx.desc_state,
-      &cmdbuf->state.gfx.vs.shader->desc_info, &cmdbuf->state.gfx.vs.desc,
-      repeat_count);
+      &cmdbuf->state.gfx.vs.shader->desc_info, vs_desc_state,
+      MAX2(cmdbuf->state.gfx.vs.desc_repeat_count, 1));
 }
 
 static void
@@ -813,15 +821,15 @@ prepare_fs_driver_set(struct panvk_cmd_buffer *cmdbuf)
 
    fs_desc_state->driver_set.dev_addr = driver_set.gpu;
    fs_desc_state->driver_set.size = desc_count * PANVK_DESCRIPTOR_SIZE;
-   gfx_state_set_dirty(cmdbuf, DESC_STATE);
    return VK_SUCCESS;
 }
 
 static VkResult
 prepare_fs_desc(struct panvk_cmd_buffer *cmdbuf)
 {
-   if (!fs_user_dirty(cmdbuf) && !hw_vs_user_dirty(cmdbuf) &&
-       !gfx_state_dirty(cmdbuf, DESC_STATE))
+   const bool shaders_dirty = fs_user_dirty(cmdbuf) || hw_vs_user_dirty(cmdbuf);
+
+   if (!shaders_dirty && !gfx_state_dirty(cmdbuf, DESC_STATE))
       return VK_SUCCESS;
 
    const struct panvk_shader *fs = get_fs(cmdbuf);
@@ -832,9 +840,16 @@ prepare_fs_desc(struct panvk_cmd_buffer *cmdbuf)
       return VK_SUCCESS;
    }
 
-   VkResult result = prepare_fs_driver_set(cmdbuf);
-   if (result != VK_SUCCESS)
-      return result;
+   /* The driver set holds the varying descriptors, made from the outputs of
+    * the hardware vertex stage, and copies of the dynamic buffers of the
+    * bound sets. Binding other sets only changes the resource table of a
+    * shader that has no dynamic buffer. */
+   if (shaders_dirty || !fs_desc_state->driver_set.dev_addr ||
+       fs->desc_info.dyn_bufs.count > 0) {
+      VkResult result = prepare_fs_driver_set(cmdbuf);
+      if (result != VK_SUCCESS)
+         return result;
+   }
 
    return panvk_per_arch(cmd_prepare_shader_res_table)(
       cmdbuf, &cmdbuf->state.gfx.desc_state, &fs->desc_info, fs_desc_state, 1);

@@ -144,13 +144,14 @@ prepare_poly_shader_driver_set(struct panvk_cmd_buffer *cmdbuf,
 
    shader_desc_state->driver_set.dev_addr = driver_set.gpu;
    shader_desc_state->driver_set.size = desc_count * PANVK_DESCRIPTOR_SIZE;
-   gfx_state_set_dirty(cmdbuf, DESC_STATE);
    return VK_SUCCESS;
 }
 
+/* shader_dirty: the shader changed. Otherwise the bound descriptor sets did,
+ * which only touches the driver set through the dynamic buffers. */
 static VkResult
 prepare_poly_shader_desc(struct panvk_cmd_buffer *cmdbuf,
-                         const struct panvk_shader *shader,
+                         const struct panvk_shader *shader, bool shader_dirty,
                          struct panvk_shader_desc_state *shader_desc_state)
 {
    if (!shader) {
@@ -158,10 +159,13 @@ prepare_poly_shader_desc(struct panvk_cmd_buffer *cmdbuf,
       return VK_SUCCESS;
    }
 
-   VkResult result =
-      prepare_poly_shader_driver_set(cmdbuf, shader, shader_desc_state);
-   if (result != VK_SUCCESS)
-      return result;
+   if (shader_dirty || !shader_desc_state->driver_set.dev_addr ||
+       shader->desc_info.dyn_bufs.count > 0) {
+      VkResult result =
+         prepare_poly_shader_driver_set(cmdbuf, shader, shader_desc_state);
+      if (result != VK_SUCCESS)
+         return result;
+   }
 
    return panvk_per_arch(cmd_prepare_shader_res_table)(
       cmdbuf, &cmdbuf->state.gfx.desc_state, &shader->desc_info,
@@ -175,6 +179,7 @@ prepare_gs_desc(struct panvk_cmd_buffer *cmdbuf)
       return VK_SUCCESS;
 
    return prepare_poly_shader_desc(cmdbuf, cmdbuf->state.gfx.gs.shader,
+                                   gfx_state_dirty(cmdbuf, GS),
                                    &cmdbuf->state.gfx.gs.desc);
 }
 
@@ -185,6 +190,7 @@ prepare_tcs_desc(struct panvk_cmd_buffer *cmdbuf)
       return VK_SUCCESS;
 
    return prepare_poly_shader_desc(cmdbuf, cmdbuf->state.gfx.tcs.shader,
+                                   gfx_state_dirty(cmdbuf, TCS),
                                    &cmdbuf->state.gfx.tcs.desc);
 }
 
@@ -195,6 +201,7 @@ prepare_tes_desc(struct panvk_cmd_buffer *cmdbuf)
       return VK_SUCCESS;
 
    return prepare_poly_shader_desc(cmdbuf, cmdbuf->state.gfx.tes.shader,
+                                   gfx_state_dirty(cmdbuf, TES),
                                    &cmdbuf->state.gfx.tes.desc);
 }
 
