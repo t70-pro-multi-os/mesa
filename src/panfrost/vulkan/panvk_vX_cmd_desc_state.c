@@ -26,33 +26,49 @@
 #include "vk_command_buffer.h"
 #include "vk_command_pool.h"
 
-static void
+/* Returns whether the bound sets or their dynamic offsets changed. Binding
+ * the set that is already bound, with the same dynamic offsets, leaves every
+ * descriptor that was made from it valid: what the GPU reads from the set
+ * itself is read when the shader runs, and the dynamic buffers of a set
+ * can't be updated while it is bound to a command buffer that is being
+ * recorded. */
+static bool
 cmd_desc_state_bind_sets(struct panvk_descriptor_state *desc_state,
                          const VkBindDescriptorSetsInfoKHR *info)
 {
+   bool changed = desc_state->active_model != PANVK_DESCRIPTOR_MODEL_SETS;
    unsigned dynoffset_idx = 0;
+
    for (unsigned i = 0; i < info->descriptorSetCount; ++i) {
       unsigned set_idx = i + info->firstSet;
       VK_FROM_HANDLE(panvk_descriptor_set, set, info->pDescriptorSets[i]);
 
-      /* Invalidate the push set. */
-      if (desc_state->sets[set_idx] &&
-          desc_state->sets[set_idx] == desc_state->push_sets[set_idx])
-         desc_state->push_sets[set_idx]->descs.dev = 0;
+      if (desc_state->sets[set_idx] != set) {
+         /* Invalidate the push set. */
+         if (desc_state->sets[set_idx] &&
+             desc_state->sets[set_idx] == desc_state->push_sets[set_idx])
+            desc_state->push_sets[set_idx]->descs.dev = 0;
 
-      desc_state->sets[set_idx] = set;
-      desc_state->active_model = PANVK_DESCRIPTOR_MODEL_SETS;
+         desc_state->sets[set_idx] = set;
+         changed = true;
+      }
 
       if (set) {
          for (unsigned b = 0; b < set->layout->dyn_buf_count; b++) {
-            desc_state->dyn_buf_offsets[set_idx][b] =
-               info->pDynamicOffsets[dynoffset_idx++];
+            const uint32_t offset = info->pDynamicOffsets[dynoffset_idx++];
+
+            if (desc_state->dyn_buf_offsets[set_idx][b] != offset) {
+               desc_state->dyn_buf_offsets[set_idx][b] = offset;
+               changed = true;
+            }
          }
          desc_state->dyn_ssbos[set_idx] = set->layout->dyn_ssbos;
       }
    }
 
+   desc_state->active_model = PANVK_DESCRIPTOR_MODEL_SETS;
    assert(dynoffset_idx == info->dynamicOffsetCount);
+   return changed;
 }
 
 static struct panvk_descriptor_set *
@@ -369,19 +385,16 @@ panvk_per_arch(CmdBindDescriptorSets2KHR)(
 {
    VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
 
-   /* TODO: Invalidate only if the shader tables are disturbed */
    if (pBindDescriptorSetsInfo->stageFlags & VK_SHADER_STAGE_ALL_GRAPHICS) {
-      cmd_desc_state_bind_sets(&cmdbuf->state.gfx.desc_state,
-                               pBindDescriptorSetsInfo);
-
-      gfx_state_set_dirty(cmdbuf, DESC_STATE);
+      if (cmd_desc_state_bind_sets(&cmdbuf->state.gfx.desc_state,
+                                   pBindDescriptorSetsInfo))
+         gfx_state_set_dirty(cmdbuf, DESC_STATE);
    }
 
    if (pBindDescriptorSetsInfo->stageFlags & VK_SHADER_STAGE_COMPUTE_BIT) {
-      cmd_desc_state_bind_sets(&cmdbuf->state.compute.desc_state,
-                               pBindDescriptorSetsInfo);
-
-      compute_state_set_dirty(cmdbuf, DESC_STATE);
+      if (cmd_desc_state_bind_sets(&cmdbuf->state.compute.desc_state,
+                                   pBindDescriptorSetsInfo))
+         compute_state_set_dirty(cmdbuf, DESC_STATE);
    }
 }
 
