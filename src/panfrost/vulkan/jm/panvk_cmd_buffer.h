@@ -150,6 +150,10 @@ struct panvk_batch {
       uint32_t capacity;
       uint32_t job_count;
    } cond_render;
+
+   /* The batch has draws that aren't vk_meta's, which depend on the
+    * provoking vertex mode of its tiler contexts. */
+   bool has_app_draws;
 #endif
 };
 

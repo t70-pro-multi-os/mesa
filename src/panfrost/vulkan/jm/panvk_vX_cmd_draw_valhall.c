@@ -371,18 +371,43 @@ set_provoking_vertex_mode(struct panvk_cmd_buffer *cmdbuf,
       state->render.first_provoking_vertex = U_TRISTATE_YES;
 }
 
+/* Give the tiler contexts of the current batch another provoking vertex
+ * mode. The framebuffer descriptors follow when the batch is closed. */
+static void
+set_tiler_provoking_vertex(struct panvk_cmd_buffer *cmdbuf, bool first)
+{
+   struct panvk_batch *batch = cmdbuf->cur_batch;
+   struct mali_tiler_context_packed *ctxs = batch->tiler.ctx_descs.cpu;
+
+   pan_unpack(&batch->tiler.ctx_templ, TILER_CONTEXT, ctx);
+   ctx.first_provoking_vertex = first;
+   pan_pack(&batch->tiler.ctx_templ, TILER_CONTEXT, cfg) {
+      cfg = ctx;
+   }
+
+   for (uint32_t i = 0; i < cmdbuf->state.gfx.render.layer_count; i++)
+      memcpy(&ctxs[i], &batch->tiler.ctx_templ, sizeof(*ctxs));
+}
+
 /* All the draws of a batch share the provoking vertex mode of its tiler
  * contexts and framebuffer descriptors. A draw that wants the other mode
  * after the batch got its tiler contexts starts a new batch: the render pass
  * goes on there, its attachments stored and loaded again as after a barrier.
  * This lets the mode change within a render pass, from one pipeline to the
- * next or through vkCmdSetProvokingVertexModeEXT(). vk_meta draws take the
- * mode of the batch. Call this before anything of the draw is queued: it may
- * close the current batch. */
+ * next or through vkCmdSetProvokingVertexModeEXT().
+ *
+ * vk_meta draws don't depend on the mode, they take the one of the batch.
+ * While a batch has nothing else, its tiler contexts change mode in place
+ * instead: a clear of the attachments in front of the draws doesn't cost a
+ * new batch.
+ *
+ * Call this before anything of the draw is queued: it may close the current
+ * batch. */
 static void
 split_batch_on_provoking_vertex_change(struct panvk_cmd_buffer *cmdbuf)
 {
    struct panvk_cmd_graphics_state *state = &cmdbuf->state.gfx;
+   struct panvk_batch *batch = cmdbuf->cur_batch;
 
    if (state->vk_meta ||
        state->render.first_provoking_vertex == U_TRISTATE_UNSET)
@@ -400,9 +425,14 @@ split_batch_on_provoking_vertex_change(struct panvk_cmd_buffer *cmdbuf)
    if (state->render.first_provoking_vertex == first_provoking_vertex)
       return;
 
-   if (cmdbuf->cur_batch && cmdbuf->cur_batch->tiler.ctx_descs.gpu) {
-      panvk_per_arch(cmd_close_batch)(cmdbuf);
-      panvk_per_arch(cmd_open_batch)(cmdbuf);
+   if (batch && batch->tiler.ctx_descs.gpu) {
+      if (batch->has_app_draws) {
+         panvk_per_arch(cmd_close_batch)(cmdbuf);
+         panvk_per_arch(cmd_open_batch)(cmdbuf);
+      } else {
+         set_tiler_provoking_vertex(cmdbuf,
+                                    first_provoking_vertex == U_TRISTATE_YES);
+      }
    }
 
    state->render.first_provoking_vertex = first_provoking_vertex;
@@ -2337,10 +2367,8 @@ clamp_index_count(const struct panvk_cmd_buffer *cmdbuf, uint32_t first_index,
 }
 
 static void
-panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
+queue_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
 {
-   split_batch_on_provoking_vertex_change(cmdbuf);
-
    /* Statistics count the draw of the application, whatever it becomes,
     * rasterizer discard included. */
    panvk_per_arch(jm_query_count_draw)(cmdbuf, &draw->info, draw->first_draw);
@@ -2375,6 +2403,21 @@ panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
       return;
 
    panvk_per_arch(jm_draw_finish)(cmdbuf, draw);
+}
+
+static void
+panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
+{
+   split_batch_on_provoking_vertex_change(cmdbuf);
+
+   queue_draw(cmdbuf, draw);
+
+   /* The batch the draw ended up in, after the splits it may have caused.
+    * A draw with rasterization discarded doesn't use the tiler contexts. */
+   if (!cmdbuf->state.gfx.vk_meta &&
+       !cmdbuf->vk.dynamic_graphics_state.rs.rasterizer_discard_enable &&
+       cmdbuf->cur_batch)
+      cmdbuf->cur_batch->has_app_draws = true;
 }
 
 VKAPI_ATTR void VKAPI_CALL
