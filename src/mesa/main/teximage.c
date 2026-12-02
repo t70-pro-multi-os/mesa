@@ -1445,6 +1445,24 @@ _mesa_target_can_be_compressed(const struct gl_context *ctx, GLenum target,
    mesa_format format = _mesa_glenum_to_compressed_format(ctx, intFormat);
    enum mesa_format_layout layout = _mesa_get_format_layout(format);
 
+   /* From the OES_texture_compression_astc spec:
+    *
+    *    "If internalformat is a 3D ASTC format, CompressedTexImage2D will
+    *     generate an INVALID_OPERATION error."
+    *
+    *    "If internalformat is a 3D ASTC format and target is not TEXTURE_3D,
+    *     CompressedTexImage3D will generate an INVALID_OPERATION error."
+    *
+    * 3D blocks can only be used with 3D textures, whatever the function.
+    */
+   if (layout == MESA_FORMAT_LAYOUT_ASTC) {
+      GLuint bw, bh, bd;
+
+      _mesa_get_format_block_size_3d(format, &bw, &bh, &bd);
+      if (bd > 1 && target != GL_TEXTURE_3D && target != GL_PROXY_TEXTURE_3D)
+         return write_error(error, GL_INVALID_OPERATION);
+   }
+
    switch (target) {
    case GL_TEXTURE_2D:
    case GL_PROXY_TEXTURE_2D:
