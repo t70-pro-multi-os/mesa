@@ -2010,7 +2010,7 @@ panvk_compile_shader(struct panvk_device *dev,
    }
 
    case MESA_SHADER_GEOMETRY: {
-      /* TODO: Multiview */
+      /* compile_shaders() refuses geometry shaders with multiview. */
       assert(inputs.view_mask == 0);
 
       nir_shader *main = info->nir;
@@ -2258,6 +2258,22 @@ compile_shaders(struct vk_device *vk_dev, uint32_t shader_count,
    uint32_t noperspective_varyings = 0;
    VkResult result;
    int32_t i;
+
+   /* multiviewGeometryShader is not supported: the compute stages that
+    * emulate a geometry shader run once per draw, whatever the view mask. A
+    * pipeline that combines the two anyway is invalid usage. It is refused
+    * as a whole with VK_ERROR_VALIDATION_FAILED, the result for invalid
+    * usage the implementation detects, before any of its stages is compiled
+    * for a view mask it can't honour. */
+   if (state && state->rp && state->mv->view_mask != 0) {
+      for (uint32_t s = 0; s < shader_count; s++) {
+         if (infos[s].stage == MESA_SHADER_GEOMETRY) {
+            result = panvk_error(dev, VK_ERROR_VALIDATION_FAILED);
+            i = 0;
+            goto err_cleanup;
+         }
+      }
+   }
 
    /* If we are linking VS and FS, we can use the static interpolation
     * qualifiers from the FS in the VS.  Vulkan runtime passes us shaders in

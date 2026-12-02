@@ -1007,8 +1007,13 @@ poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
    /* TODO: tessellation */
    assert(!cmdbuf->state.gfx.tcs.shader && !cmdbuf->state.gfx.tes.shader);
 
-   /* TODO: multiview. The feature (multiviewGeometryShader) is off. */
-   assert(cmdbuf->state.gfx.render.view_mask == 0);
+   /* multiviewGeometryShader is not supported: the stages below run once,
+    * only the hardware vertex stage would be replayed for each view.
+    * compile_shaders() refuses pipelines that combine a geometry shader with
+    * a view mask, and a draw that gets here with one regardless draws
+    * nothing. */
+   if (cmdbuf->state.gfx.render.view_mask != 0)
+      return false;
 
    /* panvk_cmd_draw() hands the draws of an indirect draw call over one at a
     * time, each with its index in its draw call as first_draw. */
