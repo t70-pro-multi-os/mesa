@@ -52,6 +52,8 @@ struct panvk_jm_deferred_write {
    uint64_t value;
 };
 
+struct panlib_jm_predicate_table;
+
 struct panvk_batch {
    struct list_head node;
    struct util_dynarray jobs;
@@ -123,6 +125,31 @@ struct panvk_batch {
       bool heap_ready;
       uint32_t heap_draws;
    } poly;
+
+   /* The table of predicated jobs that is being filled, see
+    * panvk_jm_add_predicated_job() in panvk_cmd_jobs.h. */
+   struct {
+      /* Index of the job that walks the table, zero while the batch has no
+       * table. */
+      unsigned patcher;
+
+      /* Index of the job the patcher waits for, zero for none. */
+      unsigned dep;
+
+      /* Index of the last job of the table, the patcher if it is empty. The
+       * table only takes another job while this is the last job of the
+       * chain. */
+      unsigned last_job;
+
+      /* The predicate the patcher was given. */
+      uint64_t pred_addr;
+      uint32_t pred_inverted;
+
+      /* The table, how many jobs it has room for, and how many it holds. */
+      struct panlib_jm_predicate_table *table;
+      uint32_t capacity;
+      uint32_t job_count;
+   } cond_render;
 #endif
 };
 
@@ -207,6 +234,16 @@ struct panvk_cmd_buffer {
       struct panvk_jm_query_state queries;
 
       struct panvk_jm_draw_descs draw_descs;
+
+      /* VK_EXT_conditional_rendering. While enabled, the draws and
+       * dispatches that are recorded only run if the 32-bit value at addr is
+       * non-zero, or zero if inverted, when the GPU gets to them. See
+       * panvk_jm_cmd_predicate() in panvk_cmd_jobs.h. */
+      struct {
+         bool enabled;
+         bool inverted;
+         uint64_t addr;
+      } cond_render;
 #endif
    } state;
 };

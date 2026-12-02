@@ -115,6 +115,45 @@
  *    patcher. Keep arrays reasonably small, see
  *    panvk_jm_draws_per_helper().
  *
+ * 6. Predicated jobs (v9). While conditional rendering is enabled
+ *    (VK_EXT_conditional_rendering), the draws and dispatches of the
+ *    application only run if a 32-bit value in one of its buffers says so,
+ *    and that value is only known when the GPU gets there: an earlier job
+ *    may write it. The job manager can't skip a job on a condition, so
+ *    another job has to turn it into a Null job before it starts, which
+ *    makes every such job a GPU-patched job (rule 4). There are two kinds:
+ *
+ *    a. The job has a patcher anyway: an indirect draw or dispatch, a job
+ *       sized by the setup stage of a poly chain. The patcher is given
+ *       panvk_jm_cmd_predicate() and leaves a Null job if it fails.
+ *
+ *    b. The CPU emits the job complete: a direct draw or dispatch, the
+ *       compute jobs of a direct poly chain. Queue it with
+ *       panvk_jm_add_predicated_job() where panvk_jm_add_job() would be
+ *       used. With a predicate, the job is recorded in a table, and one
+ *       patcher queued ahead of the jobs of the table (the kernel
+ *       panlib_jm_predicate_jobs, libpan/jm_predicate.cl) gives each of them
+ *       its type or Null. Consecutive predicated jobs share a table, hence
+ *       a patcher: the CPU keeps filling the table after the patcher is
+ *       queued. All those jobs have Suppress Prefetch (rule 4b), and a
+ *       table is closed as soon as anything else gets queued behind it.
+ *
+ *    A patcher reads the predicate when it runs, which can be before the jobs
+ *    queued ahead of it are done. That is enough: a write only has to be
+ *    visible to conditional rendering after a pipeline barrier, an event or
+ *    another submission, and each of those ends the batch, so the predicate
+ *    is never written by a job of the chain that reads it. Two patchers of
+ *    one conditional rendering block can read different values if the
+ *    buffer is written between their batches, which the extension allows.
+ *
+ *    The jobs of a table give dependency slot 1 up for the patcher (slot 2
+ *    stays theirs). The patcher waits for the job the first of them had
+ *    there, and a job whose slot 1 holds another job queued before the
+ *    patcher starts a new table.
+ *
+ *    The patchers of kind b take job indices (rule 1): count
+ *    panvk_jm_predicate_patcher_count() in.
+ *
  * Debug switches
  * --------------
  *
@@ -552,14 +591,67 @@ struct panvk_jm_predicate {
 };
 
 /* The predicate the draws and dispatches of the command buffer are subject to
- * right now. Every call to a kernel that patches a job passes what this
- * returns, so this is the only thing to change on the CPU side to predicate
- * indirect draws and dispatches. Always "no predicate":
- * VK_EXT_conditional_rendering is not implemented on JM. */
+ * right now (rule 6). Every call to a kernel that patches a job of the
+ * application passes what this returns. There is never one on Bifrost, whose
+ * draw path doesn't predicate its jobs. */
 static inline struct panvk_jm_predicate
 panvk_jm_cmd_predicate(UNUSED const struct panvk_cmd_buffer *cmdbuf)
 {
+#if PAN_ARCH >= 9
+   if (cmdbuf->state.cond_render.enabled) {
+      return (struct panvk_jm_predicate){
+         .addr = cmdbuf->state.cond_render.addr,
+         .inverted = cmdbuf->state.cond_render.inverted,
+      };
+   }
+#endif
+
    return (struct panvk_jm_predicate){0};
+}
+
+/* How many patchers panvk_jm_add_predicated_job() may queue for job_count
+ * jobs, to reserve their job indices: as many as there are jobs if each of
+ * them needs a table of its own, none without a predicate. */
+static inline unsigned
+panvk_jm_predicate_patcher_count(const struct panvk_cmd_buffer *cmdbuf,
+                                 unsigned job_count)
+{
+   return panvk_jm_cmd_predicate(cmdbuf).addr ? job_count : 0;
+}
+
+#if PAN_ARCH >= 9
+/* panvk_jm_add_predicated_job() when there is a predicate, see
+ * jm/panvk_vX_cmd_cond_render.c. */
+unsigned panvk_per_arch(jm_cond_render_add_job)(
+   struct panvk_cmd_buffer *cmdbuf, enum mali_job_type type, unsigned flags,
+   unsigned dep1, unsigned dep2, const struct pan_ptr *job);
+#endif
+
+/* Queue a job of a draw or dispatch of the application on the current batch:
+ * panvk_jm_add_job(), and if the command buffer has a predicate the job only
+ * runs when it passes (rule 6b). For jobs that no kernel patches; a job that
+ * has a patcher is predicated by handing panvk_jm_cmd_predicate() to it.
+ *
+ * With a predicate, the job gets Suppress Prefetch and a dependency on the
+ * patcher of its table: in slot 1 unless dep1 is a job that was queued after
+ * the patcher, which is then a job of the table and waits for the patcher
+ * itself. A dep1 from before the patcher is the job the patcher waits for.
+ * One more job, the patcher, may be queued in front of this one, see
+ * panvk_jm_predicate_patcher_count(). Returns the index of the job. */
+static inline unsigned
+panvk_jm_add_predicated_job(struct panvk_cmd_buffer *cmdbuf,
+                            enum mali_job_type type, unsigned flags,
+                            unsigned dep1, unsigned dep2,
+                            const struct pan_ptr *job)
+{
+#if PAN_ARCH >= 9
+   if (panvk_jm_cmd_predicate(cmdbuf).addr) {
+      return panvk_per_arch(jm_cond_render_add_job)(cmdbuf, type, flags, dep1,
+                                                    dep2, job);
+   }
+#endif
+
+   return panvk_jm_add_job(cmdbuf->cur_batch, type, flags, dep1, dep2, job);
 }
 
 #endif
