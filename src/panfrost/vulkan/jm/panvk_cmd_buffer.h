@@ -435,7 +435,10 @@ struct panvk_jm_draw {
 
    /* How many times jm_draw_emit() will be called before jm_draw_finish(),
     * zero meaning once, and how many jobs the caller queues itself. Both are
-    * only used to reserve job indices in jm_draw_prepare(). */
+    * only used to reserve job indices in jm_draw_prepare(), which also
+    * reserves one predicate patcher for each of those jobs while conditional
+    * rendering is enabled (panvk_jm_add_predicated_job() in
+    * jm/panvk_cmd_jobs.h): extra_jobs doesn't count the patchers. */
    uint32_t max_emits;
    uint32_t extra_jobs;
 

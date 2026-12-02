@@ -1060,8 +1060,12 @@ panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
       }
    }
 
+   /* What jm_draw_prepare() reserved for the stages: their jobs, and the
+    * predicate patchers that may come with them. */
    assert(panvk_jm_last_job(batch) - first_job <=
-          panvk_jm_job_slots(PANVK_JM_POLY_MAX_PRE_RASTER_JOBS));
+          panvk_jm_job_slots(PANVK_JM_POLY_MAX_PRE_RASTER_JOBS +
+                             panvk_jm_predicate_patcher_count(
+                                cmdbuf, PANVK_JM_POLY_MAX_PRE_RASTER_JOBS)));
    batch->poly.last_job = chain.last_job;
 
    if (poly_stage_draw(cmdbuf, &chain) != VK_SUCCESS)

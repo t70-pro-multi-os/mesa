@@ -302,9 +302,16 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
                             indirect_dep, &copy_desc_job)
          : indirect_dep;
 
-   panvk_jm_add_job(batch,
-                    indirect ? MALI_JOB_TYPE_NOT_STARTED : MALI_JOB_TYPE_COMPUTE,
-                    0, 0, copy_desc_dep, &job);
+   /* With conditional rendering, the helper of an indirect dispatch checks
+    * the predicate. A direct dispatch has no helper, it gets a patcher that
+    * does only that (rule 6 of jm/panvk_cmd_jobs.h). */
+   if (indirect) {
+      panvk_jm_add_job(batch, MALI_JOB_TYPE_NOT_STARTED, 0, 0, copy_desc_dep,
+                       &job);
+   } else {
+      panvk_jm_add_predicated_job(cmdbuf, MALI_JOB_TYPE_COMPUTE, 0, 0,
+                                  copy_desc_dep, &job);
+   }
 
    panvk_per_arch(cmd_close_batch)(cmdbuf);
    clear_dirty_after_dispatch(cmdbuf);

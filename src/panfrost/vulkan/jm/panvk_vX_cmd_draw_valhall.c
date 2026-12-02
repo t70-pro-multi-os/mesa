@@ -48,6 +48,16 @@
  *               MALLOC_VERTEX(draw 1, layer 0, dep = helper, SP), ...
  *               MALLOC_VERTEX(last draw, last layer, dep = helper)
  *
+ * With conditional rendering (VK_EXT_conditional_rendering) the helper of an
+ * indirect draw also checks the predicate, and a direct draw becomes
+ *
+ *    direct:    [COMPUTE predicate patcher(SP)],
+ *               MALLOC_VERTEX(layer 0, dep = patcher, SP),
+ *               MALLOC_VERTEX(layer 1, dep = patcher, SP), ...
+ *
+ * where consecutive draws share the patcher, see rule 6 of
+ * jm/panvk_cmd_jobs.h.
+ *
  * Draw parameters that only the GPU knows
  * ---------------------------------------
  *
@@ -1668,17 +1678,21 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
 
    /* Each jm_draw_emit() queues one job per layer for a direct draw, and
     * the helper plus one job per draw and layer for an array of indirect
-    * draws. They must land in the same batch as the jobs the caller queues
-    * for this draw, and nothing that is prepared below survives a batch
-    * split. */
+    * draws. With conditional rendering the jobs of a direct draw, and those
+    * the caller queues, may come with patchers of their own, while the
+    * helper of indirect draws takes the predicate itself. All of them must
+    * land in the same batch as the jobs the caller queues for this draw, and
+    * nothing that is prepared below survives a batch split. */
    assert(!indirect || draw->info.indirect.draw_count > 0);
    const uint32_t jobs_per_emit =
       indirect ? 1 + (draw->info.indirect.draw_count * draw->layer_count)
                : draw->layer_count;
    const uint32_t raster_jobs =
       draw->skip_raster ? 0 : MAX2(draw->max_emits, 1) * jobs_per_emit;
-   struct panvk_batch *batch =
-      panvk_jm_reserve_jobs(cmdbuf, raster_jobs + draw->extra_jobs);
+   const uint32_t patchers = panvk_jm_predicate_patcher_count(
+      cmdbuf, (indirect ? 0 : raster_jobs) + draw->extra_jobs);
+   struct panvk_batch *batch = panvk_jm_reserve_jobs(
+      cmdbuf, raster_jobs + patchers + draw->extra_jobs);
 
    if (!draw->skip_raster) {
       result = prepare_raster_target(cmdbuf);
@@ -1743,13 +1757,13 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
 }
 
 /* Queue the jobs of a direct draw: one MALLOC_VERTEX job per layer, each
- * waiting for draw->indirect_dep if the caller set it. */
+ * waiting for draw->indirect_dep if the caller set it. Nothing patches those
+ * jobs, so conditional rendering has to predicate them one by one. */
 static VkResult
 emit_direct_draw(struct panvk_cmd_buffer *cmdbuf,
                  const struct panvk_jm_draw *draw,
                  const struct panvk_draw_info *info)
 {
-   struct panvk_batch *batch = cmdbuf->cur_batch;
    const struct panvk_shader_variant *vs = draw->hw_vs;
    uint32_t remaining_views = draw->view_mask;
    VkResult result;
@@ -1783,8 +1797,8 @@ emit_direct_draw(struct panvk_cmd_buffer *cmdbuf,
       };
 
       fill_malloc_vertex_job(cmdbuf, draw, info, &env, job.cpu);
-      panvk_jm_add_job(batch, MALI_JOB_TYPE_MALLOC_VERTEX, 0,
-                       draw->indirect_dep, 0, &job);
+      panvk_jm_add_predicated_job(cmdbuf, MALI_JOB_TYPE_MALLOC_VERTEX, 0,
+                                  draw->indirect_dep, 0, &job);
    }
 
    return VK_SUCCESS;

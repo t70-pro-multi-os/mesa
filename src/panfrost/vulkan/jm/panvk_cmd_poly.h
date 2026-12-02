@@ -85,6 +85,13 @@
  * share the poly heap and the parameter buffers, and nothing says the job
  * manager runs independent jobs in the order they were queued.
  *
+ * Conditional rendering (rule 6 of jm/panvk_cmd_jobs.h): in a GPU-sized
+ * chain the setup kernel and the draw helper take the predicate and leave
+ * Null jobs behind when it fails. In a direct chain, the compute jobs and the
+ * draw are predicated like any job the CPU emits complete (rule 6b). Heap
+ * reset and restart unrolling run either way: they only write memory the
+ * chain owns.
+ *
  * Memory:
  *
  *  - struct poly_vertex_params and struct poly_geometry_params are uploaded
@@ -103,9 +110,13 @@
  *    heap.
  */
 
-/* How many jobs a chain may queue in front of the jobs of the draw itself.
- * Only used to reserve job indices, so it is generous: the longest chain
- * queues ten, and the slots above need room for a few more. */
+/* How many jobs the stages of a chain may queue in front of the jobs of the
+ * draw itself. Only used to reserve job indices, so it is generous: the
+ * longest chain queues ten, and the slots above need room for a few more.
+ * Under conditional rendering, panvk_jm_add_predicated_job() may queue a
+ * predicate patcher in front of a stage's job: those patchers are not part
+ * of this bound, jm_draw_prepare() reserves one for each of the jobs on top
+ * (struct panvk_jm_draw::extra_jobs). */
 #define PANVK_JM_POLY_MAX_PRE_RASTER_JOBS 16
 
 /* The batch is split when this many of its draws took memory from the poly
@@ -288,9 +299,17 @@ panvk_jm_poly_add_job(struct panvk_cmd_buffer *cmdbuf,
 
       chain->last_job = panvk_jm_add_patched_job(batch, type, flags,
                                                  chain->setup_job, dep2, job);
-   } else {
+   } else if (chain->gpu_params) {
+      /* In a GPU-sized chain the setup stage predicates the compute jobs,
+       * and unpatched jobs only write memory owned by the chain. */
       chain->last_job =
          panvk_jm_add_job(batch, type, flags, 0, chain->last_job, job);
+   } else {
+      /* Nothing else completes the job, so conditional rendering predicates
+       * it on its own (rule 6b of jm/panvk_cmd_jobs.h): the stages of a draw
+       * that is discarded must not have side effects either. */
+      chain->last_job = panvk_jm_add_predicated_job(
+         cmdbuf, type, flags, 0, chain->last_job, job);
    }
 
    return chain->last_job;
