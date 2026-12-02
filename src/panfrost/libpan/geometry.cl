@@ -68,14 +68,18 @@ panlib_gs_setup_indirect(global struct poly_vertex_params *vp /* output */,
  * their size from the parameters when it gets there, a job chain has to be
  * patched before it does. This saves one patcher per job.
  *
- *    vs_job   COMPUTE job of the vertex (or tessellation evaluation) shader,
- *             dispatched as vp->grid[0..2] workgroups
- *    gs_job   COMPUTE job of the geometry shader, dispatched as
- *             gp->grid[0..2] workgroups
+ *    vs_job      COMPUTE job of the vertex (or tessellation evaluation)
+ *                shader, dispatched as vp->grid[0..2] workgroups
+ *    gs_job      COMPUTE job of the geometry shader, dispatched as
+ *                gp->grid[0..2] workgroups
+ *    count_job   COMPUTE job of the count variant of the geometry shader,
+ *                dispatched as gp->grid[0..2] workgroups too
+ *    pre_gs_job  COMPUTE job of the pre-GS kernel, whose size is fixed: it
+ *                is only enabled or disabled
  *
- * Either can be null if the stage has nothing to run. A job with no
- * workgroup is turned into a Null job, and so are both jobs if the predicate
- * fails (see panlib_jm_predicate_pass()); the parameters are left alone then,
+ * Any can be null if the stage has nothing to run. A job with no workgroup
+ * is turned into a Null job, and so are all the jobs if the predicate fails
+ * (see panlib_jm_predicate_pass()); the parameters are left alone then,
  * whoever draws from gp->draw is given the same predicate.
  *
  * The draw itself is not patched here: gp->draw is a draw command for
@@ -104,6 +108,8 @@ panlib_gs_setup_indirect_jm(global struct poly_vertex_params *vp /* output */,
                             uint shape /* poly_gs_shape */,
                             global uint8_t *vs_job,
                             global uint8_t *gs_job,
+                            global uint8_t *count_job,
+                            global uint8_t *pre_gs_job,
                             uint64_t pred_addr, uint32_t pred_inverted)
 {
    if (!panlib_jm_predicate_pass(pred_addr, pred_inverted)) {
@@ -111,6 +117,10 @@ panlib_gs_setup_indirect_jm(global struct poly_vertex_params *vp /* output */,
          panlib_jm_job_set_enabled(vs_job, MALI_JOB_TYPE_COMPUTE, false);
       if (gs_job)
          panlib_jm_job_set_enabled(gs_job, MALI_JOB_TYPE_COMPUTE, false);
+      if (count_job)
+         panlib_jm_job_set_enabled(count_job, MALI_JOB_TYPE_COMPUTE, false);
+      if (pre_gs_job)
+         panlib_jm_job_set_enabled(pre_gs_job, MALI_JOB_TYPE_COMPUTE, false);
       return;
    }
 
@@ -127,5 +137,13 @@ panlib_gs_setup_indirect_jm(global struct poly_vertex_params *vp /* output */,
       panlib_jm_patch_compute_job(gs_job, gp->grid[0], gp->grid[1],
                                   gp->grid[2]);
    }
+
+   if (count_job) {
+      panlib_jm_patch_compute_job(count_job, gp->grid[0], gp->grid[1],
+                                  gp->grid[2]);
+   }
+
+   if (pre_gs_job)
+      panlib_jm_job_set_enabled(pre_gs_job, MALI_JOB_TYPE_COMPUTE, true);
 }
 #endif

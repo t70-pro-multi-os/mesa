@@ -1460,15 +1460,22 @@ prepare_raster_target(struct panvk_cmd_buffer *cmdbuf)
 /* Whether the draw does something that is visible even if nothing gets
  * rasterized: capturing transform feedback, counting for a pipeline
  * statistics or primitives generated query, writing memory from a
- * pre-rasterization stage. None of that exists on this path. Features
- * that add such an effect must report it here, otherwise draws with
- * rasterizerDiscardEnable are dropped as a whole, and they must queue their
- * own jobs between jm_draw_prepare() and jm_draw_emit() (the latter queues
- * nothing when draw->skip_raster is set). */
+ * pre-rasterization stage. Features that add such an effect must report it
+ * here, otherwise draws with rasterizerDiscardEnable are dropped as a whole,
+ * and they must queue their own jobs between jm_draw_prepare() and
+ * jm_draw_emit() (the latter queues nothing when draw->skip_raster is set).
+ *
+ * The poly chain counts the statistics of the geometry shader stage. Those
+ * of the vertex stage are counted before the draw is prepared. */
 static bool
-jm_draw_has_pre_raster_effects(UNUSED const struct panvk_cmd_buffer *cmdbuf)
+jm_draw_has_pre_raster_effects(const struct panvk_cmd_buffer *cmdbuf)
 {
-   return false;
+   uint64_t first_report;
+
+   return panvk_jm_poly_needed(cmdbuf) &&
+          (panvk_jm_query_stats_counted(&cmdbuf->state.queries,
+                                        &first_report) &
+           PANVK_QUERY_GS_STATS);
 }
 
 bool

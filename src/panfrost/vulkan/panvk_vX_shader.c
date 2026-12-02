@@ -47,6 +47,7 @@
 #include "compiler/bifrost/bifrost_compile.h"
 #include "compiler/pan_compiler.h"
 #include "compiler/pan_nir.h"
+#include "gallium/include/pipe/p_defines.h"
 #include "pan_shader.h"
 
 #include "vk_log.h"
@@ -56,6 +57,70 @@
 #include "vk_util.h"
 
 #define FAU_WORD_COUNT 64
+
+#if PAN_ARCH == 9
+static VkQueryPipelineStatisticFlagBits
+pipe_stat_to_vk(enum pipe_statistics_query_index query)
+{
+   switch (query) {
+   case PIPE_STAT_QUERY_IA_VERTICES:
+      return VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_VERTICES_BIT;
+   case PIPE_STAT_QUERY_IA_PRIMITIVES:
+      return VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_PRIMITIVES_BIT;
+   case PIPE_STAT_QUERY_VS_INVOCATIONS:
+      return VK_QUERY_PIPELINE_STATISTIC_VERTEX_SHADER_INVOCATIONS_BIT;
+   case PIPE_STAT_QUERY_GS_INVOCATIONS:
+      return VK_QUERY_PIPELINE_STATISTIC_GEOMETRY_SHADER_INVOCATIONS_BIT;
+   case PIPE_STAT_QUERY_GS_PRIMITIVES:
+      return VK_QUERY_PIPELINE_STATISTIC_GEOMETRY_SHADER_PRIMITIVES_BIT;
+   case PIPE_STAT_QUERY_C_INVOCATIONS:
+      return VK_QUERY_PIPELINE_STATISTIC_CLIPPING_INVOCATIONS_BIT;
+   case PIPE_STAT_QUERY_C_PRIMITIVES:
+      return VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT;
+   case PIPE_STAT_QUERY_PS_INVOCATIONS:
+      return VK_QUERY_PIPELINE_STATISTIC_FRAGMENT_SHADER_INVOCATIONS_BIT;
+   case PIPE_STAT_QUERY_HS_INVOCATIONS:
+      return VK_QUERY_PIPELINE_STATISTIC_TESSELLATION_CONTROL_SHADER_PATCHES_BIT;
+   case PIPE_STAT_QUERY_DS_INVOCATIONS:
+      return VK_QUERY_PIPELINE_STATISTIC_TESSELLATION_EVALUATION_SHADER_INVOCATIONS_BIT;
+   case PIPE_STAT_QUERY_CS_INVOCATIONS:
+      return VK_QUERY_PIPELINE_STATISTIC_COMPUTE_SHADER_INVOCATIONS_BIT;
+   default:
+      UNREACHABLE("Statistic without a Vulkan counterpart");
+   }
+}
+
+/* Where a kernel of src/poly adds to a statistic: the GPU report of its
+ * counter in the active pipeline statistics query, the out-of-bounds address
+ * (writes are dropped) if the statistic is not being counted.
+ *
+ * The poly.pipeline_stats sysval is the GPU report of the first counter of
+ * the query and poly.pipeline_stats_flags its statistics, both zero if no
+ * query is active. The counters are in the order of the statistic bits,
+ * PANVK_QUERY_COUNTER_STRIDE bytes apart (panvk_query_pool.h). Geometry
+ * shader statistics only count when the geometry shader is the application's
+ * (poly.is_api_gs). */
+static nir_def *
+load_stat_query_address(nir_builder *b, enum pipe_statistics_query_index query)
+{
+   const VkQueryPipelineStatisticFlagBits stat = pipe_stat_to_vk(query);
+   nir_def *base = load_sysval(b, graphics, 64, poly.pipeline_stats);
+   nir_def *flags = load_sysval(b, graphics, 32, poly.pipeline_stats_flags);
+   nir_def *counter = nir_bit_count(b, nir_iand_imm(b, flags, stat - 1));
+   nir_def *addr = nir_iadd(
+      b, base,
+      nir_u2u64(b, nir_imul_imm(b, counter, PANVK_QUERY_COUNTER_STRIDE)));
+   nir_def *counted = nir_ine_imm(b, nir_iand_imm(b, flags, stat), 0);
+
+   if (query == PIPE_STAT_QUERY_GS_INVOCATIONS ||
+       query == PIPE_STAT_QUERY_GS_PRIMITIVES) {
+      nir_def *is_api_gs = load_sysval(b, graphics, 32, poly.is_api_gs);
+      counted = nir_iand(b, counted, nir_ine_imm(b, is_api_gs, 0));
+   }
+
+   return nir_bcsel(b, counted, addr, nir_imm_int64(b, PAN_SHADER_OOB_ADDRESS));
+}
+#endif
 
 struct panvk_lower_sysvals_context {
    struct panvk_shader_variant *shader;
@@ -248,8 +313,12 @@ panvk_lower_sysvals(nir_builder *b, nir_instr *instr, void *data)
       break;
 
    case nir_intrinsic_load_stat_query_address_poly:
+#if PAN_ARCH == 9
+      val = load_stat_query_address(b, nir_intrinsic_base(intr));
+#else
       /* TODO: we don't support stat queries yet */
       val = nir_imm_int64(b, PAN_SHADER_OOB_ADDRESS);
+#endif
       break;
 
    default:

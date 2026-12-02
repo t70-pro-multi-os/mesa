@@ -70,7 +70,11 @@ static_assert(sizeof(struct panvk_query_report) == 8,
  *                                    only the GPU knows (indirect draws,
  *                                    geometry shader output, transform
  *                                    feedback). The kernels of src/poly add
- *                                    32-bit values to its low word.
+ *                                    32-bit values to its low word and
+ *                                    carry nothing into the high word: a
+ *                                    counter they add to is exact while its
+ *                                    GPU report stays below 2^32 within
+ *                                    one query.
  *    PANVK_QUERY_COUNTER_CPU_REPORT  what the command buffer already knew
  *                                    when it was recorded, stored once when
  *                                    the query ends: the job manager has no
@@ -84,6 +88,10 @@ static_assert(sizeof(struct panvk_query_report) == 8,
 #define PANVK_QUERY_COUNTER_GPU_REPORT 0
 #define PANVK_QUERY_COUNTER_CPU_REPORT 1
 #define PANVK_QUERY_COUNTER_REPORTS    2
+
+/* Bytes from a counter of a query to the next one. */
+#define PANVK_QUERY_COUNTER_STRIDE                                             \
+   (PANVK_QUERY_COUNTER_REPORTS * sizeof(struct panvk_query_report))
 
 /* Results of a VK_QUERY_TYPE_TRANSFORM_FEEDBACK_STREAM_EXT query, in the
  * order the API returns them. */

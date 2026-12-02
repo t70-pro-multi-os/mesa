@@ -99,6 +99,47 @@ struct panvk_jm_query_state {
    struct panvk_query_counter stats[PANVK_QUERY_STAT_COUNT];
 };
 
+/* The statistics a geometry shader stage adds to, through the pre-GS kernel
+ * of src/poly (see jm/panvk_cmd_poly.h). */
+#define PANVK_QUERY_GS_STATS                                                   \
+   (VK_QUERY_PIPELINE_STATISTIC_GEOMETRY_SHADER_INVOCATIONS_BIT |             \
+    VK_QUERY_PIPELINE_STATISTIC_GEOMETRY_SHADER_PRIMITIVES_BIT |              \
+    VK_QUERY_PIPELINE_STATISTIC_CLIPPING_INVOCATIONS_BIT |                    \
+    VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT)
+
+/* The pipeline statistics query being counted, as the kernels of src/poly
+ * find it through the poly.pipeline_stats and poly.pipeline_stats_flags
+ * sysvals: returns its statistics, zero if no such query is counting, and
+ * stores the GPU report of its first counter in first_report.
+ *
+ * CmdBeginQuery() activates all the counters of a query at once, and they
+ * are laid out in the order of the statistic bits, PANVK_QUERY_COUNTER_STRIDE
+ * bytes apart (panvk_query_pool.h). So the active counters are the
+ * statistics of the query, and the lowest of them is its first counter. */
+static inline VkQueryPipelineStatisticFlags
+panvk_jm_query_stats_counted(const struct panvk_jm_query_state *state,
+                             uint64_t *first_report)
+{
+   VkQueryPipelineStatisticFlags stats = 0;
+
+   for (unsigned i = 0; i < PANVK_QUERY_STAT_COUNT; i++) {
+      if (panvk_query_counter_active(&state->stats[i]))
+         stats |= BITFIELD_BIT(i);
+   }
+
+   *first_report = stats ? state->stats[ffs(stats) - 1].gpu_report : 0;
+
+#ifndef NDEBUG
+   u_foreach_bit(i, stats) {
+      assert(state->stats[i].gpu_report ==
+             *first_report + (util_bitcount(stats & BITFIELD_MASK(i)) *
+                              PANVK_QUERY_COUNTER_STRIDE));
+   }
+#endif
+
+   return stats;
+}
+
 /* For the things that are not the application's (meta operations): stop
  * counting, giving back what to hand to panvk_jm_query_state_resume(). */
 static inline struct panvk_jm_query_state

@@ -229,6 +229,59 @@ poly_needs_unroll(const struct panvk_draw_info *api)
    return api->index.index_size != 0 && api->index.restart_enable;
 }
 
+/* What the pre-GS kernel needs to count the statistics of the geometry
+ * shader stage (chain->gs_stats): the statistics sysvals, which it reads its
+ * report addresses from (load_stat_query_address_poly), and in the geometry
+ * parameters the buffer the count variant adds the emitted primitives of
+ * each vertex stream to, and primitives generated counters, which nothing
+ * reads here. */
+static VkResult
+poly_prepare_gs_stats(struct panvk_cmd_buffer *cmdbuf,
+                      struct panvk_jm_poly_chain *chain,
+                      struct poly_geometry_params *gp)
+{
+   const struct poly_gs_info *gsi = &chain->gs->gs_info;
+   BITSET_DECLARE(dirty_sysvals, MAX_SYSVAL_FAUS) = {0};
+   uint64_t first_report;
+   const VkQueryPipelineStatisticFlags stats =
+      panvk_jm_query_stats_counted(&cmdbuf->state.queries, &first_report);
+
+   /* Only the variants of the geometry shader read these. Every geometry
+    * shader is the application's here. */
+   set_gfx_sysval(cmdbuf, dirty_sysvals, poly.pipeline_stats, first_report);
+   set_gfx_sysval(cmdbuf, dirty_sysvals, poly.pipeline_stats_flags, stats);
+   set_gfx_sysval(cmdbuf, dirty_sysvals, poly.is_api_gs, 1);
+
+   if (!BITSET_IS_EMPTY(dirty_sysvals))
+      gfx_state_set_dirty(cmdbuf, GS_PUSH_UNIFORMS);
+
+   chain->count_buffer = 0;
+   if (!chain->gs_stats)
+      return VK_SUCCESS;
+
+   /* The counts are only prefix summed for transform feedback. */
+   assert(!gsi->prefix_sum);
+
+   for (unsigned i = 0; i < POLY_MAX_VERTEX_STREAMS; i++)
+      gp->prims_generated_counter[i] = PAN_SHADER_OOB_ADDRESS;
+
+   if (gsi->count_words) {
+      /* One word per stream whose count is not static, zeroed by
+       * poly_stage_gs_stats() every time the batch runs. */
+      const struct pan_ptr counts =
+         panvk_cmd_alloc_dev_mem(cmdbuf, desc, POLY_MAX_VERTEX_STREAMS * 4, 8);
+      if (!counts.gpu)
+         return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+      assert(gsi->count_words <= POLY_MAX_VERTEX_STREAMS);
+      gp->count_buffer = counts.gpu;
+      gp->count_buffer_stride = gsi->count_words * 4;
+      chain->count_buffer = counts.gpu;
+   }
+
+   return VK_SUCCESS;
+}
+
 /* Vertex and geometry parameters of the draw, uploaded for the shaders and
  * the kernels to read (and, with gpu_params, for the setup kernel to
  * complete), along with the buffers a direct draw can size on the CPU.
@@ -331,6 +384,10 @@ poly_prepare_params(struct panvk_cmd_buffer *cmdbuf,
 
       gp->output_index_buffer = gs_index_buffer.gpu;
    }
+
+   VkResult result = poly_prepare_gs_stats(cmdbuf, chain, gp);
+   if (result != VK_SUCCESS)
+      return result;
 
    struct pan_ptr gp_mem =
       panvk_cmd_upload_dev_mem(cmdbuf, desc, gp, sizeof(*gp), 8);
@@ -648,6 +705,44 @@ poly_prepare_gs_main_job(struct panvk_cmd_buffer *cmdbuf,
    return panvk_per_arch(jm_prepare_gfx_cs)(cmdbuf, &info, &chain->gs_job);
 }
 
+/* The COMPUTE jobs of the count variant of the geometry shader, one
+ * workgroup per input primitive and instance like the main variant, and of
+ * the pre-GS kernel, a single workgroup. Only for chain->gs_stats. */
+static VkResult
+poly_prepare_gs_stats_jobs(struct panvk_cmd_buffer *cmdbuf,
+                           struct panvk_jm_poly_chain *chain)
+{
+   const struct poly_geometry_params *gp = &cmdbuf->state.gfx.poly.gp;
+   VkResult result;
+
+   chain->count_job = (struct pan_ptr){0};
+   chain->pre_gs_job = (struct pan_ptr){0};
+   if (!chain->gs_stats)
+      return VK_SUCCESS;
+
+   if (chain->count_buffer) {
+      const struct panvk_jm_gfx_cs_info info = {
+         .cs = panvk_count_gs_variant(chain->gs),
+         .desc = &cmdbuf->state.gfx.gs.desc,
+         .wg_count = {gp->grid[0], gp->grid[1], gp->grid[2]},
+         .gpu_wg_count = chain->gpu_params,
+      };
+
+      result = panvk_per_arch(jm_prepare_gfx_cs)(cmdbuf, &info,
+                                                 &chain->count_job);
+      if (result != VK_SUCCESS)
+         return result;
+   }
+
+   const struct panvk_jm_gfx_cs_info info = {
+      .cs = panvk_pre_gs_variant(chain->gs),
+      .desc = &cmdbuf->state.gfx.gs.desc,
+      .wg_count = {1, 1, 1},
+   };
+
+   return panvk_per_arch(jm_prepare_gfx_cs)(cmdbuf, &info, &chain->pre_gs_job);
+}
+
 /* Stage: fill the vertex and geometry parameters on the GPU, from the
  * command of the input assembly draw, and complete the compute jobs whose
  * size depends on it. Those jobs are prepared here, for the kernel to have
@@ -674,6 +769,10 @@ poly_stage_setup_indirect(struct panvk_cmd_buffer *cmdbuf,
    if (result != VK_SUCCESS)
       return result;
 
+   result = poly_prepare_gs_stats_jobs(cmdbuf, chain);
+   if (result != VK_SUCCESS)
+      return result;
+
    const struct panvk_jm_predicate pred = panvk_jm_cmd_predicate(cmdbuf);
    struct panlib_gs_setup_indirect_jm_args setup = {
       .vp = cmdbuf->state.gfx.poly.vp_addr,
@@ -687,6 +786,8 @@ poly_stage_setup_indirect(struct panvk_cmd_buffer *cmdbuf,
       .shape = gsi->shape,
       .vs_job = chain->vs_job.gpu,
       .gs_job = chain->gs_job.gpu,
+      .count_job = chain->count_job.gpu,
+      .pre_gs_job = chain->pre_gs_job.gpu,
       .pred_addr = pred.addr,
       .pred_inverted = pred.inverted,
    };
@@ -701,7 +802,8 @@ poly_stage_setup_indirect(struct panvk_cmd_buffer *cmdbuf,
    /* From here on, and until the last of them is queued, the jobs this
     * kernel patches must not be fetched early. */
    chain->patched_jobs_left =
-      (chain->vs_job.gpu ? 1 : 0) + (chain->gs_job.gpu ? 1 : 0);
+      (chain->vs_job.gpu ? 1 : 0) + (chain->gs_job.gpu ? 1 : 0) +
+      (chain->count_job.gpu ? 1 : 0) + (chain->pre_gs_job.gpu ? 1 : 0);
 
    struct panvk_precomp_ctx ctx = panvk_per_arch(precomp_cs)(cmdbuf);
    panlib_gs_setup_indirect_jm_struct(&ctx, panvk_jm_poly_kernel_grid(chain, 1),
@@ -733,6 +835,61 @@ poly_stage_sw_vs(struct panvk_cmd_buffer *cmdbuf,
    return VK_SUCCESS;
 }
 
+/* Stage: count what the geometry shader stage does for a pipeline
+ * statistics query. The count variant of the geometry shader adds up the
+ * primitives each vertex stream gets, if that is not static, and the pre-GS
+ * kernel of src/poly adds the geometry shader invocations and primitives,
+ * and the clipping invocations and primitives, to the reports
+ * load_stat_query_address_poly gives it.
+ *
+ * The pre-GS kernel reads the reports and writes them back, and so do the
+ * jobs that count the statistics of other draws of the batch
+ * (jm_query_count_draw()), which are not part of any chain: it is queued
+ * with a job barrier, like they are. */
+static VkResult
+poly_stage_gs_stats(struct panvk_cmd_buffer *cmdbuf,
+                    struct panvk_jm_poly_chain *chain)
+{
+   const struct poly_gs_info *gsi = &chain->gs->gs_info;
+   VkResult result;
+
+   if (!chain->gs_stats)
+      return VK_SUCCESS;
+
+   if (!chain->gpu_params) {
+      result = poly_prepare_gs_stats_jobs(cmdbuf, chain);
+      if (result != VK_SUCCESS)
+         return result;
+   }
+
+   if (chain->count_buffer) {
+      /* The count variant adds to the counts with atomics, they start from
+       * zero every time the batch runs. */
+      for (unsigned i = 0; i < DIV_ROUND_UP(gsi->count_words, 2); i++) {
+         struct pan_ptr job = panvk_cmd_alloc_desc(cmdbuf, WRITE_VALUE_JOB);
+         if (!job.gpu)
+            return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+         pan_section_pack(job.cpu, WRITE_VALUE_JOB, PAYLOAD, payload) {
+            payload.type = MALI_WRITE_VALUE_TYPE_IMMEDIATE_64;
+            payload.address = chain->count_buffer + (i * sizeof(uint64_t));
+            payload.immediate_value = 0;
+         }
+
+         panvk_jm_poly_add_job(cmdbuf, chain, MALI_JOB_TYPE_WRITE_VALUE, &job,
+                               false, 0);
+      }
+
+      panvk_jm_poly_add_compute_job(cmdbuf, chain, &chain->count_job,
+                                    chain->gpu_params);
+   }
+
+   panvk_jm_poly_add_job(cmdbuf, chain, MALI_JOB_TYPE_COMPUTE,
+                         &chain->pre_gs_job, chain->gpu_params,
+                         PANVK_JM_JOB_BARRIER);
+   return VK_SUCCESS;
+}
+
 /* Stage: run the main variant of the geometry shader. It reads the vertex
  * outputs, and writes what the rasterization variant will fetch: its own
  * outputs and, for dynamic topologies, the index buffer of the draw. */
@@ -754,6 +911,16 @@ poly_stage_gs_main(struct panvk_cmd_buffer *cmdbuf,
    return VK_SUCCESS;
 }
 
+/* Whether the rasterizer gets nothing from a direct draw. */
+static bool
+poly_raster_draw_empty(const struct panvk_jm_poly_chain *chain)
+{
+   assert(!chain->gpu_params);
+
+   return chain->draw.info.vertex.count == 0 ||
+          chain->draw.info.instance.count == 0;
+}
+
 /* Stage: rasterize. The draw waits for the last compute job of the chain,
  * through its helper if it is indirect. */
 static VkResult
@@ -763,6 +930,10 @@ poly_stage_draw(struct panvk_cmd_buffer *cmdbuf,
    /* Nothing may be left for the setup stage to patch: the draw has its own
     * patcher. */
    assert(chain->patched_jobs_left == 0);
+
+   /* Nothing is rasterized: the stages run only to be counted. */
+   if (!chain->gpu_params && poly_raster_draw_empty(chain))
+      return VK_SUCCESS;
 
    chain->draw.indirect_dep = chain->last_job;
 
@@ -776,6 +947,7 @@ poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
 {
    const struct panvk_shader *gs = cmdbuf->state.gfx.gs.shader;
    const bool indirect = info->indirect.buffer_dev_addr != 0;
+   uint64_t first_report;
 
    /* TODO: tessellation */
    assert(!cmdbuf->state.gfx.tcs.shader && !cmdbuf->state.gfx.tes.shader);
@@ -796,6 +968,9 @@ poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
       .sw_vs = panvk_sw_vs_variant(cmdbuf->state.gfx.vs.shader),
       .gs = gs,
       .gs_main = panvk_main_gs_variant(gs),
+      .gs_stats = (panvk_jm_query_stats_counted(&cmdbuf->state.queries,
+                                                &first_report) &
+                   PANVK_QUERY_GS_STATS) != 0,
    };
 
    /* With gpu_params the setup kernel takes the vertex outputs and the
@@ -834,9 +1009,10 @@ panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
    poly_init_raster_draw(cmdbuf, &chain);
 
    /* A direct draw that leaves the rasterizer nothing has no effect at all,
-    * as long as nothing observes the stages in front of it. */
-   if (!chain.gpu_params && (chain.draw.info.vertex.count == 0 ||
-                             chain.draw.info.instance.count == 0))
+    * as long as nothing observes the stages in front of it: a geometry
+    * shader that emits nothing is still invoked, and counted. */
+   if (!chain.gpu_params && poly_raster_draw_empty(&chain) &&
+       !(chain.gs_stats && cmdbuf->state.gfx.poly.gp.input_primitives))
       return;
 
    /* The FAUs of the rasterization variant hold the addresses of the
@@ -866,7 +1042,8 @@ panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
       poly_stage_setup_indirect,
       /* slot: tessellation */
       poly_stage_sw_vs,
-      /* slot: GS count, prefix sum, pre-GS */
+      poly_stage_gs_stats,
+      /* slot: prefix sum, transform feedback */
       poly_stage_gs_main,
    };
 

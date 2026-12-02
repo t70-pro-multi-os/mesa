@@ -50,8 +50,12 @@
  *
  *       [heap init]      WRITE_VALUE, once per batch
  *       SW VS            COMPUTE, d2 = previous job of the chain
- *       <slot: GS count, prefix sum, pre-GS>
- *       GS main          COMPUTE, d2 = SW VS
+ *       [GS statistics]  WRITE_VALUE zeroing the counts, COMPUTE count
+ *                        variant (if the GS has dynamic counts), then
+ *                        COMPUTE pre-GS kernel with a job barrier, each with
+ *                        d2 = previous job
+ *       <slot: prefix sum, transform feedback>
+ *       GS main          COMPUTE, d2 = previous job
  *       draw             MALLOC_VERTEX per layer, d1 = GS main
  *
  *    indirect draw, or anything else whose vertex count only the GPU knows
@@ -63,12 +67,14 @@
  *                        jobs: gl_BaseVertex/gl_BaseInstance/gl_DrawID and
  *                        the per-instance attributes of the SW VS
  *       setup            COMPUTE panlib_gs_setup_indirect_jm (SP): fills the
- *                        vertex and geometry parameters, patches the two
- *                        jobs below
+ *                        vertex and geometry parameters, patches the
+ *                        compute jobs below
  *       <slot: tessellation>
  *       SW VS            COMPUTE (SP), d1 = setup
- *       <slot: GS count, prefix sum, pre-GS>
- *       GS main          COMPUTE, d1 = setup, d2 = SW VS
+ *       [GS statistics]  as above, all SP, the count variant and the
+ *                        pre-GS kernel with d1 = setup
+ *       <slot: prefix sum, transform feedback>
+ *       GS main          COMPUTE, d1 = setup, d2 = previous job
  *       draw             COMPUTE panlib_draw_indirect_array_helper (SP),
  *                        d1 = GS main, reading poly_geometry_params::draw
  *                        MALLOC_VERTEX per layer, d1 = helper
@@ -99,7 +105,7 @@
 
 /* How many jobs a chain may queue in front of the jobs of the draw itself.
  * Only used to reserve job indices, so it is generous: the longest chain
- * queues six, and the slots above need room for a few more. */
+ * queues ten, and the slots above need room for a few more. */
 #define PANVK_JM_POLY_MAX_PRE_RASTER_JOBS 16
 
 /* The batch is split when this many of its draws took memory from the poly
@@ -186,11 +192,18 @@ struct panvk_jm_poly_chain {
    bool uses_heap;
 
    /* Shaders: compute variant of the vertex shader, geometry shader and its
-    * main compute variant. The count and pre-GS variants are not used
-    * (transform feedback and queries need them). */
+    * main compute variant. */
    const struct panvk_shader_variant *sw_vs;
    const struct panvk_shader *gs;
    const struct panvk_shader_variant *gs_main;
+
+   /* A pipeline statistics query counts what the geometry shader stage does
+    * (PANVK_QUERY_GS_STATS): the pre-GS kernel of src/poly runs, after the
+    * count variant of the geometry shader if the number of primitives it
+    * emits is only known by running it. count_buffer is where that variant
+    * adds them up, zero if it doesn't run. */
+   bool gs_stats;
+   uint64_t count_buffer;
 
    /* The draw that gets rasterized, see struct panvk_jm_draw. draw.api_info
     * points to api. */
@@ -202,11 +215,13 @@ struct panvk_jm_poly_chain {
 
    /* With gpu_params: the setup job, which is the patcher of the compute
     * jobs of the stages, how many of those are still to be queued, and the
-    * two jobs it knows about. */
+    * jobs it knows about. */
    unsigned setup_job;
    unsigned patched_jobs_left;
    struct pan_ptr vs_job;
    struct pan_ptr gs_job;
+   struct pan_ptr count_job;
+   struct pan_ptr pre_gs_job;
 
    /* FAUs of the software vertex shader, for the job that writes its draw
     * parameters. */
@@ -240,15 +255,19 @@ panvk_jm_poly_job_queued(struct panvk_cmd_buffer *cmdbuf,
    chain->last_job = panvk_jm_last_job(cmdbuf->cur_batch);
 }
 
-/* Queue a compute job of the chain that was prepared with
- * jm_prepare_gfx_cs(). patched says whether it is one of the jobs the setup
- * stage completes (info.gpu_wg_count). Returns its index. */
+/* Queue a job of the chain of the given type: it waits for the previous job
+ * of the chain. patched says whether it is one of the jobs the setup stage
+ * completes. flags may ask for PANVK_JM_JOB_BARRIER; Suppress Prefetch is
+ * taken care of. Returns its index. */
 static inline unsigned
-panvk_jm_poly_add_compute_job(struct panvk_cmd_buffer *cmdbuf,
-                              struct panvk_jm_poly_chain *chain,
-                              const struct pan_ptr *job, bool patched)
+panvk_jm_poly_add_job(struct panvk_cmd_buffer *cmdbuf,
+                      struct panvk_jm_poly_chain *chain,
+                      enum mali_job_type type, const struct pan_ptr *job,
+                      bool patched, unsigned flags)
 {
    struct panvk_batch *batch = cmdbuf->cur_batch;
+
+   assert(!(flags & PANVK_JM_JOB_SUPPRESS_PREFETCH));
 
    if (patched) {
       assert(chain->setup_job != 0 && chain->patched_jobs_left > 0);
@@ -258,8 +277,8 @@ panvk_jm_poly_add_compute_job(struct panvk_cmd_buffer *cmdbuf,
    /* Every job between the setup stage and the last job it patches keeps
     * the job manager from looking ahead, whether it is patched itself or
     * not. */
-   const unsigned flags =
-      chain->patched_jobs_left > 0 ? PANVK_JM_JOB_SUPPRESS_PREFETCH : 0;
+   if (chain->patched_jobs_left > 0)
+      flags |= PANVK_JM_JOB_SUPPRESS_PREFETCH;
 
    if (patched) {
       /* The patcher takes slot 1. The chain is linear, so the setup job
@@ -267,14 +286,26 @@ panvk_jm_poly_add_compute_job(struct panvk_cmd_buffer *cmdbuf,
       const unsigned dep2 =
          chain->last_job != chain->setup_job ? chain->last_job : 0;
 
-      chain->last_job = panvk_jm_add_patched_job(
-         batch, MALI_JOB_TYPE_COMPUTE, flags, chain->setup_job, dep2, job);
+      chain->last_job = panvk_jm_add_patched_job(batch, type, flags,
+                                                 chain->setup_job, dep2, job);
    } else {
-      chain->last_job = panvk_jm_add_job(batch, MALI_JOB_TYPE_COMPUTE, flags, 0,
-                                         chain->last_job, job);
+      chain->last_job =
+         panvk_jm_add_job(batch, type, flags, 0, chain->last_job, job);
    }
 
    return chain->last_job;
+}
+
+/* Queue a compute job of the chain that was prepared with
+ * jm_prepare_gfx_cs(). patched says whether it is one of the jobs the setup
+ * stage completes (info.gpu_wg_count). Returns its index. */
+static inline unsigned
+panvk_jm_poly_add_compute_job(struct panvk_cmd_buffer *cmdbuf,
+                              struct panvk_jm_poly_chain *chain,
+                              const struct pan_ptr *job, bool patched)
+{
+   return panvk_jm_poly_add_job(cmdbuf, chain, MALI_JOB_TYPE_COMPUTE, job,
+                                patched, 0);
 }
 
 /* Draw with the current state, which has a geometry shader bound

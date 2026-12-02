@@ -356,7 +356,8 @@ panvk_per_arch(jm_query_counter_add_gpu)(
  *
  * A pipeline statistics query has one counter per statistic it was created
  * with (panvk_query_pool.h). The commands the statistics are about add to
- * them through the functions below, which the dispatch and draw paths call.
+ * them through the functions below, which the dispatch and draw paths call,
+ * and through the poly chain for what a geometry shader does.
  *
  *    input assembly vertices      jm_query_count_draw(), from the parameters
  *    input assembly primitives    of the draw
@@ -365,6 +366,11 @@ panvk_per_arch(jm_query_counter_add_gpu)(
  *    clipping invocations         jm_query_count_draw() as well, all the
  *    clipping primitives          primitives of a draw reaching the clipper,
  *                                 unless a geometry shader is bound
+ *
+ *    geometry shader invocations  the pre-GS kernel of the poly chain
+ *    geometry shader primitives   (jm/panvk_cmd_poly.h), which also counts
+ *                                 the clipping statistics of the draws that
+ *                                 have a geometry shader
  *
  *    compute shader invocations   jm_query_count_dispatch()
  *
