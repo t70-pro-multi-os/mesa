@@ -214,6 +214,10 @@ panvk_sparse_block_is_valid(struct panvk_sparse_block_desc desc) { return desc.s
 
 VkSparseImageFormatProperties panvk_get_sparse_image_fmt_props(VkImageType type, VkFormat format);
 
+/* On v9 and v10, offset of the word of the CRC header that says whether the
+ * CRCs of the first level match the image: zero when they don't. */
+#define PAN_CRC_VALID_OFFSET 0
+
 static inline uint64_t
 panvk_image_plane_crc_header_addr(const struct panvk_image *image)
 {
