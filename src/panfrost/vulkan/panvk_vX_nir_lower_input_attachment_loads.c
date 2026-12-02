@@ -134,32 +134,43 @@ lower_input_attachment_load(nir_builder *b, nir_intrinsic_instr *intr,
       {
          nir_def *conversion =
             nir_load_input_attachment_conv_pan(b, index_ssa);
-         nir_def *is_read_only =
-            nir_i2b(b, nir_iand_imm(b, nir_ishl(b, nir_imm_int(b, 1), target),
-                                    ctx->ro_color_mask));
-         nir_def *load_ro_color, *load_rw_color;
 
          iosem.location = FRAG_RESULT_DATA0;
-         nir_push_if(b, is_read_only);
-	 {
-            load_ro_color = nir_load_tile_res_pan(
+
+         if (ctx->ro_color_mask) {
+            nir_def *is_read_only = nir_i2b(
+               b, nir_iand_imm(b, nir_ishl(b, nir_imm_int(b, 1), target),
+                               ctx->ro_color_mask));
+            nir_def *load_ro_color, *load_rw_color;
+
+            nir_push_if(b, is_read_only);
+            {
+               load_ro_color = nir_load_tile_res_pan(
+                  b, intr->def.num_components, intr->def.bit_size,
+                  pan_nir_tile_rt_sample(b, target, intr->src[2].ssa),
+                  pan_nir_tile_default_coverage(b),
+                  conversion, .dest_type = dest_type,
+                  .access = nir_intrinsic_access(intr), .io_semantics = iosem);
+            }
+            nir_push_else(b, NULL);
+            {
+               load_rw_color = nir_load_tile_pan(
+                  b, intr->def.num_components, intr->def.bit_size,
+                  pan_nir_tile_rt_sample(b, target, intr->src[2].ssa),
+                  pan_nir_tile_default_coverage(b),
+                  conversion, .dest_type = dest_type,
+                  .access = nir_intrinsic_access(intr), .io_semantics = iosem);
+            }
+            nir_pop_if(b, NULL);
+            load_color = nir_if_phi(b, load_ro_color, load_rw_color);
+         } else {
+            load_color = nir_load_tile_pan(
                b, intr->def.num_components, intr->def.bit_size,
                pan_nir_tile_rt_sample(b, target, intr->src[2].ssa),
                pan_nir_tile_default_coverage(b),
                conversion, .dest_type = dest_type,
                .access = nir_intrinsic_access(intr), .io_semantics = iosem);
          }
-         nir_push_else(b, NULL);
-         {
-            load_rw_color = nir_load_tile_pan(
-               b, intr->def.num_components, intr->def.bit_size,
-               pan_nir_tile_rt_sample(b, target, intr->src[2].ssa),
-               pan_nir_tile_default_coverage(b),
-               conversion, .dest_type = dest_type,
-               .access = nir_intrinsic_access(intr), .io_semantics = iosem);
-         }
-         nir_pop_if(b, NULL);
-         load_color = nir_if_phi(b, load_ro_color, load_rw_color);
       }
       nir_push_else(b, NULL);
       {
@@ -223,7 +234,11 @@ panvk_per_arch(nir_lower_input_attachment_loads)(
 {
    bool progress = false;
    struct panvk_lower_input_attachment_load_ctx ia_load_ctx = {
-      .ro_color_mask = readonly_color_mask(nir, state),
+      /* A color attachment the shader doesn't write can be read with a
+       * relaxed wait (load_tile_res_pan), which waits for the earlier
+       * fragments that write the tile buffer but not for those that read it.
+       * The v9 instruction encoding has no such wait, only the full one. */
+      .ro_color_mask = PAN_ARCH >= 10 ? readonly_color_mask(nir, state) : 0,
    };
 
    NIR_PASS(progress, nir, nir_shader_intrinsics_pass,
