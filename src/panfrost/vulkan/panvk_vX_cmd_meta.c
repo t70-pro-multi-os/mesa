@@ -36,7 +36,7 @@ copy_to_image_use_gfx_pipeline(struct panvk_image *dst_img)
    return false;
 }
 
-#if PAN_ARCH >= 10
+#if PAN_ARCH >= 9
 /* Compute copies bypass framebuffer CRC tracking, so writes touching the
  * mip-0 CRC region must invalidate its state explicitly.
  */
@@ -75,7 +75,7 @@ copy_image_touches_crc(const struct panvk_image *dst_img,
 
    return false;
 }
-#endif /* PAN_ARCH >= 10 */
+#endif /* PAN_ARCH >= 9 */
 
 static void
 meta_compute_start(struct panvk_cmd_buffer *cmdbuf,
@@ -563,6 +563,10 @@ panvk_per_arch(CmdCopyMemoryToImageKHR)(
          panvk_per_arch(cmd_invalidate_crc)(
             b, panvk_image_plane_crc_header_addr(img));
       }
+#elif PAN_ARCH == 9
+      if (copy_buffer_to_image_touches_crc(img, pCopyMemoryInfo))
+         panvk_per_arch(jm_crc_invalidate)(
+            cmdbuf, panvk_image_plane_crc_header_addr(img));
 #endif
       vk_meta_copy_memory_to_image(&cmdbuf->vk, &dev->meta,
                                    pCopyMemoryInfo, &img_props,
@@ -771,6 +775,10 @@ panvk_per_arch(CmdCopyImage2)(VkCommandBuffer commandBuffer,
          panvk_per_arch(cmd_invalidate_crc)(
             b, panvk_image_plane_crc_header_addr(dst_img));
       }
+#elif PAN_ARCH == 9
+      if (copy_image_touches_crc(dst_img, pCopyImageInfo))
+         panvk_per_arch(jm_crc_invalidate)(
+            cmdbuf, panvk_image_plane_crc_header_addr(dst_img));
 #endif
       vk_meta_copy_image(&cmdbuf->vk, &dev->meta, pCopyImageInfo,
                          &src_img_props, &dst_img_props,

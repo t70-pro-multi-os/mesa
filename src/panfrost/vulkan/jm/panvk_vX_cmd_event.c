@@ -115,6 +115,12 @@ panvk_per_arch(CmdWaitEvents2)(VkCommandBuffer commandBuffer,
    }
 
 #if PAN_ARCH == 9
+   /* The current batch waits for the events: the image barriers that
+    * invalidate CRCs take effect there. */
+   for (uint32_t i = 0; i < eventCount; i++)
+      panvk_per_arch(jm_crc_invalidate_for_barriers)(cmdbuf,
+                                                     &pDependencyInfos[i]);
+
    for (uint32_t i = 0; i < eventCount; i++) {
       const VkDependencyInfo *dep = &pDependencyInfos[i];
 

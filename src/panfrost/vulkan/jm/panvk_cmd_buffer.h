@@ -97,6 +97,9 @@ struct panvk_batch {
       /* One slot per color, two more slots for the depth/stencil buffers. */
       struct pan_kmod_bo *bos[MAX_RTS + 2];
       uint32_t layer_count;
+
+      /* Each framebuffer descriptor has room for a ZS/CRC extension. */
+      bool has_zs_crc_ext;
    } fb;
    struct {
       struct pan_kmod_bo *src, *dst;
@@ -313,6 +316,55 @@ void panvk_per_arch(cmd_close_batch)(struct panvk_cmd_buffer *cmdbuf);
 void panvk_per_arch(cmd_defer_write_value)(
    struct panvk_cmd_buffer *cmdbuf, enum panvk_jm_deferred_write_phase phase,
    enum mali_write_value_type type, uint64_t addr, uint64_t value);
+
+/* Where the parts of a framebuffer descriptor that starts at cpu go: the
+ * ZS/CRC extension, if the descriptor has one, comes right after the
+ * descriptor, then the render targets. */
+static inline struct pan_fb_descs
+panvk_jm_fb_descs(void *cpu, bool has_zs_crc_ext)
+{
+   uint8_t *ext = (uint8_t *)cpu + pan_size(FRAMEBUFFER);
+
+   return (struct pan_fb_descs){
+      .fbd = cpu,
+      .zs_crc = has_zs_crc_ext ? (void *)ext : NULL,
+      .rts = (void *)(ext + (has_zs_crc_ext ? pan_size(ZS_CRC_EXTENSION) : 0)),
+   };
+}
+
+#if PAN_ARCH == 9
+/* CRCs of color attachments (transaction elimination), see
+ * jm/panvk_vX_cmd_crc.c. */
+
+/* Whether a color attachment of the current render pass may get CRCs: its
+ * framebuffer descriptors then need room for a ZS/CRC extension. */
+bool panvk_per_arch(jm_crc_may_be_used)(const struct panvk_cmd_buffer *cmdbuf);
+
+/* Called when the current batch is closed, once the framebuffer descriptors
+ * of its layer_count layers and their fragment jobs are emitted. fbd_info
+ * describes the last one, frag_job is its fragment job. Writes for after the
+ * batch are added to deferred_writes, a dynarray of
+ * struct panvk_jm_deferred_write. */
+void panvk_per_arch(jm_crc_prepare_fragment)(
+   struct panvk_cmd_buffer *cmdbuf, const struct pan_fb_desc_info *fbd_info,
+   uint32_t layer_count, struct pan_ptr frag_job,
+   struct util_dynarray *deferred_writes);
+
+/* The CRCs whose header is at crc_header_addr no longer match the image,
+ * for everything recorded after this. */
+void panvk_per_arch(jm_crc_invalidate)(struct panvk_cmd_buffer *cmdbuf,
+                                       uint64_t crc_header_addr);
+
+/* The same for the images of a barrier that need it. */
+void panvk_per_arch(jm_crc_invalidate_for_barriers)(
+   struct panvk_cmd_buffer *cmdbuf, const VkDependencyInfo *info);
+
+/* The same for the attachments of a render pass whose layout transition from
+ * VK_IMAGE_LAYOUT_PREINITIALIZED or VK_IMAGE_LAYOUT_UNDEFINED the render pass
+ * lowering folded into vkCmdBeginRendering(). */
+void panvk_per_arch(jm_crc_invalidate_for_rendering)(
+   struct panvk_cmd_buffer *cmdbuf, const VkRenderingInfo *info);
+#endif
 
 #if PAN_ARCH == 9
 /* Add numbers that are in GPU memory to a counter of an active query

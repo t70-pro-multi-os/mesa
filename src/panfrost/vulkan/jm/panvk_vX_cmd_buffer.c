@@ -41,7 +41,8 @@
 #include "vk_format.h"
 
 static VkResult
-panvk_cmd_prepare_fragment_job(struct panvk_cmd_buffer *cmdbuf, uint64_t fbd)
+panvk_cmd_prepare_fragment_job(struct panvk_cmd_buffer *cmdbuf, uint64_t fbd,
+                               struct pan_ptr *job_out)
 {
    const struct pan_fb_layout *fb = &cmdbuf->state.gfx.render.fb.layout;
    struct panvk_batch *batch = cmdbuf->cur_batch;
@@ -49,6 +50,8 @@ panvk_cmd_prepare_fragment_job(struct panvk_cmd_buffer *cmdbuf, uint64_t fbd)
 
    if (!job_ptr.gpu)
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+   *job_out = job_ptr;
 
    pan_section_pack(job_ptr.cpu, FRAGMENT_JOB, PAYLOAD, payload) {
       assert(pan_fb_bbox_is_valid(fb->tiling_area_px));
@@ -71,8 +74,11 @@ panvk_cmd_prepare_fragment_job(struct panvk_cmd_buffer *cmdbuf, uint64_t fbd)
    return VK_SUCCESS;
 }
 
+/* Memory writes for after the batch go to deferred_writes, a dynarray of
+ * struct panvk_jm_deferred_write the caller queues behind the batch. */
 static void
-close_batch(struct panvk_cmd_buffer *cmdbuf)
+close_batch(struct panvk_cmd_buffer *cmdbuf,
+            UNUSED struct util_dynarray *deferred_writes)
 {
    struct panvk_batch *batch = cmdbuf->cur_batch;
 
@@ -168,10 +174,14 @@ close_batch(struct panvk_cmd_buffer *cmdbuf)
          util_bitcount(view_mask) :
          batch->fb.layer_count;
 
-      const bool has_zs_ext = pan_fb_has_zs(&render->fb.layout);
+      /* The render targets come right after the ZS/CRC extension if the
+       * descriptor has one, right after the descriptor otherwise. */
+      const bool has_zs_ext = GENX(pan_fb_needs_zs_crc_ext)(&fbd_info);
+      assert(!has_zs_ext || batch->fb.has_zs_crc_ext);
+
+      struct pan_ptr frag_job = {0};
       for (uint32_t i = 0; i < enabled_layer_count; i++) {
          uint32_t layer_id = (view_mask != 0) ? u_bit_scan(&view_mask) : i;
-         VkResult result;
 
          result = panvk_per_arch(cmd_prepare_tiler_context)(cmdbuf, layer_id);
          if (result != VK_SUCCESS)
@@ -190,19 +200,23 @@ close_batch(struct panvk_cmd_buffer *cmdbuf)
          fbd_info.frame_shaders.dcd_pointer += layer_id * 3 * pan_size(DRAW);
 #endif
 
-         const struct pan_fb_descs fb_descs = {
-            .fbd = fbd.cpu,
-            .zs_crc = has_zs_ext ? fbd.cpu + pan_size(FRAMEBUFFER) : NULL,
-            .rts = has_zs_ext ? fbd.cpu + pan_size(FRAMEBUFFER) +
-                                   pan_size(ZS_CRC_EXTENSION)
-                              : fbd.cpu + pan_size(FRAMEBUFFER),
-         };
+         const struct pan_fb_descs fb_descs =
+            panvk_jm_fb_descs(fbd.cpu, has_zs_ext);
          tagged_fbd_ptr |= GENX(pan_emit_fb_desc)(&fbd_info, &fb_descs);
 
-         result = panvk_cmd_prepare_fragment_job(cmdbuf, tagged_fbd_ptr);
+         result =
+            panvk_cmd_prepare_fragment_job(cmdbuf, tagged_fbd_ptr, &frag_job);
          if (result != VK_SUCCESS)
             break;
       }
+
+#if PAN_ARCH == 9
+      if (result == VK_SUCCESS) {
+         assert(deferred_writes);
+         panvk_per_arch(jm_crc_prepare_fragment)(
+            cmdbuf, &fbd_info, enabled_layer_count, frag_job, deferred_writes);
+      }
+#endif
 
       /* We've now done the load.  Everything from now on should spill */
       cmdbuf->state.gfx.render.fb.needs_load = false;
@@ -242,7 +256,7 @@ panvk_per_arch(cmd_close_batch)(struct panvk_cmd_buffer *cmdbuf)
    struct util_dynarray writes = batch->deferred_writes;
    batch->deferred_writes = UTIL_DYNARRAY_INIT;
 
-   close_batch(cmdbuf);
+   close_batch(cmdbuf, &writes);
 
    /* Each phase gets a job chain of its own: the kernel flushes the GPU
     * caches when a chain ends, so what a phase wrote is in memory before
@@ -265,7 +279,9 @@ panvk_per_arch(cmd_close_batch)(struct panvk_cmd_buffer *cmdbuf)
                                       write->addr, write->value, 0);
       }
 
-      close_batch(cmdbuf);
+      /* These batches have no framebuffer descriptor, nothing gets deferred
+       * from them. */
+      close_batch(cmdbuf, NULL);
    }
 
    util_dynarray_fini(&writes);
@@ -282,6 +298,13 @@ panvk_per_arch(cmd_alloc_fb_desc)(struct panvk_cmd_buffer *cmdbuf)
    struct panvk_rendering_state *render = &cmdbuf->state.gfx.render;
    const struct pan_fb_layout *fb = &render->fb.layout;
    bool has_zs_ext = pan_fb_has_zs(fb);
+#if PAN_ARCH == 9
+   /* The CRC buffer of a color attachment is described in the ZS/CRC
+    * extension. Whether it gets one is only known when the batch is closed,
+    * after the tile size is chosen. */
+   has_zs_ext |= panvk_per_arch(jm_crc_may_be_used)(cmdbuf);
+#endif
+   batch->fb.has_zs_crc_ext = has_zs_ext;
    batch->fb.layer_count = render->layer_count;
    unsigned fbd_size = pan_size(FRAMEBUFFER);
 
@@ -498,6 +521,10 @@ panvk_per_arch(CmdPipelineBarrier2)(VkCommandBuffer commandBuffer,
 
    if (had_batch)
       panvk_per_arch(cmd_open_batch)(cmdbuf);
+
+#if PAN_ARCH == 9
+   panvk_per_arch(jm_crc_invalidate_for_barriers)(cmdbuf, pDependencyInfo);
+#endif
 }
 
 static void

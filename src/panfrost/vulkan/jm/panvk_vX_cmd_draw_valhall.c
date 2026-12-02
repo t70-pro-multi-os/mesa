@@ -2753,6 +2753,10 @@ panvk_per_arch(CmdBeginRendering)(VkCommandBuffer commandBuffer,
    if (!cmdbuf->cur_batch)
       panvk_per_arch(cmd_open_batch)(cmdbuf);
 
+   /* The render pass lowering can fold the layout transition of an
+    * attachment into vkCmdBeginRendering() instead of a barrier. */
+   panvk_per_arch(jm_crc_invalidate_for_rendering)(cmdbuf, pRenderingInfo);
+
    state->render.active = true;
 }
 
