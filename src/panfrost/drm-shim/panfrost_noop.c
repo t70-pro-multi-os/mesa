@@ -49,6 +49,18 @@ pan_get_gpu_variant(void)
    return 0;
 }
 
+/*
+ * TEXTURE_FEATURES0 has one bit per compressed texture format (the format
+ * number in enum mali_format). PAN_SHIM_TEXTURE_FEATURES replaces the
+ * default to pose as a GPU that lacks some of them, e.g. 0xfffe03ff for
+ * everything but BC4 to BC7.
+ */
+static uint32_t
+pan_get_texture_features0(uint32_t default_features)
+{
+   return debug_get_num_option("PAN_SHIM_TEXTURE_FEATURES", default_features);
+}
+
 static int
 pan_ioctl_noop(int fd, unsigned long request, void *arg)
 {
@@ -77,10 +89,12 @@ panfrost_ioctl_get_param(int fd, unsigned long request, void *arg)
       gp->value = 0x809;
       return 0;
    case DRM_PANFROST_PARAM_TEXTURE_FEATURES0:
+      /* Allow all compressed textures */
+      gp->value = pan_get_texture_features0(~0);
+      return 0;
    case DRM_PANFROST_PARAM_TEXTURE_FEATURES1:
    case DRM_PANFROST_PARAM_TEXTURE_FEATURES2:
    case DRM_PANFROST_PARAM_TEXTURE_FEATURES3:
-      /* Allow all compressed textures */
       gp->value = ~0;
       return 0;
    case DRM_PANFROST_PARAM_GPU_REVISION:
@@ -196,7 +210,7 @@ panthor_ioctl_dev_query(int fd, unsigned long request, void *arg)
       gpu_info->thread_max_workgroup_size = 1024;
       gpu_info->thread_max_barrier_size = 1024;
       gpu_info->coherency_features = 0;
-      gpu_info->texture_features[0] = 0xc1ffff9e;
+      gpu_info->texture_features[0] = pan_get_texture_features0(0xc1ffff9e);
       gpu_info->as_present = 0xff;
       gpu_info->shader_present = 0x50005;
       gpu_info->l2_present = 1;
