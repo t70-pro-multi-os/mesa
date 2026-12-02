@@ -911,6 +911,8 @@ struct _mesa_glsl_parse_state {
    bool EXT_shader_integer_mix_warn;
    bool EXT_shader_io_blocks_enable;
    bool EXT_shader_io_blocks_warn;
+   bool EXT_shader_non_constant_global_initializers_enable;
+   bool EXT_shader_non_constant_global_initializers_warn;
    bool EXT_shader_pixel_local_storage_enable;
    bool EXT_shader_pixel_local_storage_warn;
    bool EXT_shader_realtime_clock_enable;

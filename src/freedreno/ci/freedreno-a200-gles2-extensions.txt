@@ -20,6 +20,7 @@ GL_EXT_robustness
 GL_EXT_semaphore
 GL_EXT_semaphore_fd
 GL_EXT_separate_shader_objects
+GL_EXT_shader_non_constant_global_initializers
 GL_EXT_shadow_samplers
 GL_EXT_texture_border_clamp
 GL_EXT_texture_compression_dxt1

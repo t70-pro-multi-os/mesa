@@ -16,6 +16,7 @@ GL_EXT_multi_draw_arrays
 GL_EXT_occlusion_query_boolean
 GL_EXT_read_format_bgra
 GL_EXT_separate_shader_objects
+GL_EXT_shader_non_constant_global_initializers
 GL_EXT_shadow_samplers
 GL_EXT_texture_border_clamp
 GL_EXT_texture_compression_dxt1

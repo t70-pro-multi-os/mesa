@@ -4813,10 +4813,14 @@ process_initializer(ir_variable *var, ast_declaration *decl,
     *     executed.  Such initializers must be a constant expression."
     *
     * The same section of the GLSL ES 3.00.4 spec has similar language.
+    *
+    * EXT_shader_non_constant_global_initializers removes that requirement for
+    * globals that are neither const nor uniform, as desktop GLSL does.
     */
    if (type->qualifier.flags.q.constant
        || type->qualifier.flags.q.uniform
-       || (state->es_shader && state->current_function == NULL)) {
+       || (state->es_shader && state->current_function == NULL &&
+           !state->EXT_shader_non_constant_global_initializers_enable)) {
       ir_rvalue *new_rhs = validate_assignment(state, initializer_loc,
                                                lhs, rhs, true);
       if (new_rhs != NULL) {
