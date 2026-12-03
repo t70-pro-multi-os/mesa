@@ -194,6 +194,10 @@ struct panfrost_context {
       uint64_t vertex_params;
       uint64_t geometry_params;
       int32_t first_vertex;
+
+      /* 3D state that changed since a draw last emitted the state of the
+       * geometry stage, which only draws with a geometry shader do. */
+      enum pan_dirty_3d dirty_3d;
    } poly;
 
    struct panfrost_constant_buffer constant_buffer[MESA_SHADER_STAGES];
@@ -650,12 +654,27 @@ panfrost_dirty_state_all(struct panfrost_context *ctx)
 static inline void
 panfrost_clean_state_3d(struct panfrost_context *ctx)
 {
+   /* The state of the geometry stage is only emitted by draws with a
+    * geometry shader, which clean it themselves (see
+    * panfrost_single_draw_poly()). Until then, what changed stays dirty for
+    * it. */
+   ctx->poly.dirty_3d |= ctx->dirty;
    ctx->dirty = (enum pan_dirty_3d)0;
 
    for (unsigned i = 0; i < MESA_SHADER_STAGES; ++i) {
-      if (i != MESA_SHADER_COMPUTE)
+      if (i != MESA_SHADER_COMPUTE && i != MESA_SHADER_GEOMETRY)
          ctx->dirty_shader[i] = (enum pan_dirty_shader)0;
    }
+}
+
+/* The stage whose compiled shader the hardware vertex stage runs: the
+ * rasterization variant of the geometry shader if there is one (see
+ * pan_poly.h), else the vertex shader. */
+static inline mesa_shader_stage
+panfrost_hw_vs_stage(const struct panfrost_context *ctx)
+{
+   return ctx->uncompiled[MESA_SHADER_GEOMETRY] ? MESA_SHADER_GEOMETRY
+                                                : MESA_SHADER_VERTEX;
 }
 
 static inline bool

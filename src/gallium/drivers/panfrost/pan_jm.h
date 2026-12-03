@@ -49,6 +49,13 @@ struct panfrost_jm_batch {
       /* Fragment job, only one per batch. */
       uint64_t frag;
    } jobs;
+
+   /* Index of the job that the first job of a chain of compute jobs waits
+    * for (see pan_jm_poly.c): the last transform feedback or compute job,
+    * which is queued with the barrier bit and so waits for every job before
+    * it, or the last compute job of a geometry shader chain, whichever came
+    * last. Zero if there is none. */
+   unsigned last_compute_job;
 };
 
 #if defined(PAN_ARCH) && PAN_ARCH < 10
@@ -113,6 +120,23 @@ void GENX(jm_launch_draw_fullscreen)(struct panfrost_batch *batch,
 void GENX(jm_emit_write_timestamp)(struct panfrost_batch *batch,
                                    struct panfrost_resource *dst,
                                    unsigned offset);
+
+#if PAN_ARCH == 9
+void GENX(jm_emit_malloc_vertex_job)(struct panfrost_batch *batch,
+                                     const struct pipe_draw_info *info,
+                                     const struct pipe_draw_start_count_bias *draw,
+                                     bool secondary_shader, void *job);
+
+struct panfrost_poly_draw;
+
+bool GENX(jm_poly_prepare)(struct panfrost_batch *batch,
+                           const struct pipe_draw_info *info,
+                           const struct pipe_draw_start_count_bias *draw,
+                           struct panfrost_poly_draw *pd);
+
+void GENX(jm_poly_launch)(struct panfrost_batch *batch,
+                          struct panfrost_poly_draw *pd);
+#endif
 
 #endif /* PAN_ARCH < 10 */
 

@@ -234,7 +234,7 @@ panfrost_get_position_shader(struct panfrost_batch *batch,
                              const struct pipe_draw_info *info)
 {
    /* IDVS/points vertex shader */
-   uint64_t vs_ptr = batch->rsd[MESA_SHADER_VERTEX];
+   uint64_t vs_ptr = batch->rsd[panfrost_hw_vs_stage(batch->ctx)];
 
    /* IDVS/triangle vertex shader */
    if (vs_ptr && info->mode != MESA_PRIM_POINTS)
@@ -247,7 +247,8 @@ panfrost_get_position_shader(struct panfrost_batch *batch,
 static inline uint64_t
 panfrost_get_varying_shader(struct panfrost_batch *batch)
 {
-   return batch->rsd[MESA_SHADER_VERTEX] + (2 * pan_size(SHADER_PROGRAM));
+   return batch->rsd[panfrost_hw_vs_stage(batch->ctx)] +
+          (2 * pan_size(SHADER_PROGRAM));
 }
 #endif
 
@@ -307,9 +308,23 @@ panfrost_emit_resources(struct panfrost_batch *batch,
 
    return T.gpu | nr_tables;
 }
+
+/* What a job needs to run a compiled shader of a stage: its resource table,
+ * shader program descriptor and FAUs (64-bit words). */
+struct panfrost_variant_env {
+   uint64_t resources;
+   uint64_t shader;
+   uint64_t fau;
+   unsigned fau_count;
+};
+
+void GENX(panfrost_emit_variant_env)(struct panfrost_batch *batch,
+                                     mesa_shader_stage stage,
+                                     struct panfrost_compiled_shader *variant,
+                                     struct panfrost_variant_env *env);
 #endif /* PAN_ARCH >= 9 */
 
-static bool
+static inline bool
 allow_rotating_primitives(const struct panfrost_compiled_shader *fs,
                           const struct pipe_draw_info *info)
 {

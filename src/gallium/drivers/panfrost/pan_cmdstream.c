@@ -37,6 +37,7 @@
 #include "pan_jm.h"
 #include "pan_job.h"
 #include "pan_pool.h"
+#include "pan_poly.h"
 #include "libpan_copy.h"
 #include "pan_resource.h"
 #include "pan_samples.h"
@@ -3118,7 +3119,7 @@ static uint64_t
 panfrost_val_emit_varying_descriptors(struct panfrost_batch *batch)
 {
    struct panfrost_compiled_shader *vs =
-      batch->ctx->prog[MESA_SHADER_VERTEX];
+      batch->ctx->prog[panfrost_hw_vs_stage(batch->ctx)];
    struct panfrost_compiled_shader *fs =
       batch->ctx->prog[MESA_SHADER_FRAGMENT];
 
@@ -3439,6 +3440,110 @@ panfrost_draw_get_vertex_count(struct panfrost_batch *batch,
    return vertex_count;
 }
 
+#if PAN_ARCH >= 9
+void
+GENX(panfrost_emit_variant_env)(struct panfrost_batch *batch,
+                                mesa_shader_stage stage,
+                                struct panfrost_compiled_shader *variant,
+                                struct panfrost_variant_env *env)
+{
+   struct panfrost_context *ctx = batch->ctx;
+
+   /* The constant buffers and FAUs depend on the sysvals and pushed uniforms
+    * of the variant, the other resources of the stage don't. Emit them for
+    * the variant and put the ones of the stage back. */
+   struct panfrost_compiled_shader *saved_prog = ctx->prog[stage];
+   const uint64_t saved_ubos = batch->uniform_buffers[stage];
+   const unsigned saved_nr_ubos = batch->nr_uniform_buffers[stage];
+   const uint64_t saved_push = batch->push_uniforms[stage];
+   const unsigned saved_nr_push = batch->nr_push_uniforms[stage];
+
+   ctx->prog[stage] = variant;
+   batch->push_uniforms[stage] = 0;
+   batch->uniform_buffers[stage] = panfrost_emit_const_buf(
+      batch, stage, &batch->nr_uniform_buffers[stage],
+      &batch->push_uniforms[stage], &batch->nr_push_uniforms[stage]);
+
+   *env = (struct panfrost_variant_env){
+      .resources = panfrost_emit_resources(batch, stage),
+      .shader = panfrost_emit_compute_shader_meta(batch, stage),
+      .fau = batch->push_uniforms[stage],
+      .fau_count = DIV_ROUND_UP(batch->nr_push_uniforms[stage], 2),
+   };
+
+   ctx->prog[stage] = saved_prog;
+   batch->uniform_buffers[stage] = saved_ubos;
+   batch->nr_uniform_buffers[stage] = saved_nr_ubos;
+   batch->push_uniforms[stage] = saved_push;
+   batch->nr_push_uniforms[stage] = saved_nr_push;
+}
+#endif
+
+/* The primitive type the rasterizer gets for a draw of this mode */
+static enum mesa_prim
+panfrost_rast_prim(const struct panfrost_context *ctx, enum mesa_prim mode)
+{
+   const struct panfrost_uncompiled_shader *gs =
+      ctx->uncompiled[MESA_SHADER_GEOMETRY];
+
+   return gs ? gs->gs->info.mode : mode;
+}
+
+#if PAN_ARCH == 9
+/* A draw with a geometry shader bound, see pan_poly.h and pan_jm_poly.c */
+static void
+panfrost_single_draw_poly(struct panfrost_batch *batch,
+                          const struct pipe_draw_info *info,
+                          unsigned drawid_offset,
+                          const struct pipe_draw_start_count_bias *draw)
+{
+   struct panfrost_context *ctx = batch->ctx;
+
+   panfrost_update_active_prim(ctx, panfrost_rast_prim(ctx, info->mode));
+
+   ctx->vertex_count = draw->count;
+   ctx->instance_count = info->instance_count;
+   ctx->base_vertex = info->index_size ? draw->index_bias : 0;
+   ctx->base_instance = info->start_instance;
+   ctx->drawid = drawid_offset;
+   ctx->poly.first_vertex = info->index_size ? draw->index_bias : draw->start;
+
+   /* The rasterized vertices are at least as many as the indices of the
+    * application's draw, give or take. */
+   panfrost_increase_vertex_count(batch, draw->count);
+
+   struct panfrost_poly_draw pd;
+   if (!GENX(jm_poly_prepare)(batch, info, draw, &pd))
+      return;
+
+   /* The sysvals of the emulated stages point to parameters of their own
+    * for each draw. */
+   ctx->dirty |= PAN_DIRTY_PARAMS;
+
+   panfrost_update_state_3d(batch);
+   panfrost_update_shader_state(batch, MESA_SHADER_VERTEX);
+
+   /* The geometry stage also sees the 3D state that changed while draws
+    * without a geometry shader cleaned it. */
+   const enum pan_dirty_3d dirty_3d = ctx->dirty;
+   ctx->dirty |= ctx->poly.dirty_3d;
+   panfrost_update_shader_state(batch, MESA_SHADER_GEOMETRY);
+   ctx->dirty = dirty_3d;
+
+   panfrost_update_shader_state(batch, MESA_SHADER_FRAGMENT);
+   panfrost_clean_state_3d(ctx);
+   ctx->poly.dirty_3d = 0;
+   ctx->dirty_shader[MESA_SHADER_GEOMETRY] = 0;
+
+   /* Nothing in front of the rasterizer has side effects */
+   if (panfrost_batch_skip_rasterization(batch))
+      return;
+
+   GENX(jm_poly_launch)(batch, &pd);
+   batch->draw_count++;
+}
+#endif
+
 static void
 panfrost_single_draw_direct(struct panfrost_batch *batch,
                             const struct pipe_draw_info *info,
@@ -3449,6 +3554,13 @@ panfrost_single_draw_direct(struct panfrost_batch *batch,
       return;
 
    struct panfrost_context *ctx = batch->ctx;
+
+#if PAN_ARCH == 9
+   if (ctx->uncompiled[MESA_SHADER_GEOMETRY]) {
+      panfrost_single_draw_poly(batch, info, drawid_offset, draw);
+      return;
+   }
+#endif
 
    panfrost_update_active_prim(ctx, info->mode);
 
@@ -3553,6 +3665,16 @@ prepare_draw(struct pipe_context *pipe, enum mesa_prim prim)
       if (!batch)
          return NULL;
    }
+
+#if PAN_ARCH <= 9
+   /* Jobs are numbered with 16 bits. A draw with a geometry shader queues a
+    * chain of jobs (pan_jm_poly.c), which draw_count doesn't see. */
+   if (unlikely(batch->jm.jobs.vtc_jc.job_index > UINT16_MAX - 64)) {
+      batch = panfrost_get_fresh_render_batch(ctx, "Too many jobs");
+      if (!batch)
+         return NULL;
+   }
+#endif
 
    enum mesa_prim reduced_prim = u_reduced_prim(prim);
 
@@ -3771,7 +3893,8 @@ panfrost_multi_draw_direct(struct pipe_context *pipe,
                            unsigned num_draws)
 {
    struct panfrost_context *ctx = pan_context(pipe);
-   struct panfrost_batch *batch = prepare_draw(pipe, info->mode);
+   struct panfrost_batch *batch =
+      prepare_draw(pipe, panfrost_rast_prim(ctx, info->mode));
    if (!batch) {
       mesa_loge("prepare_draw failed");
       return;
@@ -3781,6 +3904,15 @@ panfrost_multi_draw_direct(struct pipe_context *pipe,
    unsigned drawid = drawid_offset;
 
    for (unsigned i = 0; i < num_draws; i++) {
+      /* Each draw with a geometry shader may need a new batch */
+      if (i > 0 && ctx->uncompiled[MESA_SHADER_GEOMETRY]) {
+         batch = prepare_draw(pipe, panfrost_rast_prim(ctx, info->mode));
+         if (!batch) {
+            mesa_loge("prepare_draw failed");
+            return;
+         }
+      }
+
       panfrost_single_draw_direct(batch, &tmp_info, drawid, &draws[i]);
 
       if (tmp_info.increment_draw_id) {

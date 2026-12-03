@@ -524,9 +524,10 @@ GENX(jm_launch_grid)(struct panfrost_batch *batch,
    }
 #endif
 
-   pan_jc_add_job(&batch->jm.jobs.vtc_jc,
-                  info->indirect ? MALI_JOB_TYPE_NOT_STARTED : MALI_JOB_TYPE_COMPUTE,
-                  true, false, indirect_dep, 0, &t, false);
+   batch->jm.last_compute_job = pan_jc_add_job(
+      &batch->jm.jobs.vtc_jc,
+      info->indirect ? MALI_JOB_TYPE_NOT_STARTED : MALI_JOB_TYPE_COMPUTE, true,
+      false, indirect_dep, 0, &t, false);
 }
 
 #if PAN_ARCH >= 6
@@ -903,14 +904,15 @@ jm_emit_primitive(struct panfrost_batch *batch,
 }
 
 #if PAN_ARCH == 9
-static void
-jm_emit_malloc_vertex_job(struct panfrost_batch *batch,
-                          const struct pipe_draw_info *info,
-                          const struct pipe_draw_start_count_bias *draw,
-                          bool secondary_shader, void *job)
+void
+GENX(jm_emit_malloc_vertex_job)(struct panfrost_batch *batch,
+                                const struct pipe_draw_info *info,
+                                const struct pipe_draw_start_count_bias *draw,
+                                bool secondary_shader, void *job)
 {
    struct panfrost_context *ctx = batch->ctx;
-   struct panfrost_compiled_shader *vs = ctx->prog[MESA_SHADER_VERTEX];
+   const mesa_shader_stage vs_stage = panfrost_hw_vs_stage(ctx);
+   struct panfrost_compiled_shader *vs = ctx->prog[vs_stage];
    struct panfrost_compiled_shader *fs = ctx->prog[MESA_SHADER_FRAGMENT];
 
    bool fs_required = panfrost_fs_required(
@@ -960,7 +962,7 @@ jm_emit_malloc_vertex_job(struct panfrost_batch *batch,
                       fs_required, u_reduced_prim(info->mode), NULL);
 
    pan_section_pack(job, MALLOC_VERTEX_JOB, POSITION, cfg) {
-      jm_emit_shader_env(batch, &cfg, MESA_SHADER_VERTEX,
+      jm_emit_shader_env(batch, &cfg, vs_stage,
                          panfrost_get_position_shader(batch, info));
    }
 
@@ -972,7 +974,7 @@ jm_emit_malloc_vertex_job(struct panfrost_batch *batch,
       if (!secondary_shader)
          continue;
 
-      jm_emit_shader_env(batch, &cfg, MESA_SHADER_VERTEX,
+      jm_emit_shader_env(batch, &cfg, vs_stage,
                          panfrost_get_varying_shader(batch));
    }
 }
@@ -1062,8 +1064,8 @@ GENX(jm_launch_xfb)(struct panfrost_batch *batch,
 #if PAN_ARCH <= 5
    job_type = MALI_JOB_TYPE_VERTEX;
 #endif
-   pan_jc_add_job(&batch->jm.jobs.vtc_jc, job_type, true, false, 0, 0, &t,
-                  false);
+   batch->jm.last_compute_job = pan_jc_add_job(
+      &batch->jm.jobs.vtc_jc, job_type, true, false, 0, 0, &t, false);
 }
 
 #if PAN_ARCH < 9
@@ -1142,7 +1144,8 @@ GENX(jm_launch_draw)(struct panfrost_batch *batch,
 #if PAN_ARCH == 9
    assert(idvs && "Memory allocated IDVS required on Valhall");
 
-   jm_emit_malloc_vertex_job(batch, info, draw, secondary_shader, tiler.cpu);
+   GENX(jm_emit_malloc_vertex_job)(batch, info, draw, secondary_shader,
+                                   tiler.cpu);
 
    pan_jc_add_job(&batch->jm.jobs.vtc_jc, MALI_JOB_TYPE_MALLOC_VERTEX, false,
                   false, 0, 0, &tiler, false);

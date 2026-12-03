@@ -6,7 +6,9 @@
 #ifndef PAN_POLY_H
 #define PAN_POLY_H
 
+#include "pipe/p_state.h"
 #include "poly/nir/poly_nir.h"
+#include "poly/geometry.h"
 
 struct panfrost_context;
 struct panfrost_compiled_shader;
@@ -57,6 +59,29 @@ struct panfrost_gs_shader {
 
    /* The compute variants, NULL when poly_nir_lower_gs() didn't make one. */
    struct panfrost_uncompiled_shader *cs[PANFROST_GS_NUM_COMPUTE_VARIANTS];
+};
+
+/* One draw of the application with a geometry shader bound, on its way
+ * through the job chain (pan_jm_poly.c). */
+struct panfrost_poly_draw {
+   /* The draw of the application */
+   const struct pipe_draw_info *info;
+   const struct pipe_draw_start_count_bias *draw;
+
+   const struct panfrost_gs_shader *gs;
+
+   /* Vertex and geometry parameters of the draw, and their GPU copies, which
+    * the sysvals of the emulated stages point to. */
+   struct poly_vertex_params vp;
+   struct poly_geometry_params gp;
+   uint64_t vp_addr;
+   uint64_t gp_addr;
+
+   /* The draw that gets rasterized: what the rasterization variant of the
+    * geometry shader runs on. */
+   struct pipe_draw_info rast_info;
+   struct pipe_draw_start_count_bias rast_draw;
+   uint64_t rast_indices;
 };
 
 /* The compiled compute variant of a geometry shader, NULL if there is none. */
