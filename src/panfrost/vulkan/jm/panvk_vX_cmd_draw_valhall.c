@@ -92,6 +92,7 @@
 #include "panvk_instance.h"
 #include "panvk_meta.h"
 #include "panvk_priv_bo.h"
+#include "panvk_robust2.h"
 #include "panvk_shader.h"
 
 #include "draw_helper.h"
@@ -1300,6 +1301,15 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
    const uint32_t draw_count = info->indirect.draw_count;
    const bool indexed = info->index.index_size != 0;
    const bool patch_attribs = hw_vs_attribs_gpu_patched(cmdbuf, draw);
+   unsigned heap_dep = 0;
+   uint64_t robust_heap = 0, robust_copies = 0;
+   if (indexed && !draw->api_info &&
+       panvk_per_arch(cmd_robust2_indices)(cmdbuf)) {
+      robust_heap = panvk_per_arch(cmd_robust2_prepare_indirect)(
+         cmdbuf, draw_count, &heap_dep, &robust_copies);
+      if (!robust_heap)
+         return 0;
+   }
 
    const struct panlib_draw_indirect_array_helper_args args = {
       .jobs = jobs,
@@ -1319,6 +1329,8 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
       .index_buffer = info->index.buffer_dev_addr,
       .index_range_el =
          indexed ? info->index.buffer_size / info->index.index_size : 0,
+      .robust_heap = robust_heap,
+      .robust_copies = robust_copies,
 
       .faus = faus->addr,
       .fau_stride = faus->stride,
@@ -1342,13 +1354,22 @@ emit_indirect_draw_helper(struct panvk_cmd_buffer *cmdbuf,
 
    /* The helper must be done with the jobs before the job manager fetches
     * them, hence PANVK_JM_PATCHER_BARRIER. It reads the commands itself, so
-    * if a job of this batch writes them, it has to wait for that job. */
+    * if a job of this batch writes them, it has to wait for that job, and it
+    * takes memory from the poly heap after the heap is reset. */
    assert(draw->indirect_dep <= panvk_jm_last_job(batch));
    panlib_draw_indirect_array_helper_struct(
-      &precomp_ctx, panlib_1d_with_jm_deps(draw_count, draw->indirect_dep, 0),
+      &precomp_ctx,
+      panlib_1d_with_jm_deps(draw_count, draw->indirect_dep, heap_dep),
       PANVK_JM_PATCHER_BARRIER, args, indexed);
 
-   return panvk_jm_last_job(batch);
+   unsigned patcher = panvk_jm_last_job(batch);
+
+   if (robust_heap) {
+      patcher = panvk_per_arch(cmd_robust2_copy_indirect)(
+         cmdbuf, robust_copies, draw_count, info->index.index_size, patcher);
+   }
+
+   return patcher;
 }
 
 /* The table the helper computes per-instance attribute offsets from, see
@@ -1689,6 +1710,8 @@ emit_indirect_draws(struct panvk_cmd_buffer *cmdbuf,
 
    const unsigned helper =
       emit_indirect_draw_helper(cmdbuf, draw, info, jobs.gpu, &faus);
+   if (!helper)
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
 
    panvk_jm_add_patched_job_array(batch, MALI_JOB_TYPE_MALLOC_VERTEX, helper,
                                   &jobs, job_stride,
@@ -1799,9 +1822,9 @@ panvk_per_arch(jm_draw_finish)(struct panvk_cmd_buffer *cmdbuf,
  * range holds after firstIndex. This is the CPU twin of what
  * panlib_draw_indirect_array_helper does for indirect draws.
  *
- * The indices that are left out would have read as undefined values at best
- * (reading them is only defined with robustBufferAccess2, which is not
- * exposed on v9, and would give zeros there). A null index buffer, whose
+ * The indices that are left out read as undefined values without
+ * robustBufferAccess2, and as zeros with it, see
+ * panvk_per_arch(cmd_draw_indexed_robust2)(). A null index buffer, whose
  * address is zero, is not a range to stay in: jm_draw_emit() replaces it
  * with as many zeros as the draw wants. */
 static uint32_t
@@ -1898,12 +1921,6 @@ panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
     * firstInstance. */
    assert(firstInstance < INT32_MAX);
 
-   /* Unlike Bifrost, the hardware consumes the index buffer directly, so
-    * there's no need to look for the index range. */
-   indexCount = clamp_index_count(cmdbuf, firstIndex, indexCount);
-   if (indexCount == 0)
-      return;
-
    struct panvk_jm_draw draw = {
       .info = {
          .index = panvk_draw_info_index(cmdbuf, firstIndex),
@@ -1914,6 +1931,24 @@ panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
          .prim = panvk_get_client_prim(cmdbuf),
       },
    };
+
+   /* Unlike Bifrost, the hardware consumes the index buffer directly, so
+    * there's no need to look for the index range. The poly chain reads the
+    * indices of the application itself, zeros past the range; a draw entirely
+    * past the range reads them from PAN_SHADER_OOB_ADDRESS, which the code
+    * assumes reads as zero on v9. */
+   const uint32_t in_range = clamp_index_count(cmdbuf, firstIndex, indexCount);
+   if (in_range < indexCount) {
+      if (!panvk_per_arch(cmd_robust2_indices)(cmdbuf)) {
+         if (in_range == 0)
+            return;
+
+         draw.info.vertex.count = in_range;
+      } else if (!panvk_jm_poly_needed(cmdbuf)) {
+         panvk_per_arch(cmd_draw_indexed_robust2)(cmdbuf, &draw, in_range);
+         return;
+      }
+   }
 
    panvk_cmd_draw(cmdbuf, &draw);
 }
@@ -1943,10 +1978,16 @@ panvk_cmd_draw_indirect(struct panvk_cmd_buffer *cmdbuf,
    const uint32_t max_draws =
       panvk_jm_draws_per_helper(jm_draw_max_layer_count(cmdbuf));
 
+   const bool robust_indexed =
+      info->index.index_size != 0 && panvk_per_arch(cmd_robust2_indices)(cmdbuf);
+
    for (uint32_t first = 0; first < draw_count; first += max_draws) {
       struct panvk_jm_draw draw = {
          .info = *info,
          .first_draw = first,
+         /* The reset of the poly heap and the index copy kernel, see
+          * cmd_robust2_prepare_indirect() and cmd_robust2_copy_indirect(). */
+         .extra_jobs = robust_indexed ? 2 : 0,
       };
 
       draw.info.indirect.buffer_dev_addr +=
@@ -1954,6 +1995,9 @@ panvk_cmd_draw_indirect(struct panvk_cmd_buffer *cmdbuf,
       draw.info.indirect.draw_count = MIN2(draw_count - first, max_draws);
 
       panvk_cmd_draw(cmdbuf, &draw);
+
+      if (robust_indexed)
+         panvk_per_arch(cmd_robust2_finish_indirect)(cmdbuf);
    }
 }
 

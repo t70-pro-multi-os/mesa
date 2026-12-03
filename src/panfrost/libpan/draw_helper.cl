@@ -11,6 +11,7 @@
 #include "poly/cl/restart.h"
 #include "draw_helper.h"
 #include "jm_patch.h"
+#include "jm_robust_index.h"
 #include "poly/geometry.h"
 
 #if PAN_ARCH >= 10
@@ -674,7 +675,12 @@ panlib_draw_index_minmax_search_helper(global uint8_t *index_buffer_ptr,
  *    keeps indexed draws inside the index buffer: indexCount is clamped to
  *    index_range_el - firstIndex, both in indices, and the index address is
  *    index_buffer + (firstIndex << index_size_log2). index_range_el is the
- *    size of the bound range, not what is left after firstIndex.
+ *    size of the bound range, not what is left after firstIndex. With
+ *    robust_heap, the poly heap of the device, the indices past the range
+ *    read as zeros instead, see jm_robust_index.h: a draw that goes past it
+ *    allocates space in the heap and records the copy in robust_copies[draw]
+ *    for panlib_jm_copy_indirect_indices to execute (clamped as above if the
+ *    heap has no room left).
  *
  *  - FAUs. Each draw owns faus_per_draw consecutive FAU blocks (one if all
  *    the jobs of a draw share their push uniforms, jobs_per_draw if each job
@@ -715,9 +721,12 @@ panlib_draw_indirect_array_helper(
    uint64_t cmds, uint32_t cmd_stride, uint32_t max_draw_count,
    uint64_t draw_count_addr, uint32_t first_draw, uint32_t index_size_log2,
    uint64_t index_buffer, uint32_t index_range_el, uint32_t indexed__2,
-   global uint8_t *faus, uint32_t fau_stride, uint32_t faus_per_draw,
-   uint32_t first_vertex_offset, uint32_t base_instance_offset,
-   uint32_t draw_id_offset, uint32_t attribs_stride, uint64_t attribs,
+   global struct poly_heap *robust_heap,
+   global struct panlib_jm_robust_index_copy *robust_copies,
+   global uint8_t *faus,
+   uint32_t fau_stride, uint32_t faus_per_draw, uint32_t first_vertex_offset,
+   uint32_t base_instance_offset, uint32_t draw_id_offset,
+   uint32_t attribs_stride, uint64_t attribs,
    constant struct panlib_jm_instance_attrib *instance_attribs,
    uint32_t instance_attribs_mask, uint64_t pred_addr, uint32_t pred_inverted)
 {
@@ -732,6 +741,7 @@ panlib_draw_indirect_array_helper(
    uint32_t index_count = 0, instance_count = 0, first_instance = 0;
    int32_t vertex_offset = 0;
    uint64_t indices = 0;
+   struct panlib_jm_robust_index_copy copy_rec = { 0 };
 
    if (enabled) {
       /* VkDrawIndirectCommand and VkDrawIndexedIndirectCommand only have
@@ -748,10 +758,32 @@ panlib_draw_indirect_array_helper(
          vertex_offset = cmd[3];
          first_instance = cmd[4];
 
-         index_count =
-            min(index_count,
-                poly_index_buffer_range_el(index_range_el, first_index));
+         const uint32_t in_range =
+            poly_index_buffer_range_el(index_range_el, first_index);
+         uint64_t robust_indices = 0;
+
          indices = index_buffer + ((uint64_t)first_index << index_size_log2);
+
+         if (instance_count != 0 && index_count > in_range && robust_heap) {
+            const uint32_t count =
+               in_range + min(index_count - in_range,
+                              (uint32_t)PANLIB_JM_ROBUST_ZERO_INDICES);
+            const uint64_t size_B = (uint64_t)count << index_size_log2;
+            global uchar *copy = panlib_jm_heap_try_alloc(robust_heap, size_B);
+
+            if (copy) {
+               robust_indices = (uintptr_t)copy;
+               copy_rec.dst = robust_indices;
+               copy_rec.src = indices;
+               copy_rec.in_range = in_range;
+               copy_rec.count = count;
+               indices = robust_indices;
+               index_count = count;
+            }
+         }
+
+         if (!robust_indices)
+            index_count = min(index_count, in_range);
       } else {
          vertex_offset = cmd[2];
          first_instance = cmd[3];
@@ -759,6 +791,9 @@ panlib_draw_indirect_array_helper(
 
       enabled = index_count != 0 && instance_count != 0;
    }
+
+   if (robust_copies)
+      robust_copies[draw] = copy_rec;
 
    for (uint32_t i = 0; i < jobs_per_draw; i++, job += job_stride) {
       if (enabled) {

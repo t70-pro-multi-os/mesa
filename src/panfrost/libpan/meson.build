@@ -9,6 +9,7 @@ libpan_shader_files = files(
   'indirect_dispatch.cl',
   'geometry.cl',
   'bc_decode.cl',
+  'jm_robust_index.cl',
 )
 
 idep_libpan_per_arch = {}

@@ -29,7 +29,9 @@ struct vk_pipeline_robustness_state;
  * components a format doesn't have. So the shader checks the bounds itself
  * and selects those values, see jm/panvk_vX_nir_lower_robust2.c. The shader
  * side assumes, like robustBufferAccess, that an access it still issues out
- * of bounds does not fault.
+ * of bounds does not fault. The index side assumes that what a compute job
+ * writes is visible to the index fetch of a later job that depends on it, and
+ * that atomic compare-and-exchange works on the poly heap from OpenCL.
  *
  * Inline uniform blocks are read from the descriptor set itself, not through
  * a buffer descriptor, and are left alone.
@@ -62,6 +64,28 @@ bool panvk_per_arch(nir_lower_robust2_vs_inputs)(nir_shader *nir);
 
 void panvk_per_arch(cmd_prepare_vs_robust2_sysvals)(
    struct panvk_cmd_buffer *cmdbuf, BITSET_WORD *dirty_sysvals);
+
+/* Index buffers: with robustBufferAccess2, the indices past the bound range
+ * read as zeros, see libpan/jm_robust_index.h. Without it, the draws stop at
+ * the end of the range. */
+bool panvk_per_arch(cmd_robust2_indices)(const struct panvk_cmd_buffer *cmdbuf);
+
+struct panvk_jm_draw;
+
+void panvk_per_arch(cmd_draw_indexed_robust2)(struct panvk_cmd_buffer *cmdbuf,
+                                              struct panvk_jm_draw *draw,
+                                              uint32_t in_range);
+
+uint64_t panvk_per_arch(cmd_robust2_prepare_indirect)(
+   struct panvk_cmd_buffer *cmdbuf, uint32_t draw_count, unsigned *dep,
+   uint64_t *copies_out);
+
+unsigned panvk_per_arch(cmd_robust2_copy_indirect)(
+   struct panvk_cmd_buffer *cmdbuf, uint64_t copies, uint32_t draw_count,
+   uint32_t index_size, unsigned helper);
+
+void panvk_per_arch(cmd_robust2_finish_indirect)(
+   struct panvk_cmd_buffer *cmdbuf);
 
 #endif /* PAN_ARCH == 9 */
 
