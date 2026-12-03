@@ -70,6 +70,17 @@ struct panfrost_poly_draw {
 
    const struct panfrost_gs_shader *gs;
 
+   /* The GPU fills the vertex and geometry parameters and sizes the jobs of
+    * the draw: primitive restart is unrolled first. */
+   bool gpu_params;
+
+   /* With gpu_params, the memory the GPU allocates the buffers of the draw
+    * from: the GPU address of its struct poly_heap, and its base and size,
+    * which cover the worst case. */
+   uint64_t heap;
+   uint64_t heap_base;
+   uint32_t heap_size;
+
    /* Vertex and geometry parameters of the draw, and their GPU copies, which
     * the sysvals of the emulated stages point to. */
    struct poly_vertex_params vp;
@@ -82,6 +93,11 @@ struct panfrost_poly_draw {
    struct pipe_draw_info rast_info;
    struct pipe_draw_start_count_bias rast_draw;
    uint64_t rast_indices;
+
+   /* Index buffer of the rasterized draw, and its size in indices, which
+    * the GPU-written command indexes into with gpu_params. */
+   uint64_t rast_index_buffer;
+   uint32_t rast_index_range_el;
 };
 
 /* The compiled compute variant of a geometry shader, NULL if there is none. */
