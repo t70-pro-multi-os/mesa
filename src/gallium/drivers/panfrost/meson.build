@@ -127,7 +127,7 @@ libpanfrost = static_library(
   c_args : [c_msvc_compat_args, compile_args_panfrost],
   cpp_args : [panfrost_cpp_args],
   gnu_symbol_visibility : 'hidden',
-  link_with: [libpanfrost_versions],
+  link_with: [libpanfrost_versions, libpoly_nir],
 )
 
 driver_panfrost = declare_dependency(

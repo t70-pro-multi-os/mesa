@@ -1428,6 +1428,18 @@ panfrost_upload_sysvals(struct panfrost_batch *batch, void *ptr_cpu,
       case PAN_SYSVAL_PRINTF_BUFFER:
          uniforms[i].du[0] = batch->ctx->printf.bo->ptr.gpu;
          break;
+      case PAN_SYSVAL_POLY_VERTEX_PARAMS:
+         uniforms[i].du[0] = batch->ctx->poly.vertex_params;
+         break;
+      case PAN_SYSVAL_POLY_GEOMETRY_PARAMS:
+         uniforms[i].du[0] = batch->ctx->poly.geometry_params;
+         break;
+      case PAN_SYSVAL_PROVOKING_LAST:
+         uniforms[i].u[0] = !batch->ctx->rasterizer->base.flatshade_first;
+         break;
+      case PAN_SYSVAL_FIRST_VERTEX:
+         uniforms[i].i[0] = batch->ctx->poly.first_vertex;
+         break;
       default:
          assert(0);
       }

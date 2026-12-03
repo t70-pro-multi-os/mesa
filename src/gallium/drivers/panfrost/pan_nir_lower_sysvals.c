@@ -82,6 +82,18 @@ sysval_for_intrinsic(unsigned arch, nir_intrinsic_instr *intr, unsigned *offset)
 
       return PAN_SYSVAL_DRAWID;
 
+   case nir_intrinsic_load_first_vertex:
+      return PAN_SYSVAL_FIRST_VERTEX;
+
+   case nir_intrinsic_load_vertex_param_buffer_poly:
+      return PAN_SYSVAL_POLY_VERTEX_PARAMS;
+
+   case nir_intrinsic_load_geometry_param_buffer_poly:
+      return PAN_SYSVAL_POLY_GEOMETRY_PARAMS;
+
+   case nir_intrinsic_load_provoking_last:
+      return PAN_SYSVAL_PROVOKING_LAST;
+
    case nir_intrinsic_load_multisampled_pan:
       return PAN_SYSVAL_MULTISAMPLED;
 

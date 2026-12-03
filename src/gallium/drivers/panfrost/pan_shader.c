@@ -17,6 +17,7 @@
 #include "pan_context.h"
 #include "pan_compiler.h"
 #include "pan_nir.h"
+#include "pan_poly.h"
 #include "pan_trace.h"
 #include "compiler/bifrost/bifrost_compile.h"
 #include "panfrost/compiler/midgard/midgard_quirks.h"
@@ -92,6 +93,155 @@ lower_sample_mask_writes(nir_builder *b, nir_intrinsic_instr *intrin,
    return true;
 }
 
+/* The compute variants of graphics stages run as 1x1x1 workgroups, one per
+ * vertex or primitive, and rely on workgroup merging. */
+static void
+make_compute_variant(nir_shader *nir)
+{
+   nir->info.stage = MESA_SHADER_COMPUTE;
+   memset(&nir->info.cs, 0, sizeof(nir->info.cs));
+   nir->info.workgroup_size[0] = 1;
+   nir->info.workgroup_size[1] = 1;
+   nir->info.workgroup_size[2] = 1;
+   nir->xfb_info = NULL;
+
+   /* Shaders made from a graphics stage keep its uniform layout, and the
+    * ones poly_nir_lower_gs() builds from nothing have no uniforms. */
+   nir->info.first_ubo_is_default_ubo = true;
+}
+
+static bool
+lower_compute_vs_attrib_handle(nir_builder *b, nir_intrinsic_instr *intr,
+                               void *data)
+{
+   if (intr->intrinsic != nir_intrinsic_load_input)
+      return false;
+
+   /* Vertex attributes come from the attribute table, as for the hardware
+    * vertex stage. panfrost_nir_lower_res_indices() only does this for
+    * vertex and fragment shaders, and this one is compiled as a compute
+    * shader. */
+   nir_intrinsic_set_base(
+      intr, pan_res_handle(PAN_TABLE_ATTRIBUTE, nir_intrinsic_base(intr)));
+   return true;
+}
+
+static bool
+lower_compute_vs_ids(nir_builder *b, nir_intrinsic_instr *intr, void *data)
+{
+   unsigned comp;
+
+   switch (intr->intrinsic) {
+   case nir_intrinsic_load_vertex_id_zero_base:
+      comp = 0;
+      break;
+   case nir_intrinsic_load_instance_id:
+      comp = 1;
+      break;
+   default:
+      return false;
+   }
+
+   b->cursor = nir_before_instr(&intr->instr);
+   nir_def *id = nir_channel(b, nir_load_global_invocation_id(b, 32), comp);
+   nir_def_replace(&intr->def, id);
+   return true;
+}
+
+/* The emulated stages pass varyings through memory as 32-bit values, the
+ * vertex shader may have mediump outputs (nir_lower_mediump_io). */
+static bool
+widen_16bit_outputs(nir_builder *b, nir_intrinsic_instr *intr, void *data)
+{
+   if (intr->intrinsic != nir_intrinsic_store_output ||
+       nir_src_bit_size(intr->src[0]) != 16)
+      return false;
+
+   b->cursor = nir_before_instr(&intr->instr);
+
+   nir_alu_type type = nir_intrinsic_src_type(intr);
+   nir_alu_type base = nir_alu_type_get_base_type(type);
+   nir_def *value = intr->src[0].ssa;
+
+   if (base == nir_type_float)
+      value = nir_f2f32(b, value);
+   else if (base == nir_type_int)
+      value = nir_i2i32(b, value);
+   else
+      value = nir_u2u32(b, value);
+
+   nir_src_rewrite(&intr->src[0], value);
+   nir_intrinsic_set_src_type(intr, base | 32);
+
+   nir_io_semantics sem = nir_intrinsic_io_semantics(intr);
+   sem.medium_precision = false;
+   nir_intrinsic_set_io_semantics(intr, sem);
+   return true;
+}
+
+/* Turn a vertex shader into the compute shader that runs it in front of a
+ * geometry shader: one invocation per vertex and instance, which fetches its
+ * attributes itself (with the vertex index it reads from the index buffer)
+ * and writes its outputs to poly_vertex_params::output_buffer. Same steps as
+ * the compute variant of vertex shaders in PanVK. */
+static void
+panfrost_lower_compute_vs(nir_shader *nir)
+{
+   NIR_PASS(_, nir, nir_shader_intrinsics_pass, lower_compute_vs_attrib_handle,
+            nir_metadata_all, NULL);
+   NIR_PASS(_, nir, pan_nir_lower_vs_inputs);
+
+   /* Attribute loads all start with the same vertex ID computation */
+   NIR_PASS(_, nir, nir_opt_cse);
+
+   NIR_PASS(_, nir, poly_nir_lower_sw_vs);
+   NIR_PASS(_, nir, nir_shader_intrinsics_pass, widen_16bit_outputs,
+            nir_metadata_control_flow, NULL);
+   NIR_PASS(_, nir, poly_nir_lower_vs_before_gs);
+   NIR_PASS(_, nir, poly_nir_lower_sysvals);
+
+   make_compute_variant(nir);
+
+   NIR_PASS(_, nir, nir_shader_intrinsics_pass, lower_compute_vs_ids,
+            nir_metadata_control_flow, NULL);
+}
+
+/* System values of the poly lowering that are constants on Mali */
+static bool
+lower_poly_constants(nir_builder *b, nir_intrinsic_instr *intr, void *data)
+{
+   nir_def *val;
+
+   b->cursor = nir_before_instr(&intr->instr);
+
+   switch (intr->intrinsic) {
+   case nir_intrinsic_load_ro_sink_address_poly:
+      val = nir_imm_int64(b, PAN_SHADER_OOB_ADDRESS);
+      break;
+
+   case nir_intrinsic_load_stat_query_address_poly:
+      /* No pipeline statistics queries: the counters go to the sink */
+      val = nir_imm_int64(b, PAN_SHADER_OOB_ADDRESS);
+      break;
+
+   case nir_intrinsic_load_rasterization_stream:
+      /* Only vertex stream 0 is exposed */
+      val = nir_imm_int(b, 0);
+      break;
+
+   case nir_intrinsic_ro_to_rw_poly:
+      /* Read-only and writable mappings are the same addresses */
+      val = intr->src[0].ssa;
+      break;
+
+   default:
+      return false;
+   }
+
+   nir_def_replace(&intr->def, val);
+   return true;
+}
+
 static void
 panfrost_shader_compile(struct panfrost_screen *screen, const nir_shader *ir,
                         struct util_debug_callback *dbg,
@@ -114,6 +264,12 @@ panfrost_shader_compile(struct panfrost_screen *screen, const nir_shader *ir,
    if (mesa_shader_stage_is_compute(s->info.stage)) {
       pan_preprocess_nir(s, dev->arch);
    }
+
+   if (s->info.stage == MESA_SHADER_VERTEX && key->vs.compute)
+      panfrost_lower_compute_vs(s);
+
+   NIR_PASS(_, s, nir_shader_intrinsics_pass, lower_poly_constants,
+            nir_metadata_control_flow, NULL);
 
    struct pan_compile_inputs inputs = {
       .arch = dev->arch,
@@ -298,6 +454,17 @@ panfrost_build_vs_key(struct panfrost_context *ctx,
 {
    struct panfrost_uncompiled_shader *fs = ctx->uncompiled[MESA_SHADER_FRAGMENT];
 
+   /* In front of a geometry shader, the vertex shader writes its outputs to
+    * memory and has nothing to do with the fragment shader. The hardware
+    * vertex stage is then the rasterization variant of the geometry shader,
+    * a vertex shader of its own. */
+   if (uncompiled == ctx->uncompiled[MESA_SHADER_VERTEX] &&
+       (ctx->uncompiled[MESA_SHADER_GEOMETRY] ||
+        uncompiled->nir->info.next_stage == MESA_SHADER_GEOMETRY)) {
+      key->compute = true;
+      return;
+   }
+
    assert(fs != NULL && "too early");
    key->noperspective_varyings = fs->noperspective_varyings;
 }
@@ -414,15 +581,19 @@ panfrost_update_shader_variant(struct panfrost_context *ctx,
 
    /* We need linking information, defer this */
    if ((type == MESA_SHADER_FRAGMENT && !ctx->uncompiled[MESA_SHADER_VERTEX]) ||
-       (type == MESA_SHADER_VERTEX && !ctx->uncompiled[MESA_SHADER_FRAGMENT]))
+       ((type == MESA_SHADER_VERTEX || type == MESA_SHADER_GEOMETRY) &&
+        !ctx->uncompiled[MESA_SHADER_FRAGMENT]))
       return;
 
    /* Also defer, happens with GALLIUM_HUD */
    if (!ctx->uncompiled[type])
       return;
 
-   /* Match the appropriate variant */
+   /* Match the appropriate variant. A geometry shader is represented by its
+    * rasterization variant, the hardware vertex stage of its draws. */
    struct panfrost_uncompiled_shader *uncompiled = ctx->uncompiled[type];
+   if (type == MESA_SHADER_GEOMETRY)
+      uncompiled = uncompiled->gs->rast;
    struct panfrost_compiled_shader *compiled = NULL;
 
    simple_mtx_lock(&uncompiled->lock);
@@ -464,6 +635,23 @@ panfrost_bind_fs_state(struct pipe_context *pctx, void *hwcso)
    /* Vertex shaders are linked with fragment shaders */
    struct panfrost_context *ctx = pan_context(pctx);
    panfrost_update_shader_variant(ctx, MESA_SHADER_VERTEX);
+   panfrost_update_shader_variant(ctx, MESA_SHADER_GEOMETRY);
+}
+
+static void
+panfrost_bind_gs_state(struct pipe_context *pctx, void *hwcso)
+{
+   struct panfrost_context *ctx = pan_context(pctx);
+
+   panfrost_bind_shader_state(pctx, hwcso, MESA_SHADER_GEOMETRY);
+
+   /* The vertex shader runs as a compute job in front of a geometry shader,
+    * and the hardware vertex stage the fragment shader is linked with is the
+    * rasterization variant of the geometry shader. */
+   panfrost_update_shader_variant(ctx, MESA_SHADER_VERTEX);
+   panfrost_update_shader_variant(ctx, MESA_SHADER_FRAGMENT);
+   ctx->dirty_shader[MESA_SHADER_VERTEX] |= PAN_DIRTY_STAGE_SHADER;
+   ctx->dirty_shader[MESA_SHADER_FRAGMENT] |= PAN_DIRTY_STAGE_SHADER;
 }
 
 static unsigned
@@ -476,6 +664,14 @@ static struct panfrost_shader_key
 panfrost_default_shader_key(struct panfrost_uncompiled_shader *so)
 {
    struct panfrost_shader_key key = {0};
+
+   /* A vertex shader linked with a geometry shader runs as its compute
+    * variant. The linker may have narrowed its gl_Position write to the
+    * components the geometry shader reads, which hardware vertex shader
+    * lowering doesn't expect. */
+   if (so->nir->info.stage == MESA_SHADER_VERTEX &&
+       so->nir->info.next_stage == MESA_SHADER_GEOMETRY)
+      key.vs.compute = true;
 
    if (so->nir->info.stage == MESA_SHADER_FRAGMENT) {
       /* gl_FragColor lowering needs the number of colour buffers on desktop
@@ -492,6 +688,113 @@ panfrost_default_shader_key(struct panfrost_uncompiled_shader *so)
    }
 
    return key;
+}
+
+/* Remove the outputs of a geometry shader that only transform feedback
+ * reads, and the transform feedback information of the others. Outputs
+ * that feed the rasterizer, such as gl_Layer, stay even when the fragment
+ * shader doesn't read them. */
+static bool
+remove_gs_xfb_output(nir_builder *b, nir_intrinsic_instr *intr, void *data)
+{
+   if (intr->intrinsic != nir_intrinsic_store_output)
+      return false;
+
+   const nir_io_semantics sem = nir_intrinsic_io_semantics(intr);
+
+   if (sem.no_varying &&
+       !nir_slot_is_sysval_output(sem.location, MESA_SHADER_FRAGMENT)) {
+      nir_instr_remove(&intr->instr);
+      return true;
+   }
+
+   nir_intrinsic_set_io_xfb(intr, (nir_io_xfb){0});
+   return true;
+}
+
+/* A shader made by the emulation of a stage, see pan_poly.h. It is compiled
+ * right away with the default key; a vertex shader gets more variants when
+ * it is linked. */
+static struct panfrost_uncompiled_shader *
+panfrost_create_emulation_shader(struct panfrost_context *ctx, nir_shader *nir)
+{
+   struct panfrost_device *dev = pan_device(ctx->base.screen);
+
+   NIR_PASS(_, nir, poly_nir_lower_sysvals);
+   NIR_PASS(_, nir, nir_lower_global_vars_to_local);
+
+   struct panfrost_uncompiled_shader *so = panfrost_alloc_shader(nir);
+   ralloc_steal(so, nir);
+
+   if (nir->info.stage == MESA_SHADER_VERTEX) {
+      struct pan_varying_layout *varying_layout = &so->vs_varying_layout;
+      pan_varying_collect_formats(varying_layout, nir, dev->arch, false);
+      pan_build_varying_layout_compact(varying_layout, nir, dev->arch);
+   }
+
+   struct panfrost_shader_key key = panfrost_default_shader_key(so);
+   panfrost_new_variant_locked(ctx, so, &key);
+
+   return so;
+}
+
+/* Split a geometry shader into the shaders that emulate it */
+static void
+panfrost_create_gs_variants(struct panfrost_context *ctx,
+                            struct panfrost_uncompiled_shader *so)
+{
+   struct panfrost_gs_shader *gs = rzalloc(so, struct panfrost_gs_shader);
+   nir_shader *main = nir_shader_clone(NULL, so->nir);
+   nir_shader *count = NULL, *rast = NULL, *pre = NULL;
+
+   /* Transform feedback captures nothing from geometry shaders. Without
+    * transform feedback information, poly_nir_lower_gs() generates neither
+    * the stores of the captured vertices nor the counts and buffer offsets
+    * they need. */
+   if (main->info.has_transform_feedback_varyings || main->xfb_info) {
+      NIR_PASS(_, main, nir_shader_intrinsics_pass, remove_gs_xfb_output,
+               nir_metadata_control_flow, NULL);
+      nir_shader_gather_info(main, nir_shader_get_entrypoint(main));
+      main->info.has_transform_feedback_varyings = false;
+      ralloc_free(main->xfb_info);
+      main->xfb_info = NULL;
+      memset(main->info.xfb_stride, 0, sizeof(main->info.xfb_stride));
+   }
+
+   NIR_PASS(_, main, poly_nir_lower_gs, &count, &rast, &pre, &gs->info);
+   assert(!gs->info.xfb && !gs->info.prefix_sum);
+
+   nir_shader *cs[PANFROST_GS_NUM_COMPUTE_VARIANTS] = {
+      [PANFROST_GS_VARIANT_MAIN] = main,
+      [PANFROST_GS_VARIANT_COUNT] = count,
+      [PANFROST_GS_VARIANT_PRE] = pre,
+   };
+
+   for (unsigned i = 0; i < ARRAY_SIZE(cs); i++) {
+      if (!cs[i])
+         continue;
+
+      make_compute_variant(cs[i]);
+      gs->cs[i] = panfrost_create_emulation_shader(ctx, cs[i]);
+   }
+
+   assert(rast->info.stage == MESA_SHADER_VERTEX);
+
+   /* The outputs of the rasterization variant are written with a zero base,
+    * the varying layout needs real ones. */
+   NIR_PASS(_, rast, nir_recompute_io_bases, nir_var_shader_out);
+   gs->rast = panfrost_create_emulation_shader(ctx, rast);
+
+   so->gs = gs;
+}
+
+struct panfrost_compiled_shader *
+panfrost_gs_compute_variant(const struct panfrost_gs_shader *gs,
+                            enum panfrost_gs_variant variant)
+{
+   struct panfrost_uncompiled_shader *so = gs->cs[variant];
+
+   return so ? util_dynarray_begin(&so->variants) : NULL;
 }
 
 static void *
@@ -598,16 +901,25 @@ panfrost_create_shader_state(struct pipe_context *pctx,
          NIR_PASS(_, nir, panfrost_nir_lower_pls, pan_screen(pctx->screen));
    }
 
-   if (nir->info.stage == MESA_SHADER_VERTEX) {
+   if (nir->info.stage == MESA_SHADER_VERTEX &&
+       nir->info.next_stage != MESA_SHADER_GEOMETRY) {
       struct pan_varying_layout *varying_layout = &so->vs_varying_layout;
       pan_varying_collect_formats(varying_layout, nir, dev->arch, false);
       pan_build_varying_layout_compact(varying_layout, nir, dev->arch);
    }
 
+   struct panfrost_context *ctx = pan_context(pctx);
+
+   /* A geometry shader is never compiled as such, only the shaders that
+    * emulate it are. Transform feedback is part of them. */
+   if (nir->info.stage == MESA_SHADER_GEOMETRY) {
+      panfrost_create_gs_variants(ctx, so);
+      return so;
+   }
+
    /* If this shader uses transform feedback, compile the transform
     * feedback program. This is a special shader variant.
     */
-   struct panfrost_context *ctx = pan_context(pctx);
 
    if (so->nir->xfb_info) {
       so->xfb = calloc(1, sizeof(struct panfrost_compiled_shader));
@@ -652,6 +964,15 @@ panfrost_delete_shader_state(struct pipe_context *pctx, void *so)
    struct panfrost_uncompiled_shader *cso =
       (struct panfrost_uncompiled_shader *)so;
 
+   if (cso->gs) {
+      panfrost_delete_shader_state(pctx, cso->gs->rast);
+
+      for (unsigned i = 0; i < ARRAY_SIZE(cso->gs->cs); i++) {
+         if (cso->gs->cs[i])
+            panfrost_delete_shader_state(pctx, cso->gs->cs[i]);
+      }
+   }
+
    util_dynarray_foreach(&cso->variants, struct panfrost_compiled_shader, so) {
       panfrost_bo_unreference(so->bin.bo);
       panfrost_bo_unreference(so->state.bo);
@@ -675,24 +996,27 @@ panfrost_link_shader(struct pipe_context *pctx, void** handles)
 {
    struct panfrost_context *ctx = pan_context(pctx);
    struct panfrost_uncompiled_shader *vs = handles[MESA_SHADER_VERTEX];
+   struct panfrost_uncompiled_shader *gs = handles[MESA_SHADER_GEOMETRY];
    struct panfrost_uncompiled_shader *fs = handles[MESA_SHADER_FRAGMENT];
 
    if (!fs || fs->nir->info.separate_shader)
       return;
 
-   /* We only handle VS and FS for now, it's not clear how varying layout will
-    * fit when more shader types are supported.  So assert those are the only
-    * shaders present.
+   /* The fragment shader is linked with the hardware vertex stage: the
+    * vertex shader, or the rasterization variant of the geometry shader.
     */
    for (unsigned i = 0; i < MESA_SHADER_MESH_STAGES; i++) {
-      if (i != MESA_SHADER_VERTEX && i != MESA_SHADER_FRAGMENT)
+      if (i != MESA_SHADER_VERTEX && i != MESA_SHADER_GEOMETRY &&
+          i != MESA_SHADER_FRAGMENT)
          assert(handles[i] == NULL);
    }
 
    /* Only copy the varying layout if we have a VS, sometimes we don't have one
     * (e.g. fixed-function VS), in those cases we just compile a default FS.
     */
-   if (vs)
+   if (gs)
+      fs->vs_varying_layout = gs->gs->rast->vs_varying_layout;
+   else if (vs)
       fs->vs_varying_layout = vs->vs_varying_layout;
 
    simple_mtx_lock(&fs->lock);
@@ -768,6 +1092,10 @@ panfrost_shader_context_init(struct pipe_context *pctx)
    pctx->create_fs_state = panfrost_create_shader_state;
    pctx->delete_fs_state = panfrost_delete_shader_state;
    pctx->bind_fs_state = panfrost_bind_fs_state;
+
+   pctx->create_gs_state = panfrost_create_shader_state;
+   pctx->delete_gs_state = panfrost_delete_shader_state;
+   pctx->bind_gs_state = panfrost_bind_gs_state;
 
    pctx->link_shader = panfrost_link_shader;
 

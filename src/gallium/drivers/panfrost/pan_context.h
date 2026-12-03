@@ -185,6 +185,17 @@ struct panfrost_context {
     * it is disabled, just equal to plain vertex count */
    unsigned padded_count;
 
+   /* Geometry shader emulation, see pan_poly.h */
+   struct {
+      /* GPU addresses of the struct poly_vertex_params and
+       * poly_geometry_params of the draw being emitted, and the first vertex
+       * of its input assembly (index bias or first vertex), for the sysvals
+       * of the emulated stages. */
+      uint64_t vertex_params;
+      uint64_t geometry_params;
+      int32_t first_vertex;
+   } poly;
+
    struct panfrost_constant_buffer constant_buffer[MESA_SHADER_STAGES];
    struct panfrost_rasterizer *rasterizer;
    struct panfrost_vertex_state *vertex;
@@ -279,6 +290,7 @@ struct panfrost_context {
 /* Corresponds to the CSO */
 
 struct panfrost_rasterizer;
+struct panfrost_gs_shader;
 
 /* Linked varyings */
 struct pan_linkage {
@@ -330,6 +342,10 @@ enum {
    PAN_SYSVAL_NUM_VERTICES = 18,
    PAN_SYSVAL_PRINTF_BUFFER = 19,
    PAN_SYSVAL_IMAGE_SAMPLES = 20,
+   PAN_SYSVAL_POLY_VERTEX_PARAMS = 21,
+   PAN_SYSVAL_POLY_GEOMETRY_PARAMS = 22,
+   PAN_SYSVAL_PROVOKING_LAST = 23,
+   PAN_SYSVAL_FIRST_VERTEX = 24,
 };
 
 #define PAN_TXS_SYSVAL_ID(texidx, dim, is_array)                               \
@@ -402,6 +418,10 @@ struct panfrost_vs_key {
     * vertex shader. If is_xfb is set on a vertex shader, this is a transform
     * feedback shader, else it is a regular vertex shader. */
    bool is_xfb;
+
+   /* The vertex shader feeds a geometry shader: it runs as a compute job
+    * that writes its outputs to memory (see pan_poly.h). */
+   bool compute;
 
    /* Bit mask of varyings in the linked FS that use noperspective
     * interpolation, starting at VARYING_SLOT_VAR0 */
@@ -477,6 +497,9 @@ struct panfrost_uncompiled_shader {
 
    /* Compiled transform feedback program, if one is required */
    struct panfrost_compiled_shader *xfb;
+
+   /* Geometry shaders: the variants that emulate the stage, see pan_poly.h */
+   struct panfrost_gs_shader *gs;
 
    /* On fragments shaders, bit mask of varyings using noprespective
     * interpolation, starting at VARYING_SLOT_VAR0 */
