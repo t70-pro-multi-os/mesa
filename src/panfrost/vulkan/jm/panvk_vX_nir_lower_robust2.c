@@ -6,6 +6,7 @@
 #include "genxml/gen_macros.h"
 
 #include "panvk_robust2.h"
+#include "panvk_shader.h"
 
 #include "compiler/pan_compiler.h"
 #include "compiler/pan_nir.h"
@@ -287,4 +288,99 @@ panvk_per_arch(nir_lower_robust2)(nir_shader *nir,
 
    return nir_shader_instructions_pass(nir, lower_robust2_instr,
                                        nir_metadata_none, (void *)rs);
+}
+
+static nir_def *
+attrib_mask_bit(nir_builder *b, nir_def *mask, unsigned loc)
+{
+   return nir_ine_imm(b, nir_iand_imm(b, mask, BITFIELD_BIT(loc)), 0);
+}
+
+/* Whether the attribute at location loc is in bounds for the vertex being
+ * shaded, see jm/panvk_robust2.h. The element is the one the attribute fetch
+ * uses: the raw vertex ID, or the zero-based instance ID plus the base
+ * instance, which the hardware folds in the descriptor offset. */
+static nir_def *
+vs_input_in_bounds(nir_builder *b, unsigned loc)
+{
+   nir_def *per_instance =
+      load_sysval(b, graphics, 32, vs_robust2.per_instance);
+   nir_def *unbounded = load_sysval(b, graphics, 32, vs_robust2.unbounded);
+   nir_def *elements =
+      load_sysval(b, graphics, 32, vs_robust2.attribs[loc].elements);
+   nir_def *divisor =
+      load_sysval(b, graphics, 32, vs_robust2.attribs[loc].divisor);
+
+   nir_def *vertex_in = nir_ult(b, nir_load_raw_vertex_id(b), elements);
+
+   /* firstInstance + instance / divisor < elements, that is
+    * instance < (elements - firstInstance) * divisor for a non-zero divisor,
+    * firstInstance < elements otherwise. */
+   nir_def *base_instance = nir_load_base_instance(b);
+   nir_def *avail =
+      nir_bcsel(b, nir_ult(b, base_instance, elements),
+                nir_isub(b, elements, base_instance), nir_imm_int(b, 0));
+   nir_def *instances_in =
+      nir_ior(b, nir_ine_imm(b, nir_umul_high(b, avail, divisor), 0),
+              nir_ult(b, nir_load_instance_id(b), nir_imul(b, avail, divisor)));
+   nir_def *instance_in = nir_bcsel(b, nir_ieq_imm(b, divisor, 0),
+                                    nir_ine_imm(b, avail, 0), instances_in);
+
+   return nir_ior(b, attrib_mask_bit(b, unbounded, loc),
+                  nir_bcsel(b, attrib_mask_bit(b, per_instance, loc),
+                            instance_in, vertex_in));
+}
+
+static bool
+lower_vs_input(nir_builder *b, nir_intrinsic_instr *intr, UNUSED void *data)
+{
+   if (intr->intrinsic != nir_intrinsic_load_input)
+      return false;
+
+   /* Indirect input indexing is lowered to if-else trees before this runs. */
+   assert(nir_src_is_const(intr->src[0]));
+   const unsigned loc =
+      nir_intrinsic_base(intr) + nir_src_as_uint(intr->src[0]);
+   assert(loc < MAX_VS_ATTRIBS);
+
+   b->cursor = nir_before_instr(&intr->instr);
+   nir_def *in_bounds = vs_input_in_bounds(b, loc);
+
+   /* Out of bounds: zeros, and one in alpha if the format has no alpha.
+    * The components a 64-bit format lacks are undefined, zero will do. */
+   b->cursor = nir_after_instr(&intr->instr);
+   const unsigned bit_size = intr->def.bit_size;
+   const unsigned first = nir_intrinsic_component(intr);
+   nir_def *zero = nir_imm_zero(b, 1, bit_size);
+   nir_def *comps[NIR_MAX_VEC_COMPONENTS];
+
+   for (unsigned i = 0; i < intr->def.num_components; i++)
+      comps[i] = zero;
+
+   if (bit_size <= 32 && first <= 3 && first + intr->def.num_components > 3) {
+      nir_def *no_alpha = attrib_mask_bit(
+         b, load_sysval(b, graphics, 32, vs_robust2.no_alpha), loc);
+      nir_alu_type dest_type = nir_intrinsic_dest_type(intr);
+      nir_def *one = nir_alu_type_get_base_type(dest_type) == nir_type_float
+                        ? nir_imm_floatN_t(b, 1.0, bit_size)
+                        : nir_imm_intN_t(b, 1, bit_size);
+      comps[3 - first] = nir_bcsel(b, no_alpha, one, zero);
+   }
+
+   nir_def *oob = nir_vec(b, comps, intr->def.num_components);
+   nir_def *res = nir_bcsel(b, in_bounds, &intr->def, oob);
+   nir_def_rewrite_uses_after(&intr->def, res);
+   return true;
+}
+
+/* Vertex attribute bounds for a vertex shader whose vertex input robustness
+ * is robustBufferAccess2. Runs on load_input, before the attribute loads are
+ * lowered to the hardware fetch. */
+bool
+panvk_per_arch(nir_lower_robust2_vs_inputs)(nir_shader *nir)
+{
+   assert(nir->info.stage == MESA_SHADER_VERTEX);
+
+   return nir_shader_intrinsics_pass(nir, lower_vs_input,
+                                     nir_metadata_control_flow, NULL);
 }

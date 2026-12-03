@@ -211,6 +211,21 @@ struct panvk_graphics_sysvals {
       aligned_u64 sets[PANVK_DESC_TABLE_GFX_COUNT];
    } desc;
 #endif
+
+#if PAN_ARCH == 9
+   /* Bounds of the vertex attributes for robustBufferAccess2, see
+    * jm/panvk_robust2.h. Masks and attributes are indexed by location. */
+   struct {
+      uint32_t per_instance;
+      uint32_t no_alpha;
+      uint32_t unbounded;
+      uint32_t pad;
+      struct {
+         uint32_t elements;
+         uint32_t divisor;
+      } attribs[MAX_VS_ATTRIBS];
+   } __attribute__((aligned(FAU_WORD_SIZE))) vs_robust2;
+#endif
 } __attribute__((aligned(FAU_WORD_SIZE)));
 
 static_assert(offsetof(struct panvk_graphics_sysvals, blend) == 0,
@@ -220,6 +235,11 @@ static_assert(offsetof(struct panvk_graphics_sysvals, common) ==
               "Common sysvals must be at the same offset everywhere");
 static_assert((sizeof(struct panvk_graphics_sysvals) % FAU_WORD_SIZE) == 0,
               "struct panvk_graphics_sysvals must be 8-byte aligned");
+#if PAN_ARCH == 9
+static_assert((offsetof(struct panvk_graphics_sysvals, vs_robust2) %
+               FAU_WORD_SIZE) == 0,
+              "panvk_graphics_sysvals::vs_robust2 must be 8-byte aligned");
+#endif
 #if PAN_ARCH < 9
 static_assert((offsetof(struct panvk_graphics_sysvals, desc) % FAU_WORD_SIZE) ==
                  0,

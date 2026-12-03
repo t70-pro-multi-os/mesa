@@ -1672,6 +1672,12 @@ panvk_compile_shader(struct panvk_device *dev,
 
          panvk_lower_nir_io(nir);
 
+#if PAN_ARCH == 9
+         if (info->robustness->vertex_inputs ==
+             VK_PIPELINE_ROBUSTNESS_BUFFER_BEHAVIOR_ROBUST_BUFFER_ACCESS_2_EXT)
+            NIR_PASS(_, nir, panvk_per_arch(nir_lower_robust2_vs_inputs));
+#endif
+
          /* TODO: mediump IO with SW VS and libpoly */
          if (v == PANVK_VS_VARIANT_HW)
             pan_nir_lower_mediump_io(nir);

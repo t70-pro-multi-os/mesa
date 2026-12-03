@@ -17,6 +17,10 @@
 #include "vk_android.h"
 #include "vk_render_pass.h"
 
+#if PAN_ARCH == 9
+#include "panvk_robust2.h"
+#endif
+
 static enum pan_fb_load_op
 get_att_fb_load_op(const VkRenderingAttachmentInfo *att)
 {
@@ -1013,6 +1017,10 @@ panvk_per_arch(cmd_prepare_draw_sysvals)(struct panvk_cmd_buffer *cmdbuf,
                         desc_state->sets[i]->descs.dev);
       }
    }
+#endif
+
+#if PAN_ARCH == 9
+   panvk_per_arch(cmd_prepare_vs_robust2_sysvals)(cmdbuf, dirty_sysvals);
 #endif
 
    /* We mask the dirty sysvals by the shader usage, and only flag
