@@ -489,7 +489,8 @@ pan_nir_lower_mediump_io(nir_shader *nir)
       modes = nir_var_shader_in;
       break;
    default:
-      assert(!"Unsupported shader");
+      /* Geometry shaders are emulated with compute shaders that pass their
+       * inputs and outputs through memory, 32 bits at a time. */
       return;
    }
 
