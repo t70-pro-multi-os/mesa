@@ -119,6 +119,7 @@ if with_tests
     executable(
       'panfrost_tests',
       files(
+        'tests/test-bc-decode.cpp',
         'tests/test-earlyzs.cpp',
         'tests/test-layout.cpp',
       ),
