@@ -876,6 +876,22 @@ panvk_physical_device_has_emulated_bc(const struct panvk_physical_device *device
    return false;
 }
 
+/* Whether every BC format can be sampled, natively or emulated. */
+bool
+panvk_physical_device_has_bc(const struct panvk_physical_device *device)
+{
+   if (bc_emulation_enabled(device))
+      return true;
+
+   for (unsigned i = 0; i < ARRAY_SIZE(panvk_bc_formats); i++) {
+      if (!compressed_format_is_native(
+             device, vk_format_to_pipe_format(panvk_bc_formats[i])))
+         return false;
+   }
+
+   return true;
+}
+
 static bool
 format_is_supported(struct panvk_physical_device *physical_device,
                     const struct pan_format fmt, enum pipe_format pfmt)

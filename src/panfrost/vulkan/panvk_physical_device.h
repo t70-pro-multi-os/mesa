@@ -132,6 +132,8 @@ bool panvk_format_is_bc_emulated(const struct panvk_physical_device *device,
 bool panvk_physical_device_has_emulated_bc(
    const struct panvk_physical_device *device);
 
+bool panvk_physical_device_has_bc(const struct panvk_physical_device *device);
+
 #ifdef PAN_ARCH
 void panvk_per_arch(get_physical_device_extensions)(
    const struct panvk_instance *instance,
