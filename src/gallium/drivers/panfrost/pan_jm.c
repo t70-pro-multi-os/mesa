@@ -1238,8 +1238,8 @@ GENX(jm_launch_draw_indirect)(struct panfrost_batch *batch,
    uint64_t tmpl[pan_size(MALLOC_VERTEX_JOB) / sizeof(uint64_t)] = {0};
    const struct pipe_draw_start_count_bias no_draw = {0};
 
-   jm_emit_malloc_vertex_job(batch, info, &no_draw, vs->info.vs.secondary_enable,
-                             tmpl);
+   GENX(jm_emit_malloc_vertex_job)(batch, info, &no_draw,
+                                   vs->info.vs.secondary_enable, tmpl);
 
    for (unsigned i = 0; i < draw_count; i++)
       memcpy((uint8_t *)jobs.cpu + ((size_t)i * job_stride), tmpl, job_stride);
