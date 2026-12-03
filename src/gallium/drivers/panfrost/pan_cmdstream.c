@@ -3942,6 +3942,18 @@ panfrost_draw_vbo(struct pipe_context *pipe, const struct pipe_draw_info *info,
 
    ctx->draw_calls++;
 
+#if PAN_ARCH == 9
+   /* Primitives with adjacency only go through the emulation of geometry
+    * shaders. A draw of them without a geometry shader, whose adjacent
+    * vertices are to be ignored, is left out. */
+   if (unlikely(mesa_prim_has_adjacency(info->mode) &&
+                !ctx->uncompiled[MESA_SHADER_GEOMETRY])) {
+      mesa_loge("draw of primitives with adjacency without a geometry "
+                "shader, skipped");
+      return;
+   }
+#endif
+
    if (indirect && indirect->buffer) {
       assert(num_draws == 1);
       panfrost_draw_indirect(pipe, info, drawid_offset, indirect);

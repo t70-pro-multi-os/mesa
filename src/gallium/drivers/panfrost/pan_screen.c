@@ -63,6 +63,7 @@ static const struct debug_named_value panfrost_debug_options[] = {
    {"yuv",        PAN_DBG_YUV,        "Tint YUV textures with blue for 1-plane and green for 2-plane"},
    {"forcepack",  PAN_DBG_FORCE_PACK, "Pack AFBC textures progressively in the background"},
    {"cs",         PAN_DBG_CS,         "Enable extra checks in command stream"},
+   {"gs",         PAN_DBG_GS,         "Expose geometry shaders on v9, without layered rendering or transform feedback"},
    DEBUG_NAMED_VALUE_END
 };
 /* clang-format on */
@@ -552,6 +553,14 @@ panfrost_get_dmabuf_modifier_planes(struct pipe_screen *pscreen, uint64_t modifi
    return planes;
 }
 
+/* Geometry shaders are emulated with compute jobs in front of the draw (see
+ * pan_poly.h), which is only wired up for the job chains of Valhall. */
+static bool
+panfrost_has_geometry_shaders(const struct panfrost_device *dev)
+{
+   return dev->arch == 9 && (dev->debug & PAN_DBG_GS);
+}
+
 static void
 panfrost_init_shader_caps(struct panfrost_screen *screen)
 {
@@ -567,6 +576,10 @@ panfrost_init_shader_caps(struct panfrost_screen *screen)
       case MESA_SHADER_FRAGMENT:
       case MESA_SHADER_COMPUTE:
          break;
+      case MESA_SHADER_GEOMETRY:
+         if (panfrost_has_geometry_shaders(dev))
+            break;
+         continue;
       default:
          continue;
       }
@@ -575,7 +588,8 @@ panfrost_init_shader_caps(struct panfrost_screen *screen)
        * fragment shaders. Side effects in the geometry pipeline cause
        * trouble with IDVS and conflict with our transform feedback lowering.
        */
-      bool allow_side_effects = (i != MESA_SHADER_VERTEX);
+      bool allow_side_effects =
+         (i == MESA_SHADER_FRAGMENT || i == MESA_SHADER_COMPUTE);
 
       caps->max_instructions =
       caps->max_alu_instructions =
@@ -777,6 +791,13 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
 
    caps->copy_between_compressed_and_plain_formats = true;
 
+   if (panfrost_has_geometry_shaders(dev)) {
+      /* The minimums of OpenGL ES 3.2 */
+      caps->max_geometry_output_vertices = 256;
+      caps->max_geometry_total_output_components = 1024;
+      caps->max_gs_invocations = 32;
+   }
+
    caps->max_stream_output_buffers = PIPE_MAX_SO_BUFFERS;
 
    caps->max_stream_output_separate_components =
@@ -929,6 +950,15 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
        * arb-provoking-vertex-render.
        */
       modes &= ~BITFIELD_BIT(MESA_PRIM_QUADS);
+   }
+
+   /* The emulation of geometry shaders reads primitives with adjacency as
+    * they are, restart included (pan_jm_poly.c). */
+   if (panfrost_has_geometry_shaders(dev)) {
+      modes |= BITFIELD_BIT(MESA_PRIM_LINES_ADJACENCY) |
+               BITFIELD_BIT(MESA_PRIM_LINE_STRIP_ADJACENCY) |
+               BITFIELD_BIT(MESA_PRIM_TRIANGLES_ADJACENCY) |
+               BITFIELD_BIT(MESA_PRIM_TRIANGLE_STRIP_ADJACENCY);
    }
 
    caps->supported_prim_modes =
