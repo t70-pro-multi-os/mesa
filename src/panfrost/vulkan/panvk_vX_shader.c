@@ -21,6 +21,10 @@
 #include "panvk_sampler.h"
 #include "panvk_shader.h"
 
+#if PAN_ARCH == 9
+#include "panvk_robust2.h"
+#endif
+
 #include "spirv/nir_spirv.h"
 #include "util/memstream.h"
 #include "util/mesa-blake3.h"
@@ -1015,6 +1019,10 @@ panvk_lower_nir(struct panvk_device *dev, nir_shader *nir,
       NIR_PASS(_, nir, nir_opt_constant_folding);
       NIR_PASS(_, nir, nir_opt_dce);
    }
+
+#if PAN_ARCH == 9
+   NIR_PASS(_, nir, panvk_per_arch(nir_lower_robust2), rs);
+#endif
 
 #if PAN_ARCH >= 9
    NIR_PASS(_, nir, nir_shader_intrinsics_pass, valhall_lower_get_ssbo_size,

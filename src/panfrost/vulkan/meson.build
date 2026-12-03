@@ -107,6 +107,7 @@ jm_valhall_files = [
   'jm/panvk_vX_cmd_bc_decode.c',
   'jm/panvk_vX_cmd_draw_poly.c',
   'jm/panvk_vX_cmd_draw_valhall.c',
+  'jm/panvk_vX_nir_lower_robust2.c',
 ]
 
 csf_archs = [10, 11, 12, 13, 14]
