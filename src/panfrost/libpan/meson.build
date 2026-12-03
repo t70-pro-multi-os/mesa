@@ -8,6 +8,7 @@ libpan_shader_files = files(
   'draw_helper.cl',
   'indirect_dispatch.cl',
   'geometry.cl',
+  'bc_decode.cl',
 )
 
 idep_libpan_per_arch = {}
