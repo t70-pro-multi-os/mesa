@@ -17,6 +17,9 @@
 #include "libpan.h"
 #include "libpan_copy.h"
 #include "libpan_dgc.h"
+#if PAN_ARCH == 9
+#include "jm/panvk_cmd_bc_decode.h"
+#endif
 
 static bool
 copy_to_image_use_gfx_pipeline(struct panvk_image *dst_img)
@@ -556,6 +559,10 @@ panvk_per_arch(CmdCopyMemoryToImageKHR)(
                                    VK_PIPELINE_BIND_POINT_COMPUTE);
       meta_compute_end(cmdbuf, &save);
    }
+
+#if PAN_ARCH == 9
+   panvk_per_arch(cmd_bc_decode_memory_to_image)(cmdbuf, pCopyMemoryInfo);
+#endif
 }
 
 VKAPI_ATTR void VKAPI_CALL
@@ -760,6 +767,10 @@ panvk_per_arch(CmdCopyImage2)(VkCommandBuffer commandBuffer,
                          VK_PIPELINE_BIND_POINT_COMPUTE);
       meta_compute_end(cmdbuf, &save);
    }
+
+#if PAN_ARCH == 9
+   panvk_per_arch(cmd_bc_decode_image_copy)(cmdbuf, pCopyImageInfo);
+#endif
 }
 
 void

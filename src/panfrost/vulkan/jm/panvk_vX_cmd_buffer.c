@@ -22,10 +22,14 @@
 #include "panvk_cmd_push_constant.h"
 #include "panvk_device.h"
 #include "panvk_entrypoints.h"
+#include "panvk_image.h"
 #include "panvk_instance.h"
 #include "panvk_meta.h"
 #include "panvk_physical_device.h"
 #include "panvk_priv_bo.h"
+#if PAN_ARCH == 9
+#include "panvk_cmd_bc_decode.h"
+#endif
 
 #include "pan_desc.h"
 #include "pan_encoder.h"
@@ -467,16 +471,32 @@ panvk_per_arch(CmdPipelineBarrier2)(VkCommandBuffer commandBuffer,
 {
    VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
 
+   bool had_batch = cmdbuf->cur_batch != NULL;
+
    /* Caches are flushed/invalidated at batch boundaries for now, nothing to do
     * for memory barriers assuming we implement barriers with the creation of a
     * new batch.
     * FIXME: We can probably do better with a CacheFlush job that has the
     * barrier flag set to true.
     */
-   if (cmdbuf->cur_batch) {
+   if (had_batch)
       panvk_per_arch(cmd_close_batch)(cmdbuf);
-      panvk_per_arch(cmd_open_batch)(cmdbuf);
+
+#if PAN_ARCH == 9
+   for (uint32_t i = 0; i < pDependencyInfo->imageMemoryBarrierCount; i++) {
+      const VkImageMemoryBarrier2 *barrier =
+         &pDependencyInfo->pImageMemoryBarriers[i];
+
+      if (barrier->oldLayout == VK_IMAGE_LAYOUT_ZERO_INITIALIZED_EXT) {
+         VK_FROM_HANDLE(panvk_image, img, barrier->image);
+         panvk_per_arch(cmd_bc_decode_subresource_range)(
+            cmdbuf, img, &barrier->subresourceRange);
+      }
    }
+#endif
+
+   if (had_batch)
+      panvk_per_arch(cmd_open_batch)(cmdbuf);
 }
 
 static void

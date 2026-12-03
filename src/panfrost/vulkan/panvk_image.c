@@ -12,6 +12,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "bc_decode.h"
 #include "pan_afbc.h"
 #include "pan_props.h"
 
@@ -80,11 +81,131 @@ get_iusage(struct panvk_image *image, const VkImageCreateInfo *create_info)
    return iusage;
 }
 
+uint32_t
+panvk_bc_decode_fmt(VkFormat format)
+{
+   switch (format) {
+   case VK_FORMAT_BC1_RGB_UNORM_BLOCK:
+   case VK_FORMAT_BC1_RGB_SRGB_BLOCK:
+   case VK_FORMAT_BC1_RGBA_UNORM_BLOCK:
+   case VK_FORMAT_BC1_RGBA_SRGB_BLOCK:
+      return PAN_BC1;
+   case VK_FORMAT_BC2_UNORM_BLOCK:
+   case VK_FORMAT_BC2_SRGB_BLOCK:
+      return PAN_BC2;
+   case VK_FORMAT_BC3_UNORM_BLOCK:
+   case VK_FORMAT_BC3_SRGB_BLOCK:
+      return PAN_BC3;
+   case VK_FORMAT_BC4_UNORM_BLOCK:
+      return PAN_BC4;
+   case VK_FORMAT_BC4_SNORM_BLOCK:
+      return PAN_BC4 | PAN_BC_SIGNED;
+   case VK_FORMAT_BC5_UNORM_BLOCK:
+      return PAN_BC5;
+   case VK_FORMAT_BC5_SNORM_BLOCK:
+      return PAN_BC5 | PAN_BC_SIGNED;
+   case VK_FORMAT_BC6H_UFLOAT_BLOCK:
+      return PAN_BC6H;
+   case VK_FORMAT_BC6H_SFLOAT_BLOCK:
+      return PAN_BC6H | PAN_BC_SIGNED;
+   case VK_FORMAT_BC7_UNORM_BLOCK:
+   case VK_FORMAT_BC7_SRGB_BLOCK:
+      return PAN_BC7;
+   default:
+      return 0;
+   }
+}
+
+enum pipe_format
+panvk_bc_decoded_pfmt(VkFormat format)
+{
+   uint32_t fmt = panvk_bc_decode_fmt(format);
+   bool srgb = vk_format_is_srgb(format);
+
+   switch (fmt & PAN_BC_KIND) {
+   case PAN_BC1:
+   case PAN_BC2:
+   case PAN_BC3:
+   case PAN_BC7:
+      return srgb ? PIPE_FORMAT_R8G8B8A8_SRGB : PIPE_FORMAT_R8G8B8A8_UNORM;
+   case PAN_BC4:
+      return (fmt & PAN_BC_SIGNED) ? PIPE_FORMAT_R16_SNORM
+                                   : PIPE_FORMAT_R16_UNORM;
+   case PAN_BC5:
+      return (fmt & PAN_BC_SIGNED) ? PIPE_FORMAT_R16G16_SNORM
+                                   : PIPE_FORMAT_R16G16_UNORM;
+   case PAN_BC6H:
+      return PIPE_FORMAT_R16G16B16A16_FLOAT;
+   default:
+      return PIPE_FORMAT_NONE;
+   }
+}
+
+/* The format of the same BC4, BC5 or BC6H class with the other signedness,
+ * VK_FORMAT_UNDEFINED for the other formats. */
+static VkFormat
+bc_other_signedness(VkFormat format)
+{
+   switch (format) {
+   case VK_FORMAT_BC4_UNORM_BLOCK:
+      return VK_FORMAT_BC4_SNORM_BLOCK;
+   case VK_FORMAT_BC4_SNORM_BLOCK:
+      return VK_FORMAT_BC4_UNORM_BLOCK;
+   case VK_FORMAT_BC5_UNORM_BLOCK:
+      return VK_FORMAT_BC5_SNORM_BLOCK;
+   case VK_FORMAT_BC5_SNORM_BLOCK:
+      return VK_FORMAT_BC5_UNORM_BLOCK;
+   case VK_FORMAT_BC6H_UFLOAT_BLOCK:
+      return VK_FORMAT_BC6H_SFLOAT_BLOCK;
+   case VK_FORMAT_BC6H_SFLOAT_BLOCK:
+      return VK_FORMAT_BC6H_UFLOAT_BLOCK;
+   default:
+      return VK_FORMAT_UNDEFINED;
+   }
+}
+
+/* Decoded planes of an emulated BC image: one, and a second one when views
+ * may use the format of the other signedness, which decodes the same blocks
+ * to other values. Linear images cannot be sampled or blitted and get no
+ * decoded planes. Runs before the create flags get the additions for meta
+ * operations, which do not create such views. */
+static uint8_t
+get_bc_decoded_planes(const struct panvk_image *image,
+                      const VkImageCreateInfo *create_info)
+{
+   const struct panvk_physical_device *phys_dev =
+      to_panvk_physical_device(image->vk.base.device->physical);
+
+   if (image->vk.tiling == VK_IMAGE_TILING_LINEAR ||
+       !panvk_format_is_bc_emulated(phys_dev, image->vk.format))
+      return 0;
+
+   VkFormat other = bc_other_signedness(image->vk.format);
+   if (other == VK_FORMAT_UNDEFINED ||
+       !(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR))
+      return 1;
+
+   const VkImageFormatListCreateInfo *list =
+      vk_find_struct_const(create_info->pNext, IMAGE_FORMAT_LIST_CREATE_INFO);
+   if (!list || list->viewFormatCount == 0)
+      return 2;
+
+   for (uint32_t i = 0; i < list->viewFormatCount; i++) {
+      if (list->pViewFormats[i] == other)
+         return 2;
+   }
+
+   return 1;
+}
+
 static unsigned
 get_plane_count(struct panvk_image *image)
 {
    bool combined_ds = vk_format_aspects(image->vk.format) ==
                       (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+
+   if (image->bc_decoded_planes)
+      return 1 + image->bc_decoded_planes;
 
    /* Only depth+stencil images can be made multiplanar behind the scene. */
    if (!combined_ds)
@@ -145,7 +266,10 @@ select_plane_pfmt(struct panvk_image *image, uint64_t mod, unsigned plane)
    struct panvk_physical_device *phys_dev =
       to_panvk_physical_device(image->vk.base.device->physical);
    unsigned arch = pan_arch(phys_dev->kmod.dev->props.gpu_id);
-   if (panvk_image_is_planar_depth_stencil(image)) {
+   if (image->bc_decoded_planes && plane > 0) {
+      return panvk_bc_decoded_pfmt(
+         plane == 1 ? image->vk.format : bc_other_signedness(image->vk.format));
+   } else if (panvk_image_is_planar_depth_stencil(image)) {
       return plane > 0 ? select_stencil_plane_pfmt(image)
                        : select_depth_plane_pfmt(image, mod);
    } else if (image->vk.format == VK_FORMAT_X8_D24_UNORM_PACK32 && arch >= 9) {
@@ -170,8 +294,9 @@ panvk_image_can_use_mod(struct panvk_image *image,
                               image->vk.image_type == VK_IMAGE_TYPE_1D;
 
    /* If the image is meant to be linear, don't bother testing the
-    * other cases. */
-   if (forced_linear)
+    * other cases. Emulated BC images are linear, so the decoding kernel
+    * writes the decoded planes without (de)tiling. */
+   if (forced_linear || image->bc_decoded_planes)
       return mod == DRM_FORMAT_MOD_LINEAR;
 
    assert(image->vk.tiling == VK_IMAGE_TILING_OPTIMAL ||
@@ -650,6 +775,7 @@ panvk_image_init(struct panvk_image *image,
                  const VkImageCreateInfo *pCreateInfo)
 {
    /* Needs to happen early for some panvk_image_ helpers to work. */
+   image->bc_decoded_planes = get_bc_decoded_planes(image, pCreateInfo);
    image->plane_count = get_plane_count(image);
 
    const struct wsi_image_create_info *wsi_info =

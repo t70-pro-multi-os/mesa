@@ -51,6 +51,17 @@ struct panvk_image {
 
    /* Whether this image is part of a WSI swapchain. */
    bool wsi_swapchain_image;
+
+   /* A BC image whose format the GPU cannot sample
+    * (panvk_format_is_bc_emulated()) keeps the blocks in plane 0, where
+    * copies and views of uncompressed formats access them, and the driver
+    * decodes every write to them into the planes that follow, which the
+    * views of compressed formats sample: plane 1 holds the blocks decoded as
+    * the image format, plane 2, when present, decoded with the other
+    * signedness (BC4, BC5 and BC6H images that may be viewed with both). This
+    * is the number of decoded planes, 0 if the image is not emulated.
+    */
+   uint8_t bc_decoded_planes;
 };
 
 VK_DEFINE_NONDISP_HANDLE_CASTS(panvk_image, vk.base, VkImage,
@@ -159,6 +170,33 @@ panvk_image_stencil_only_pfmt(const struct panvk_image *image)
 
 VkResult panvk_image_init(struct panvk_image *image,
                           const VkImageCreateInfo *pCreateInfo);
+
+/* Decoder of a BC format (a PAN_BC_* value of bc_decode.h), 0 for any other
+ * format. */
+uint32_t panvk_bc_decode_fmt(VkFormat format);
+
+/* Format of the plane a BC format decodes to, PIPE_FORMAT_NONE for any other
+ * format. */
+enum pipe_format panvk_bc_decoded_pfmt(VkFormat format);
+
+/* Decoded plane that a view of an emulated BC image with the compressed
+ * format view_format samples. */
+static inline unsigned
+panvk_image_bc_view_plane(const struct panvk_image *image, VkFormat view_format)
+{
+   assert(image->bc_decoded_planes > 0);
+
+   bool image_signed = vk_format_is_snorm(image->vk.format) ||
+                       image->vk.format == VK_FORMAT_BC6H_SFLOAT_BLOCK;
+   bool view_signed = vk_format_is_snorm(view_format) ||
+                      view_format == VK_FORMAT_BC6H_SFLOAT_BLOCK;
+
+   if (image_signed == view_signed)
+      return 1;
+
+   assert(image->bc_decoded_planes > 1);
+   return 2;
+}
 
 struct panvk_sparse_block_desc {
    struct VkExtent3D extent;

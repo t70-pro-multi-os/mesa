@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "bc_decode_tables.h"
 #include "panvk_device.h"
 #include "panvk_device_memory.h"
 #include "panvk_entrypoints.h"
@@ -276,12 +277,11 @@ munmap_planes(struct panvk_image *img,
 }
 
 static void
-image_sync_subres(struct panvk_image *img, void *plane_cpu_ptr,
-                  const VkImageSubresourceLayers *subres,
-                  enum pan_kmod_bo_sync_type type)
+image_sync_plane_subres(struct panvk_image *img, unsigned plane_idx,
+                        void *plane_cpu_ptr,
+                        const VkImageSubresourceLayers *subres,
+                        enum pan_kmod_bo_sync_type type)
 {
-   unsigned plane_idx =
-      panvk_plane_index(img, subres->aspectMask);
    assert(plane_idx < PANVK_MAX_PLANES);
    struct panvk_image_plane *plane = &img->planes[plane_idx];
    const struct pan_image_layout *plane_layout = &plane->plane.layout;
@@ -299,6 +299,93 @@ image_sync_subres(struct panvk_image *img, void *plane_cpu_ptr,
    }
 }
 
+static void
+image_sync_subres(struct panvk_image *img, void *plane_cpu_ptr,
+                  const VkImageSubresourceLayers *subres,
+                  enum pan_kmod_bo_sync_type type)
+{
+   image_sync_plane_subres(img, panvk_plane_index(img, subres->aspectMask),
+                           plane_cpu_ptr, subres, type);
+}
+
+/* A host copy into an emulated BC image writes the blocks of plane 0, which
+ * are then decoded here into the decoded planes, as the decoding jobs do for
+ * device copies (bc_decode.h is shared). cpu maps the memory of every plane.
+ */
+static void
+bc_decode_host(struct panvk_image *img, void *cpu,
+               const VkImageSubresourceLayers *subres, VkOffset3D offset,
+               VkExtent3D extent)
+{
+   const VkExtent3D level_extent =
+      vk_image_mip_level_extent(&img->vk, subres->mipLevel);
+
+   if ((uint32_t)offset.x >= level_extent.width ||
+       (uint32_t)offset.y >= level_extent.height)
+      return;
+
+   const uint32_t width = MIN2(extent.width, level_extent.width - offset.x);
+   const uint32_t height = MIN2(extent.height, level_extent.height - offset.y);
+   const bool is_3d = img->vk.image_type == VK_IMAGE_TYPE_3D;
+   const uint32_t first = is_3d ? offset.z : subres->baseArrayLayer;
+   const uint32_t count =
+      is_3d ? extent.depth : vk_image_subresource_layer_count(&img->vk, subres);
+   const uint32_t fmt = panvk_bc_decode_fmt(img->vk.format);
+   const uint32_t block_size_B = pan_bc_block_size_B(fmt);
+   const uint32_t texel_size_B = pan_bc_texel_size_B(fmt);
+
+   assert(img->vk.drm_format_mod == DRM_FORMAT_MOD_LINEAR);
+   assert(offset.x % 4 == 0 && offset.y % 4 == 0);
+
+   const struct panvk_image_plane *raw = &img->planes[0];
+   const struct pan_image_slice_layout *raw_slice =
+      &raw->plane.layout.slices[subres->mipLevel];
+   const uint64_t raw_layer_stride =
+      is_3d ? raw_slice->tiled_or_linear.surface_stride_B
+            : raw->plane.layout.array_stride_B;
+
+   for (unsigned p = 1; p <= img->bc_decoded_planes; p++) {
+      const struct panvk_image_plane *dec = &img->planes[p];
+      const struct pan_image_slice_layout *dec_slice =
+         &dec->plane.layout.slices[subres->mipLevel];
+      const uint64_t dec_layer_stride =
+         is_3d ? dec_slice->tiled_or_linear.surface_stride_B
+               : dec->plane.layout.array_stride_B;
+      const uint32_t dec_row_stride_B = dec_slice->tiled_or_linear.row_stride_B;
+
+      for (uint32_t z = first; z < first + count; z++) {
+         const uint8_t *src = (const uint8_t *)cpu + raw->mem_offset +
+                              raw_slice->offset_B + z * raw_layer_stride;
+         uint8_t *dst = (uint8_t *)cpu + dec->mem_offset + dec_slice->offset_B +
+                        z * dec_layer_stride;
+
+         for (uint32_t y = 0; y < height; y += 4) {
+            for (uint32_t x = 0; x < width; x += 4) {
+               uint32_t blk[4] = {0};
+
+               memcpy(blk,
+                      src +
+                         (uint64_t)((offset.y + y) / 4) *
+                            raw_slice->tiled_or_linear.row_stride_B +
+                         ((offset.x + x) / 4) * block_size_B,
+                      block_size_B);
+               pan_bc_decode_block(&pan_bc_tables_data, blk,
+                                   p == 1 ? fmt : fmt ^ PAN_BC_SIGNED,
+                                   dst +
+                                      (uint64_t)(offset.y + y) *
+                                         dec_row_stride_B +
+                                      (offset.x + x) * texel_size_B,
+                                   dec_row_stride_B, MIN2(width - x, 4),
+                                   MIN2(height - y, 4));
+            }
+         }
+      }
+
+      image_sync_plane_subres(img, p, cpu, subres,
+                              PAN_KMOD_BO_SYNC_CPU_CACHE_FLUSH);
+   }
+}
+
 VKAPI_ATTR VkResult VKAPI_CALL
 panvk_CopyMemoryToImage(VkDevice device, const VkCopyMemoryToImageInfo *info)
 {
@@ -306,11 +393,16 @@ panvk_CopyMemoryToImage(VkDevice device, const VkCopyMemoryToImageInfo *info)
    void *dst_cpu[PANVK_MAX_PLANES] = {NULL};
    VkResult result = VK_SUCCESS;
 
+   /* The blocks written to an emulated BC image are read back to decode
+    * them. */
+   const int prot =
+      dst->bc_decoded_planes ? PROT_READ | PROT_WRITE : PROT_WRITE;
+
    for (unsigned i = 0; i < info->regionCount; i++) {
       uint8_t p =
          panvk_plane_index(dst, info->pRegions[i].imageSubresource.aspectMask);
 
-      result = mmap_plane(dst, p, PROT_WRITE, dst_cpu);
+      result = mmap_plane(dst, p, prot, dst_cpu);
       if (result != VK_SUCCESS)
          goto out_unmap;
 
@@ -318,6 +410,12 @@ panvk_CopyMemoryToImage(VkDevice device, const VkCopyMemoryToImageInfo *info)
                                  &info->pRegions[i], info->flags);
       image_sync_subres(dst, dst_cpu[p], &info->pRegions[i].imageSubresource,
                         PAN_KMOD_BO_SYNC_CPU_CACHE_FLUSH);
+
+      if (dst->bc_decoded_planes) {
+         bc_decode_host(dst, dst_cpu[p], &info->pRegions[i].imageSubresource,
+                        info->pRegions[i].imageOffset,
+                        info->pRegions[i].imageExtent);
+      }
    }
 
 out_unmap:
@@ -564,7 +662,12 @@ panvk_CopyImageToImage(VkDevice device, const VkCopyImageToImageInfo *info)
       u_foreach_bit(a, info->pRegions[i].dstSubresource.aspectMask) {
          uint8_t dst_p = panvk_plane_index(dst, 1 << a);
 
-         result = mmap_plane(dst, dst_p, PROT_WRITE, dst_cpu);
+         /* The blocks written to an emulated BC image are read back to
+          * decode them. */
+         result = mmap_plane(dst, dst_p,
+                             dst->bc_decoded_planes ? PROT_READ | PROT_WRITE
+                                                    : PROT_WRITE,
+                             dst_cpu);
          if (result != VK_SUCCESS)
             goto out_unmap;
       }
@@ -620,6 +723,15 @@ panvk_CopyImageToImage(VkDevice device, const VkCopyImageToImageInfo *info)
          image_sync_subres(dst, dst_cpu[dst_p],
                            &info->pRegions[i].dstSubresource,
                            PAN_KMOD_BO_SYNC_CPU_CACHE_FLUSH);
+
+         /* Both images have the same block size, so the extent is the same
+          * in texels of the destination. */
+         if (dst->bc_decoded_planes) {
+            bc_decode_host(dst, dst_cpu[dst_p],
+                           &info->pRegions[i].dstSubresource,
+                           info->pRegions[i].dstOffset,
+                           info->pRegions[i].extent);
+         }
       }
    }
 
@@ -633,6 +745,62 @@ VKAPI_ATTR VkResult VKAPI_CALL
 panvk_TransitionImageLayout(VkDevice device, uint32_t transitionCount,
                             const VkHostImageLayoutTransitionInfo *transitions)
 {
-   /* We don't use image layouts, this is a no-op */
+   VK_FROM_HANDLE(panvk_device, dev, device);
+
+   /* Hardware layouts are identical, except that transitioning an emulated BC
+    * image out of ZERO_INITIALIZED_EXT must decode its all-zero blocks into
+    * the decoded planes (e.g. BC1_RGBA and BC6H decode to non-zero alpha). */
+   for (uint32_t i = 0; i < transitionCount; i++) {
+      const VkHostImageLayoutTransitionInfo *t = &transitions[i];
+
+      if (t->oldLayout != VK_IMAGE_LAYOUT_ZERO_INITIALIZED_EXT)
+         continue;
+
+      VK_FROM_HANDLE(panvk_image, img, t->image);
+      if (!img->bc_decoded_planes)
+         continue;
+
+      const VkImageSubresourceRange *range = &t->subresourceRange;
+      const uint32_t level_count =
+         vk_image_subresource_level_count(&img->vk, range);
+      const uint32_t layer_count =
+         vk_image_subresource_layer_count(&img->vk, range);
+      if (!level_count || !layer_count)
+         continue;
+
+      void *cpu[PANVK_MAX_PLANES] = {NULL};
+      VkResult result = mmap_plane(img, 0, PROT_READ | PROT_WRITE, cpu);
+      if (result != VK_SUCCESS)
+         return result;
+
+      for (uint32_t l = 0; l < level_count; l++) {
+         const VkImageSubresourceLayers subres = {
+            .aspectMask = range->aspectMask,
+            .mipLevel = range->baseMipLevel + l,
+            .baseArrayLayer = range->baseArrayLayer,
+            .layerCount = layer_count,
+         };
+         image_sync_plane_subres(
+            img, 0, cpu[0], &subres,
+            PAN_KMOD_BO_SYNC_CPU_CACHE_FLUSH_AND_INVALIDATE);
+      }
+      pan_kmod_flush_bo_map_syncs(dev->kmod.dev);
+
+      for (uint32_t l = 0; l < level_count; l++) {
+         const uint32_t level = range->baseMipLevel + l;
+         const VkImageSubresourceLayers subres = {
+            .aspectMask = range->aspectMask,
+            .mipLevel = level,
+            .baseArrayLayer = range->baseArrayLayer,
+            .layerCount = layer_count,
+         };
+         const VkExtent3D extent = vk_image_mip_level_extent(&img->vk, level);
+
+         bc_decode_host(img, cpu[0], &subres, (VkOffset3D){0, 0, 0}, extent);
+      }
+
+      munmap_planes(img, cpu);
+   }
+
    return VK_SUCCESS;
 }

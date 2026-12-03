@@ -12,7 +12,11 @@
 #include "panvk_cmd_buffer.h"
 #include "panvk_entrypoints.h"
 #include "panvk_event.h"
+#include "panvk_image.h"
 #include "panvk_meta.h"
+#if PAN_ARCH == 9
+#include "panvk_cmd_bc_decode.h"
+#endif
 
 #include "util/u_dynarray.h"
 
@@ -109,4 +113,20 @@ panvk_per_arch(CmdWaitEvents2)(VkCommandBuffer commandBuffer,
 
       panvk_add_wait_event_operation(cmdbuf, event);
    }
+
+#if PAN_ARCH == 9
+   for (uint32_t i = 0; i < eventCount; i++) {
+      const VkDependencyInfo *dep = &pDependencyInfos[i];
+
+      for (uint32_t j = 0; j < dep->imageMemoryBarrierCount; j++) {
+         const VkImageMemoryBarrier2 *barrier = &dep->pImageMemoryBarriers[j];
+
+         if (barrier->oldLayout == VK_IMAGE_LAYOUT_ZERO_INITIALIZED_EXT) {
+            VK_FROM_HANDLE(panvk_image, img, barrier->image);
+            panvk_per_arch(cmd_bc_decode_subresource_range)(
+               cmdbuf, img, &barrier->subresourceRange);
+         }
+      }
+   }
+#endif
 }

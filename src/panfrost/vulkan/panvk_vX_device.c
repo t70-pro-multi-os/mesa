@@ -40,6 +40,9 @@
 #include "pan_props.h"
 #include "pan_samples.h"
 #include "poly/geometry.h"
+#if PAN_ARCH == 9
+#include "bc_decode_tables.h"
+#endif
 
 static void *
 panvk_kmod_zalloc(const struct pan_kmod_allocator *allocator, size_t size,
@@ -605,6 +608,23 @@ panvk_per_arch(create_device)(struct panvk_physical_device *physical_device,
    panvk_priv_bo_flush(device->sample_positions, 0,
                        pan_sample_positions_buffer_size());
 
+#if PAN_ARCH == 9
+   if (panvk_physical_device_has_emulated_bc(physical_device)) {
+      result = panvk_priv_bo_create(
+         device, sizeof(pan_bc_tables_data),
+         panvk_device_adjust_bo_flags(device, PAN_KMOD_BO_FLAG_WB_MMAP),
+         VK_SYSTEM_ALLOCATION_SCOPE_DEVICE, "BC decode tables",
+         &device->bc_decode_tables);
+      if (result != VK_SUCCESS)
+         goto err_free_priv_bos;
+
+      memcpy(device->bc_decode_tables->addr.host, &pan_bc_tables_data,
+             sizeof(pan_bc_tables_data));
+      panvk_priv_bo_flush(device->bc_decode_tables, 0,
+                          sizeof(pan_bc_tables_data));
+   }
+#endif
+
 #if PAN_ARCH >= 10
    simple_mtx_init(&device->poly_heap.init_lock, mtx_plain);
 #else
@@ -702,6 +722,7 @@ err_free_priv_bos:
       u_printf_destroy(&device->printf.ctx);
    panvk_priv_bo_unref(device->printf.bo);
    panvk_priv_bo_unref(device->tiler_oom.handlers_bo);
+   panvk_priv_bo_unref(device->bc_decode_tables);
    panvk_priv_bo_unref(device->sample_positions);
    panvk_pool_free_mem(&device->poly_heap.state);
    panvk_priv_bo_unref(device->poly_heap.buffer);
@@ -757,6 +778,7 @@ panvk_per_arch(destroy_device)(struct panvk_device *device,
    simple_mtx_destroy(&device->poly_heap.init_lock);
 #endif
    panvk_priv_bo_unref(device->tiler_heap);
+   panvk_priv_bo_unref(device->bc_decode_tables);
    panvk_priv_bo_unref(device->sample_positions);
    panvk_device_cleanup_mempools(device);
    vk_free(&device->vk.alloc, device->dump_region_size);

@@ -823,6 +823,59 @@ unsupported_yuv_format(enum pipe_format pfmt)
    }
 }
 
+/* Whether the BC formats the GPU cannot sample are emulated: the images keep
+ * the blocks and get a decoded copy of them (see struct panvk_image). Only
+ * the v9 command buffers decode. */
+static bool
+bc_emulation_enabled(const struct panvk_physical_device *device)
+{
+   return pan_arch(device->kmod.dev->props.gpu_id) == 9;
+}
+
+static bool
+compressed_format_is_native(const struct panvk_physical_device *device,
+                            enum pipe_format pfmt)
+{
+   const struct pan_format fmt = device->formats.all[pfmt];
+   uint32_t supported_compr_fmts =
+      pan_query_compressed_formats(&device->kmod.dev->props);
+
+   return BITFIELD_BIT(fmt.texfeat_bit) & supported_compr_fmts;
+}
+
+static const VkFormat panvk_bc_formats[] = {
+   VK_FORMAT_BC1_RGB_UNORM_BLOCK, VK_FORMAT_BC2_UNORM_BLOCK,
+   VK_FORMAT_BC3_UNORM_BLOCK,     VK_FORMAT_BC4_UNORM_BLOCK,
+   VK_FORMAT_BC4_SNORM_BLOCK,     VK_FORMAT_BC5_UNORM_BLOCK,
+   VK_FORMAT_BC5_SNORM_BLOCK,     VK_FORMAT_BC6H_UFLOAT_BLOCK,
+   VK_FORMAT_BC6H_SFLOAT_BLOCK,   VK_FORMAT_BC7_UNORM_BLOCK,
+};
+
+bool
+panvk_format_is_bc_emulated(const struct panvk_physical_device *device,
+                            VkFormat format)
+{
+   return panvk_bc_decode_fmt(format) != 0 && bc_emulation_enabled(device) &&
+          !compressed_format_is_native(device,
+                                       vk_format_to_pipe_format(format));
+}
+
+/* Whether any BC format is emulated on this device. */
+bool
+panvk_physical_device_has_emulated_bc(const struct panvk_physical_device *device)
+{
+   if (!bc_emulation_enabled(device))
+      return false;
+
+   for (unsigned i = 0; i < ARRAY_SIZE(panvk_bc_formats); i++) {
+      if (!compressed_format_is_native(
+             device, vk_format_to_pipe_format(panvk_bc_formats[i])))
+         return true;
+   }
+
+   return false;
+}
+
 static bool
 format_is_supported(struct panvk_physical_device *physical_device,
                     const struct pan_format fmt, enum pipe_format pfmt)
@@ -838,16 +891,29 @@ format_is_supported(struct panvk_physical_device *physical_device,
       return false;
 
    /* Compressed formats (ID < 32) are optional. We need to check against
-    * the supported formats reported by the GPU. */
-   if (util_format_is_compressed(pfmt)) {
-      uint32_t supported_compr_fmts =
-         pan_query_compressed_formats(&physical_device->kmod.dev->props);
-
-      if (!(BITFIELD_BIT(fmt.texfeat_bit) & supported_compr_fmts))
-         return false;
-   }
+    * the supported formats reported by the GPU, the BC formats it lacks may
+    * be emulated. */
+   if (util_format_is_compressed(pfmt) &&
+       !compressed_format_is_native(physical_device, pfmt))
+      return panvk_format_is_bc_emulated(physical_device,
+                                         vk_format_from_pipe_format(pfmt));
 
    return true;
+}
+
+/* Linear images of emulated BC formats can be mapped and written by the host
+ * without running the decoder, so they get no decoded planes and are only good
+ * for copies. */
+static VkFormatFeatureFlags2
+get_linear_tiling_features(struct panvk_physical_device *physical_device,
+                           VkFormat format, VkFormatFeatureFlags2 tex)
+{
+   if (!panvk_format_is_bc_emulated(physical_device, format))
+      return tex;
+
+   return tex & (VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT |
+                 VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT |
+                 VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT);
 }
 
 static VkFormatFeatureFlags2
@@ -1113,12 +1179,15 @@ panvk_GetPhysicalDeviceFormatProperties2(VkPhysicalDevice physicalDevice,
    VkFormatFeatureFlags2 buffer =
       get_buffer_format_features(physical_device, format);
 
+   VkFormatFeatureFlags2 linear =
+      get_linear_tiling_features(physical_device, format, tex);
+
    VkFormatFeatureFlags tex_legacy = vk_format_features2_to_features(tex);
    VkFormatFeatureFlags buffer_legacy =
       vk_format_features2_to_features(buffer);
 
    pFormatProperties->formatProperties = (VkFormatProperties){
-      .linearTilingFeatures = tex_legacy,
+      .linearTilingFeatures = vk_format_features2_to_features(linear),
       .optimalTilingFeatures = tex_legacy,
       .bufferFeatures = buffer_legacy,
    };
@@ -1126,10 +1195,14 @@ panvk_GetPhysicalDeviceFormatProperties2(VkPhysicalDevice physicalDevice,
    VkFormatProperties3 *formatProperties3 =
       vk_find_struct(pFormatProperties->pNext, FORMAT_PROPERTIES_3);
    if (formatProperties3) {
-      formatProperties3->linearTilingFeatures = tex;
+      formatProperties3->linearTilingFeatures = linear;
       formatProperties3->optimalTilingFeatures = tex;
       formatProperties3->bufferFeatures = buffer;
    }
+
+   /* Emulated BC images have no modifier: plane 0 alone is not the image. */
+   const bool has_mods = tex && !panvk_format_is_bc_emulated(physical_device,
+                                                             format);
 
    const uint32_t plane_count = vk_format_get_plane_count(format);
    enum pipe_format pfmt = vk_format_to_pipe_format(format);
@@ -1142,7 +1215,7 @@ panvk_GetPhysicalDeviceFormatProperties2(VkPhysicalDevice physicalDevice,
                               list->pDrmFormatModifierProperties,
                               &list->drmFormatModifierCount);
 
-      if (tex) {
+      if (has_mods) {
          for (uint32_t mi = 0; mi < ARRAY_SIZE(supported); mi++) {
             uint64_t mod = supported[mi];
             uint32_t caps =
@@ -1176,7 +1249,7 @@ panvk_GetPhysicalDeviceFormatProperties2(VkPhysicalDevice physicalDevice,
                               list2->pDrmFormatModifierProperties,
                               &list2->drmFormatModifierCount);
 
-      if (tex) {
+      if (has_mods) {
          for (uint32_t mi = 0; mi < ARRAY_SIZE(supported); mi++) {
             uint64_t mod = supported[mi];
             uint32_t caps =
@@ -1314,6 +1387,32 @@ get_image_format_properties(struct panvk_physical_device *physical_device,
 
    if (format_feature_flags == 0)
       goto unsupported;
+
+   if (panvk_format_is_bc_emulated(physical_device, info->format)) {
+      /* Writes through views of other formats would not be decoded, and the
+       * decoded planes are not something an external user or a sparse
+       * binding knows about. */
+      if (all_usage & (VK_IMAGE_USAGE_2_STORAGE_BIT_KHR |
+                       VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR |
+                       VK_IMAGE_USAGE_2_DEPTH_STENCIL_ATTACHMENT_BIT_KHR |
+                       VK_IMAGE_USAGE_2_INPUT_ATTACHMENT_BIT_KHR))
+         goto unsupported;
+
+      if (image_flags & (VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR |
+                         VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR |
+                         VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR))
+         goto unsupported;
+
+      if (info->tiling == VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT)
+         goto unsupported;
+
+      if (info->tiling == VK_IMAGE_TILING_LINEAR)
+         format_feature_flags = get_linear_tiling_features(
+            physical_device, info->format, format_feature_flags);
+
+      if (format_feature_flags == 0)
+         goto unsupported;
+   }
 
    switch (info->tiling) {
    case VK_IMAGE_TILING_LINEAR:
@@ -1650,6 +1749,14 @@ panvk_GetPhysicalDeviceImageFormatProperties2(
     */
    if (external_info && external_info->handleType != 0) {
       VkExternalImageFormatProperties fallback_external_props;
+
+      /* Another user of a dma-buf would only see the blocks, not the
+       * decoded planes. */
+      if (external_info->handleType != VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT &&
+          panvk_format_is_bc_emulated(physical_device, base_info->format)) {
+         result = VK_ERROR_FORMAT_NOT_SUPPORTED;
+         goto fail;
+      }
 
       if (!external_props) {
          memset(&fallback_external_props, 0, sizeof(fallback_external_props));

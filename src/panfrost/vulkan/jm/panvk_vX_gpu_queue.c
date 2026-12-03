@@ -261,7 +261,8 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
                            panvk_pool_num_bos(&cmdbuf->tls_pool) +
                            batch->fb.bo_count + (batch->blit.src ? 1 : 0) +
                            (batch->blit.dst ? 1 : 0) +
-                           (batch->vtc_jc.first_tiler ? 1 : 0) + 1;
+                           (batch->vtc_jc.first_tiler ? 1 : 0) +
+                           (dev->bc_decode_tables ? 1 : 0) + 1;
          unsigned bo_idx = 0;
          uint32_t bos[nr_bos];
 
@@ -285,6 +286,9 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
 
          if (batch->vtc_jc.first_tiler)
             bos[bo_idx++] = pan_kmod_bo_handle(dev->tiler_heap->bo);
+
+         if (dev->bc_decode_tables)
+            bos[bo_idx++] = pan_kmod_bo_handle(dev->bc_decode_tables->bo);
 
          bos[bo_idx++] = pan_kmod_bo_handle(dev->sample_positions->bo);
          assert(bo_idx == nr_bos);

@@ -69,6 +69,7 @@ struct panvk_device {
 
    struct panvk_priv_bo *tiler_heap;
    struct panvk_priv_bo *sample_positions;
+   struct panvk_priv_bo *bc_decode_tables;
 
    struct {
       struct panvk_priv_bo *handlers_bo;

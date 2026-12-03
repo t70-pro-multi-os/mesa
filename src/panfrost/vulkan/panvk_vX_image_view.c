@@ -421,6 +421,35 @@ panvk_per_arch(CreateImageView)(VkDevice _device,
    else if (view->vk.aspects == VK_IMAGE_ASPECT_DEPTH_BIT)
       view->pview.format = panvk_image_depth_only_pfmt(image);
 
+   /* A view of an emulated BC image with a compressed format samples a
+    * decoded plane, a view with an uncompressed format sees the blocks. */
+   if (image->bc_decoded_planes &&
+       vk_format_is_compressed(view->vk.view_format)) {
+      unsigned plane = panvk_image_bc_view_plane(image, view->vk.view_format);
+
+      view->pview.planes[0] = (struct pan_image_plane_ref){
+         .image = &image->planes[plane].image,
+         .plane_idx = 0,
+      };
+      view->pview.format = panvk_bc_decoded_pfmt(view->vk.view_format);
+
+      /* BC1 is decoded with its punch-through alpha, which the BC1_RGB
+       * formats read as one. */
+      if (view->vk.view_format == VK_FORMAT_BC1_RGB_UNORM_BLOCK ||
+          view->vk.view_format == VK_FORMAT_BC1_RGB_SRGB_BLOCK) {
+         static const unsigned char rgb1[4] = {
+            PIPE_SWIZZLE_X,
+            PIPE_SWIZZLE_Y,
+            PIPE_SWIZZLE_Z,
+            PIPE_SWIZZLE_1,
+         };
+         unsigned char swizzle[4];
+
+         util_format_compose_swizzles(rgb1, view->pview.swizzle, swizzle);
+         memcpy(view->pview.swizzle, swizzle, sizeof(swizzle));
+      }
+   }
+
    VkImageUsageFlags2KHR tex_usage_mask = VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR;
 
 #if PAN_ARCH >= 9
