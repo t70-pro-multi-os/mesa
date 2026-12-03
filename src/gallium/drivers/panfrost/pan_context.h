@@ -415,6 +415,10 @@ struct panfrost_fs_key {
     * binaries compiled against different VS layouts.
     */
    struct pan_varying_layout vs_varying_layout;
+
+   /* The generic varying gl_Layer is read from (see
+    * panfrost_gs_shader::layer_varying), 0 when gl_Layer is 0. */
+   uint8_t layer_varying;
 };
 
 struct panfrost_vs_key {
@@ -504,6 +508,10 @@ struct panfrost_uncompiled_shader {
 
    /* Geometry shaders: the variants that emulate the stage, see pan_poly.h */
    struct panfrost_gs_shader *gs;
+
+   /* On fragment shaders, the generic varying the linked geometry shader
+    * writes gl_Layer to (panfrost_gs_shader::layer_varying). */
+   uint8_t vs_layer_varying;
 
    /* On fragments shaders, bit mask of varyings using noprespective
     * interpolation, starting at VARYING_SLOT_VAR0 */

@@ -57,6 +57,12 @@ struct panfrost_gs_shader {
    /* The rasterization variant, a vertex shader. */
    struct panfrost_uncompiled_shader *rast;
 
+   /* The generic varying the rasterization variant also writes gl_Layer to,
+    * 0 if it doesn't write gl_Layer. The vertex packets hold gl_Layer as an
+    * 8-bit attribute (hw_varying_slots in pan_nir_collect_varyings.c), and
+    * fragment shaders read the 32-bit value the geometry shader wrote. */
+   uint8_t layer_varying;
+
    /* The compute variants, NULL when poly_nir_lower_gs() didn't make one. */
    struct panfrost_uncompiled_shader *cs[PANFROST_GS_NUM_COMPUTE_VARIANTS];
 };
