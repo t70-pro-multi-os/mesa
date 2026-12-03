@@ -135,7 +135,7 @@ bool GENX(jm_poly_prepare)(struct panfrost_batch *batch,
                            struct panfrost_poly_draw *pd);
 
 void GENX(jm_poly_launch)(struct panfrost_batch *batch,
-                          struct panfrost_poly_draw *pd);
+                          struct panfrost_poly_draw *pd, bool rasterize);
 #endif
 
 #endif /* PAN_ARCH < 10 */

@@ -666,6 +666,10 @@ panfrost_create_query(struct pipe_context *pipe, unsigned type, unsigned index)
    case PIPE_QUERY_TIME_ELAPSED:
       size = sizeof(uint64_t) * 2;
       break;
+   case PIPE_QUERY_PRIMITIVES_GENERATED:
+      /* What geometry shaders emit, counted by the GPU (pan_poly.h) */
+      size = sizeof(uint32_t);
+      break;
    default:
       break;
    }
@@ -692,7 +696,11 @@ panfrost_create_query(struct pipe_context *pipe, unsigned type, unsigned index)
 static void
 panfrost_destroy_query(struct pipe_context *pipe, struct pipe_query *q)
 {
+   struct panfrost_context *ctx = pan_context(pipe);
    struct panfrost_query *query = (struct panfrost_query *)q;
+
+   if (ctx->prims_generated_query == query)
+      ctx->prims_generated_query = NULL;
 
    if (query->rsrc)
       pipe_resource_reference(&query->rsrc, NULL);
@@ -754,10 +762,18 @@ panfrost_begin_query(struct pipe_context *pipe, struct pipe_query *q)
       /* Geometry statistics are computed in the driver. XXX: geom/tess
        * shaders.. */
 
-   case PIPE_QUERY_PRIMITIVES_GENERATED:
+   case PIPE_QUERY_PRIMITIVES_GENERATED: {
       query->start = ctx->prims_generated;
       ctx->prims_generated_queries++;
+
+      uint32_t zero = 0;
+      pipe_buffer_write(pipe, query->rsrc, 0, sizeof(zero), &zero);
+
+      /* Only vertex stream 0 has primitives */
+      if (query->index == 0)
+         ctx->prims_generated_query = query;
       break;
+   }
    case PIPE_QUERY_PRIMITIVES_EMITTED:
       query->start = ctx->tf_prims_generated;
       break;
@@ -804,6 +820,9 @@ panfrost_end_query(struct pipe_context *pipe, struct pipe_query *q)
       query->end = ctx->prims_generated;
       assert(ctx->prims_generated_queries > 0);
       ctx->prims_generated_queries--;
+
+      if (ctx->prims_generated_query == query)
+         ctx->prims_generated_query = NULL;
       break;
    case PIPE_QUERY_PRIMITIVES_EMITTED:
       query->end = ctx->tf_prims_generated;
@@ -875,7 +894,15 @@ panfrost_get_query_result(struct pipe_context *pipe, struct pipe_query *q,
       break;
    }
 
-   case PIPE_QUERY_PRIMITIVES_GENERATED:
+   case PIPE_QUERY_PRIMITIVES_GENERATED: {
+      panfrost_flush_writer(ctx, rsrc, "Primitive count query");
+      panfrost_resource_wait(rsrc, ctx, INT64_MAX, false);
+
+      const uint32_t *gpu_count = (const uint32_t *)rsrc->bo->ptr.cpu;
+      vresult->u64 = query->end - query->start + *gpu_count;
+      break;
+   }
+
    case PIPE_QUERY_PRIMITIVES_EMITTED:
       panfrost_flush_all_batches(ctx, "Primitive count query");
       vresult->u64 = query->end - query->start;

@@ -3535,12 +3535,16 @@ panfrost_single_draw_poly(struct panfrost_batch *batch,
    ctx->poly.dirty_3d = 0;
    ctx->dirty_shader[MESA_SHADER_GEOMETRY] = 0;
 
-   /* Nothing in front of the rasterizer has side effects */
-   if (panfrost_batch_skip_rasterization(batch))
+   /* Counting primitives is the only effect of the stages in front of the
+    * rasterizer. */
+   const bool rasterize = !panfrost_batch_skip_rasterization(batch);
+   if (!rasterize && !pd.count_prims)
       return;
 
-   GENX(jm_poly_launch)(batch, &pd);
-   batch->draw_count++;
+   GENX(jm_poly_launch)(batch, &pd, rasterize);
+
+   if (rasterize)
+      batch->draw_count++;
 }
 #endif
 

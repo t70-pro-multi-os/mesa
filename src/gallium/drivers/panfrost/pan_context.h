@@ -173,6 +173,11 @@ struct panfrost_context {
    uint64_t draw_calls;
    struct panfrost_query *occlusion_query;
 
+   /* PIPE_QUERY_PRIMITIVES_GENERATED query of vertex stream 0 that is
+    * running: the primitives a geometry shader emits are counted by the GPU
+    * in its resource, the others by the CPU in prims_generated. */
+   struct panfrost_query *prims_generated_query;
+
    unsigned drawid;
    unsigned vertex_count;
    unsigned instance_count;

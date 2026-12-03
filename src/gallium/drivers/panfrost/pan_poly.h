@@ -87,6 +87,11 @@ struct panfrost_poly_draw {
    uint64_t heap_base;
    uint32_t heap_size;
 
+   /* The primitives the geometry shader emits are counted for a
+    * PIPE_QUERY_PRIMITIVES_GENERATED query: the count and pre-GS variants
+    * run. */
+   bool count_prims;
+
    /* Vertex and geometry parameters of the draw, and their GPU copies, which
     * the sysvals of the emulated stages point to. */
    struct poly_vertex_params vp;

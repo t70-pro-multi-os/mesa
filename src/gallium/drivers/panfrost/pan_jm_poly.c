@@ -18,11 +18,20 @@
  *
  *       compute VS     COMPUTE, one workgroup per vertex and instance,
  *                      writes the vertex outputs, d2 = last compute job
+ *       [GS count]     COMPUTE, one workgroup per input primitive and
+ *                      instance, counts what the geometry shader emits when
+ *                      it isn't known at compile time, d2 = previous job
+ *       [pre-GS]       COMPUTE, one workgroup, adds the primitives to the
+ *                      counter of the query, d2 = previous job
  *       GS main        COMPUTE, one workgroup per input primitive and
  *                      instance, writes the index buffer of dynamic
  *                      topologies, d2 = previous job
  *       draw           MALLOC_VERTEX running the rasterization variant,
  *                      d1 = GS main (d2 chains the tiler jobs)
+ *
+ *    The count and pre-GS variants only run while a
+ *    PIPE_QUERY_PRIMITIVES_GENERATED query counts primitives, and the draw is
+ *    left out when rasterization is discarded.
  *
  *    draw whose size only the GPU knows (primitive restart is unrolled on
  *    the GPU first):
@@ -31,9 +40,11 @@
  *       setup          COMPUTE panlib_gs_setup_indirect_jm (SP): fills the
  *                      vertex and geometry parameters from the command
  *                      unroll wrote, and the workgroup counts of the
- *                      compute VS and GS main jobs
- *       compute VS     COMPUTE (SP if GS main follows), d1 = setup
- *       GS main        COMPUTE, d1 = setup, d2 = compute VS
+ *                      compute VS, GS count and GS main jobs
+ *       compute VS     COMPUTE (SP if more follows), d1 = setup
+ *       [GS count]     COMPUTE (SP), d1 = setup, d2 = previous job
+ *       [pre-GS]       COMPUTE (SP), d2 = previous job
+ *       GS main        COMPUTE, d1 = setup, d2 = previous job
  *       helper         COMPUTE panlib_draw_indirect_array_helper (SP),
  *                      d2 = GS main: completes the draw from
  *                      poly_geometry_params::draw
@@ -305,6 +316,30 @@ poly_prepare_geometry_params(struct panfrost_batch *batch,
       gp->xfb_base[i] = PAN_SHADER_OOB_ADDRESS;
    }
 
+   if (pd->count_prims) {
+      struct panfrost_resource *rsrc =
+         pan_resource(batch->ctx->prims_generated_query->rsrc);
+
+      panfrost_batch_write_rsrc(batch, rsrc);
+      gp->prims_generated_counter[0] = rsrc->plane.base;
+
+      /* The count variant adds up what each invocation emits there, the
+       * pre-GS variant reads the sums. Without transform feedback nothing
+       * needs the count of each primitive (no prefix sum). */
+      assert(!gsi->prefix_sum);
+      if (gsi->count_words) {
+         const unsigned count_size = gsi->count_words * sizeof(uint32_t);
+         struct pan_ptr counts =
+            pan_pool_alloc_aligned(&batch->pool.base, count_size, 4);
+         if (!counts.gpu)
+            return false;
+
+         memset(counts.cpu, 0, count_size);
+         gp->count_buffer = counts.gpu;
+         gp->count_buffer_stride = count_size;
+      }
+   }
+
    if (gsi->shape == POLY_GS_SHAPE_STATIC_INDEXED) {
       gp->output_index_buffer =
          pan_pool_upload_aligned(&batch->pool.base, gsi->topology,
@@ -426,6 +461,7 @@ GENX(jm_poly_prepare)(struct panfrost_batch *batch,
       .draw = draw,
       .gs = ctx->uncompiled[MESA_SHADER_GEOMETRY]->gs,
       .gpu_params = poly_needs_unroll(info, draw),
+      .count_prims = ctx->active_queries && ctx->prims_generated_query,
    };
 
    /* The compute variant of the vertex shader writes the outputs the vertex
@@ -623,7 +659,8 @@ poly_unroll_restart(struct panfrost_batch *batch,
  * setup job. */
 static unsigned
 poly_setup(struct panfrost_batch *batch, struct panfrost_poly_draw *pd,
-           uint64_t draw, uint64_t vs_job, uint64_t gs_job, unsigned dep)
+           uint64_t draw, uint64_t vs_job, uint64_t count_job, uint64_t gs_job,
+           unsigned dep)
 {
    const struct poly_gs_info *gsi = &pd->gs->info;
    const struct pipe_draw_info *info = pd->info;
@@ -644,10 +681,11 @@ poly_setup(struct panfrost_batch *batch, struct panfrost_poly_draw *pd,
       .shape = gsi->shape,
       .vs_job = vs_job,
       .gs_job = gs_job,
+      .count_job = count_job,
    };
 
    /* The jobs it patches come right after it */
-   const enum panlib_barrier barrier = (vs_job || gs_job)
+   const enum panlib_barrier barrier = (vs_job || count_job || gs_job)
                                           ? PANLIB_BARRIER_JM_SUPPRESS_PREFETCH
                                           : PANLIB_BARRIER_NONE;
 
@@ -704,14 +742,20 @@ poly_queue_draw(struct panfrost_batch *batch, struct panfrost_poly_draw *pd,
 }
 
 static void
-poly_launch_direct(struct panfrost_batch *batch, struct panfrost_poly_draw *pd)
+poly_launch_direct(struct panfrost_batch *batch, struct panfrost_poly_draw *pd,
+                   bool rasterize)
 {
    struct pan_jc *jc = &batch->jm.jobs.vtc_jc;
    unsigned dep = batch->jm.last_compute_job;
 
    struct pan_ptr jobs[] = {
       poly_prepare_vs_job(batch, pd),
-      poly_prepare_gs_job(batch, pd, PANFROST_GS_VARIANT_MAIN),
+      pd->count_prims ? poly_prepare_gs_job(batch, pd, PANFROST_GS_VARIANT_COUNT)
+                      : (struct pan_ptr){0},
+      pd->count_prims ? poly_prepare_gs_job(batch, pd, PANFROST_GS_VARIANT_PRE)
+                      : (struct pan_ptr){0},
+      rasterize ? poly_prepare_gs_job(batch, pd, PANFROST_GS_VARIANT_MAIN)
+                : (struct pan_ptr){0},
    };
 
    for (unsigned i = 0; i < ARRAY_SIZE(jobs); i++) {
@@ -723,14 +767,16 @@ poly_launch_direct(struct panfrost_batch *batch, struct panfrost_poly_draw *pd)
 
    batch->jm.last_compute_job = dep;
 
-   struct pan_ptr job =
-      pan_pool_alloc_desc(&batch->pool.base, MALLOC_VERTEX_JOB);
-   poly_queue_draw(batch, pd, &job, dep);
+   if (rasterize) {
+      struct pan_ptr job =
+         pan_pool_alloc_desc(&batch->pool.base, MALLOC_VERTEX_JOB);
+      poly_queue_draw(batch, pd, &job, dep);
+   }
 }
 
 static void
 poly_launch_gpu_sized(struct panfrost_batch *batch,
-                      struct panfrost_poly_draw *pd)
+                      struct panfrost_poly_draw *pd, bool rasterize)
 {
    struct pan_jc *jc = &batch->jm.jobs.vtc_jc;
    unsigned dep = batch->jm.last_compute_job;
@@ -738,39 +784,63 @@ poly_launch_gpu_sized(struct panfrost_batch *batch,
    const uint64_t draw = poly_unroll_restart(batch, pd, &dep);
 
    /* The jobs the setup kernel completes must exist before it is queued,
-    * and be queued right after it. */
-   struct pan_ptr vs_job = poly_prepare_vs_job(batch, pd);
-   struct pan_ptr gs_job =
-      poly_prepare_gs_job(batch, pd, PANFROST_GS_VARIANT_MAIN);
+    * and be queued right after it. The pre-GS variant, which runs once,
+    * is not one of them but sits between them. */
+   enum { VS, COUNT, PRE, MAIN, NUM_JOBS };
+   struct pan_ptr jobs[NUM_JOBS] = {
+      [VS] = poly_prepare_vs_job(batch, pd),
+      [COUNT] = pd->count_prims
+                   ? poly_prepare_gs_job(batch, pd, PANFROST_GS_VARIANT_COUNT)
+                   : (struct pan_ptr){0},
+      [PRE] = pd->count_prims
+                 ? poly_prepare_gs_job(batch, pd, PANFROST_GS_VARIANT_PRE)
+                 : (struct pan_ptr){0},
+      [MAIN] = rasterize
+                  ? poly_prepare_gs_job(batch, pd, PANFROST_GS_VARIANT_MAIN)
+                  : (struct pan_ptr){0},
+   };
+   const bool patched[NUM_JOBS] = {[VS] = true, [COUNT] = true, [MAIN] = true};
 
-   const unsigned setup =
-      poly_setup(batch, pd, draw, vs_job.gpu, gs_job.gpu, dep);
+   const unsigned setup = poly_setup(batch, pd, draw, jobs[VS].gpu,
+                                     jobs[COUNT].gpu, jobs[MAIN].gpu, dep);
    dep = setup;
 
-   if (vs_job.gpu) {
-      dep = pan_jc_add_job(jc, MALI_JOB_TYPE_COMPUTE, false, gs_job.gpu != 0,
-                           setup, 0, &vs_job, false);
+   /* The last job the setup kernel completes. Until it is queued, the job
+    * manager must not fetch ahead. */
+   int last_patched = -1;
+   for (unsigned i = 0; i < NUM_JOBS; i++) {
+      if (jobs[i].gpu && patched[i])
+         last_patched = i;
    }
 
-   if (gs_job.gpu) {
-      dep = pan_jc_add_job(jc, MALI_JOB_TYPE_COMPUTE, false, false, setup,
-                           vs_job.gpu ? dep : 0, &gs_job, false);
+   for (int i = 0; i < NUM_JOBS; i++) {
+      if (!jobs[i].gpu)
+         continue;
+
+      /* The setup job waited for everything before it */
+      const unsigned dep1 = patched[i] ? setup : 0;
+      const unsigned dep2 = dep != setup || !patched[i] ? dep : 0;
+
+      dep = pan_jc_add_job(jc, MALI_JOB_TYPE_COMPUTE, false, i < last_patched,
+                           dep1, dep2, &jobs[i], false);
    }
 
    batch->jm.last_compute_job = dep;
 
-   struct pan_ptr job =
-      pan_pool_alloc_desc(&batch->pool.base, MALLOC_VERTEX_JOB);
-   const unsigned helper = poly_draw_helper(batch, pd, job.gpu, dep);
-   poly_queue_draw(batch, pd, &job, helper);
+   if (rasterize) {
+      struct pan_ptr job =
+         pan_pool_alloc_desc(&batch->pool.base, MALLOC_VERTEX_JOB);
+      const unsigned helper = poly_draw_helper(batch, pd, job.gpu, dep);
+      poly_queue_draw(batch, pd, &job, helper);
+   }
 }
 
 void
 GENX(jm_poly_launch)(struct panfrost_batch *batch,
-                     struct panfrost_poly_draw *pd)
+                     struct panfrost_poly_draw *pd, bool rasterize)
 {
    if (pd->gpu_params)
-      poly_launch_gpu_sized(batch, pd);
+      poly_launch_gpu_sized(batch, pd, rasterize);
    else
-      poly_launch_direct(batch, pd);
+      poly_launch_direct(batch, pd, rasterize);
 }
