@@ -217,6 +217,7 @@ struct panvk_jm_draw_descs {
          uint32_t blend_count;
          uint32_t fs_fau_count;
          uint32_t occlusion_mode;
+         VkImageAspectFlags rasterization_order_access;
          enum mesa_prim reduced_prim;
          float min_z;
          float max_z;

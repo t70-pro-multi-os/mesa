@@ -1109,6 +1109,7 @@ fill_dcd_key(struct panvk_cmd_buffer *cmdbuf,
    key->zsd = draw->zsd;
    key->occlusion = cmdbuf->state.gfx.occlusion_query.ptr;
    key->occlusion_mode = cmdbuf->state.gfx.occlusion_query.mode;
+   key->rasterization_order_access = dyns->rasterization_order_access;
    key->reduced_prim = u_reduced_prim(draw->info.prim);
    key->min_z = min_z;
    key->max_z = max_z;

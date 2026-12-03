@@ -157,13 +157,16 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
    panvk_per_arch(cmd_close_batch)(cmdbuf);
 #endif
 
+#if PAN_ARCH == 9
+   /* Count statistics before reserving the dispatch jobs: the stats helper may
+    * open or split a batch on its own, and the dispatch needs its full job
+    * reservation on the batch it actually lands in. */
+   panvk_per_arch(jm_query_count_dispatch)(cmdbuf, cs, info);
+#endif
+
    /* Three jobs at most: the indirect dispatch kernel, the descriptor copy
     * job (Bifrost) and the dispatch. */
    struct panvk_batch *batch = panvk_jm_reserve_jobs(cmdbuf, 3);
-
-#if PAN_ARCH == 9
-   panvk_per_arch(jm_query_count_dispatch)(cmdbuf, cs, info);
-#endif
 
    const struct panvk_shader_desc_info *cs_desc_info =
       &cmdbuf->state.compute.shader->desc_info;
