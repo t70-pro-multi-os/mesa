@@ -215,9 +215,10 @@ struct panvk_jm_poly_chain {
    /* Something in the chain allocates from the poly heap. */
    bool uses_heap;
 
-   /* Shaders: compute variant of the vertex shader, geometry shader and its
-    * main compute variant. */
+   /* Shaders: compute variant of the vertex shader with the descriptor
+    * state of its stage, geometry shader and its main compute variant. */
    const struct panvk_shader_variant *sw_vs;
+   const struct panvk_shader_desc_state *sw_vs_desc;
    const struct panvk_shader *gs;
    const struct panvk_shader_variant *gs_main;
 
@@ -284,6 +285,37 @@ struct panvk_jm_poly_chain {
     * parameters. */
    uint64_t sw_vs_faus;
 };
+
+/* The pieces of the geometry shader chain that a chain with other stages in
+ * front of the geometry shader runs. */
+
+/* Fill the geometry parameters of a draw whose input primitives are prim, for
+ * the caller to upload: everything the CPU knows if the geometry shader
+ * stages are sized by a setup kernel (gpu_params), the direct draw of
+ * chain->api otherwise. */
+VkResult panvk_per_arch(jm_poly_init_gs_params)(
+   struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_poly_chain *chain,
+   enum mesa_prim prim, bool gpu_params, struct poly_geometry_params *gp);
+
+/* Prepare the COMPUTE jobs of the geometry shader stages (chain->gs_job,
+ * count_job, pre_gs_job, xfb_job), sized by the geometry parameters of the
+ * draw, or by the setup stage with chain->gpu_params. */
+VkResult panvk_per_arch(jm_poly_prepare_gs_jobs)(
+   struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_poly_chain *chain);
+
+/* Queue the stages from the software vertex shader to the last one in front
+ * of the rasterization draw: the pre-GS stage, the main variant of the
+ * geometry shader, transform feedback capture and the query counters. With
+ * chain->gpu_params, the jobs were prepared and their setup kernel is
+ * queued. */
+VkResult panvk_per_arch(jm_poly_queue_gs_stages)(
+   struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_poly_chain *chain);
+
+/* Fill chain->draw.info with the draw the rasterization variant of the
+ * geometry shader runs on, from the geometry parameters in
+ * cmdbuf->state.gfx.poly. */
+void panvk_per_arch(jm_poly_init_gs_raster_draw)(
+   struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_poly_chain *chain);
 
 /* Barrier and grid for a precompiled kernel queued as the next job of the
  * chain (panlib_*_struct(&precomp_ctx, grid, barrier, args)): it waits for

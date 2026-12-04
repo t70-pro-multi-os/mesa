@@ -406,7 +406,6 @@ poly_prepare_params(struct panvk_cmd_buffer *cmdbuf,
                     struct panvk_jm_poly_chain *chain)
 {
    const struct panvk_draw_info *api = &chain->api;
-   const struct poly_gs_info *gsi = &chain->gs->gs_info;
    const struct panvk_shader_variant *vs = chain->sw_vs;
 
    /* We use 1x1x1 workgroups, and require workgroup merging on all libpoly
@@ -459,9 +458,33 @@ poly_prepare_params(struct panvk_cmd_buffer *cmdbuf,
       prim = u_decomposed_prim(prim);
 
    struct poly_geometry_params *gp = &cmdbuf->state.gfx.poly.gp;
+   VkResult result = panvk_per_arch(jm_poly_init_gs_params)(
+      cmdbuf, chain, prim, chain->gpu_params, gp);
+   if (result != VK_SUCCESS)
+      return result;
+
+   struct pan_ptr gp_mem =
+      panvk_cmd_upload_dev_mem(cmdbuf, desc, gp, sizeof(*gp), 8);
+   if (!gp_mem.gpu)
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+
+   cmdbuf->state.gfx.poly.gp_addr = gp_mem.gpu;
+   return VK_SUCCESS;
+}
+
+VkResult
+panvk_per_arch(jm_poly_init_gs_params)(struct panvk_cmd_buffer *cmdbuf,
+                                       struct panvk_jm_poly_chain *chain,
+                                       enum mesa_prim prim, bool gpu_params,
+                                       struct poly_geometry_params *gp)
+{
+   const struct panvk_draw_info *api = &chain->api;
+   const struct poly_gs_info *gsi = &chain->gs->gs_info;
+   const uint32_t wg_size[3] = {1, 1, 1};
+
    poly_geometry_params_init(gp, prim, wg_size);
 
-   if (chain->gpu_params) {
+   if (gpu_params) {
       /* The setup kernel computes the draw and, for dynamic topologies,
        * takes the index buffer from the heap. */
       if (gsi->shape != POLY_GS_SHAPE_DYNAMIC_INDEXED) {
@@ -494,17 +517,7 @@ poly_prepare_params(struct panvk_cmd_buffer *cmdbuf,
       gp->output_index_buffer = gs_index_buffer.gpu;
    }
 
-   VkResult result = poly_prepare_pre_gs(cmdbuf, chain, gp);
-   if (result != VK_SUCCESS)
-      return result;
-
-   struct pan_ptr gp_mem =
-      panvk_cmd_upload_dev_mem(cmdbuf, desc, gp, sizeof(*gp), 8);
-   if (!gp_mem.gpu)
-      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
-
-   cmdbuf->state.gfx.poly.gp_addr = gp_mem.gpu;
-   return VK_SUCCESS;
+   return poly_prepare_pre_gs(cmdbuf, chain, gp);
 }
 
 /* The draw that the rasterizer gets: what the rasterization variant of the
@@ -824,8 +837,8 @@ poly_stage_vs_params(struct panvk_cmd_buffer *cmdbuf,
 }
 
 /* The COMPUTE job of the software vertex shader: one workgroup per vertex and
- * instance (vp->grid), with the descriptors of the API vertex shader, vertex
- * attributes included. */
+ * instance (vp->grid), with the descriptors of its stage, which for the API
+ * vertex shader include the vertex attributes. */
 static VkResult
 poly_prepare_sw_vs_job(struct panvk_cmd_buffer *cmdbuf,
                        struct panvk_jm_poly_chain *chain)
@@ -840,7 +853,7 @@ poly_prepare_sw_vs_job(struct panvk_cmd_buffer *cmdbuf,
 
    const struct panvk_jm_gfx_cs_info info = {
       .cs = chain->sw_vs,
-      .desc = &cmdbuf->state.gfx.vs.desc,
+      .desc = chain->sw_vs_desc,
       .push_uniforms = chain->sw_vs_faus,
       .wg_count = {vp->grid[0], vp->grid[1], vp->grid[2]},
       .gpu_wg_count = chain->gpu_params,
@@ -1238,6 +1251,51 @@ poly_stage_draw(struct panvk_cmd_buffer *cmdbuf,
    return panvk_per_arch(jm_draw_emit)(cmdbuf, &chain->draw);
 }
 
+VkResult
+panvk_per_arch(jm_poly_prepare_gs_jobs)(struct panvk_cmd_buffer *cmdbuf,
+                                        struct panvk_jm_poly_chain *chain)
+{
+   VkResult result = poly_prepare_gs_main_job(cmdbuf, chain);
+   if (result != VK_SUCCESS)
+      return result;
+
+   result = poly_prepare_pre_gs_jobs(cmdbuf, chain);
+   if (result != VK_SUCCESS)
+      return result;
+
+   return poly_prepare_xfb_job(cmdbuf, chain);
+}
+
+VkResult
+panvk_per_arch(jm_poly_queue_gs_stages)(struct panvk_cmd_buffer *cmdbuf,
+                                        struct panvk_jm_poly_chain *chain)
+{
+   VkResult result = poly_stage_sw_vs(cmdbuf, chain);
+   if (result != VK_SUCCESS)
+      return result;
+
+   result = poly_stage_pre_gs(cmdbuf, chain);
+   if (result != VK_SUCCESS)
+      return result;
+
+   result = poly_stage_gs_main(cmdbuf, chain);
+   if (result != VK_SUCCESS)
+      return result;
+
+   result = poly_stage_xfb(cmdbuf, chain);
+   if (result != VK_SUCCESS)
+      return result;
+
+   return poly_stage_query_counters(cmdbuf, chain);
+}
+
+void
+panvk_per_arch(jm_poly_init_gs_raster_draw)(struct panvk_cmd_buffer *cmdbuf,
+                                            struct panvk_jm_poly_chain *chain)
+{
+   poly_init_raster_draw(cmdbuf, chain);
+}
+
 static bool
 poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
                 const struct panvk_draw_info *info, uint32_t first_draw,
@@ -1269,6 +1327,7 @@ poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
       .ia = *info,
       .gpu_params = indirect || poly_needs_unroll(info),
       .sw_vs = panvk_sw_vs_variant(cmdbuf->state.gfx.vs.shader),
+      .sw_vs_desc = &cmdbuf->state.gfx.vs.desc,
       .gs = gs,
       .gs_main = panvk_main_gs_variant(gs),
       .gs_stats =
