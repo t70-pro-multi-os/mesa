@@ -971,8 +971,10 @@ zink_init_screen_caps(struct zink_screen *screen)
    caps->max_texture_2d_size =
       MIN3(screen->info.props.limits.maxImageDimension1D,
            screen->info.props.limits.maxImageDimension2D, 16384);
+   /* pipe_resource::depth0 is 16 bits wide. */
    caps->max_texture_3d_levels =
-      1 + util_logbase2(screen->info.props.limits.maxImageDimension3D);
+      1 + util_logbase2(MIN2(screen->info.props.limits.maxImageDimension3D,
+                             1 << 15));
    caps->max_texture_cube_levels =
       1 + util_logbase2(screen->info.props.limits.maxImageDimensionCube);
 
@@ -991,7 +993,9 @@ zink_init_screen_caps(struct zink_screen *screen)
    caps->stream_output_pause_resume =
    caps->stream_output_interleave_buffers = screen->info.have_EXT_transform_feedback;
 
-   caps->max_texture_array_layers = screen->info.props.limits.maxImageArrayLayers;
+   /* pipe_resource::array_size is 16 bits wide. */
+   caps->max_texture_array_layers =
+      MIN2(screen->info.props.limits.maxImageArrayLayers, UINT16_MAX);
 
    caps->depth_clip_disable = screen->info.have_EXT_depth_clip_enable;
 
