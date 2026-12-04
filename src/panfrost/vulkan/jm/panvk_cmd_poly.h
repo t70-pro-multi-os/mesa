@@ -17,6 +17,7 @@
 #include "panvk_cmd_buffer.h"
 #include "panvk_cmd_jobs.h"
 #include "panvk_cmd_precomp.h"
+#include "panvk_cmd_tess.h"
 
 /*
  * Geometry shaders on the Job Manager (v9)
@@ -41,6 +42,11 @@
  *     jm/panvk_vX_cmd_draw_poly.c, each of which queues at most a couple of
  *     jobs, and ends with the three stages of an ordinary draw
  *     (jm_draw_prepare/emit/finish in jm/panvk_cmd_buffer.h).
+ *
+ * Tessellation shaders are emulated the same way and their draws go through
+ * the poly chain too, with a list of stages of their own, which the stages
+ * of a geometry shader follow if there is one: see jm/panvk_cmd_tess.h. The
+ * rest of this comment is about geometry shaders.
  *
  * The chain, in queueing order. "SP" is Suppress Prefetch, "d1"/"d2" the
  * dependency slots (jm/panvk_cmd_jobs.h). Stages in brackets only run when
@@ -77,7 +83,6 @@
  *       setup            COMPUTE panlib_gs_setup_indirect_jm (SP): fills the
  *                        vertex and geometry parameters, patches the
  *                        compute jobs below
- *       <slot: tessellation>
  *       SW VS            COMPUTE (SP), d1 = setup
  *       [pre-GS]         as above, all SP, the count variant and the
  *                        pre-GS kernel with d1 = setup
@@ -117,7 +122,8 @@
  *    vertex stage leaves what it fetched in vertex packets, which live in
  *    the tiler heap). To bound what a batch takes from it, the batch is
  *    split every PANVK_JM_POLY_MAX_HEAP_DRAWS_PER_BATCH draws that use the
- *    heap.
+ *    heap. Tessellated draws are not bounded that way: each resets the heap,
+ *    see jm/panvk_cmd_tess.h.
  */
 
 /* How many jobs the stages of a chain may queue in front of the jobs of the
@@ -186,7 +192,8 @@ VkResult panvk_per_arch(jm_poly_prepare_descs)(struct panvk_cmd_buffer *cmdbuf);
 static inline bool
 panvk_jm_poly_needed(const struct panvk_cmd_buffer *cmdbuf)
 {
-   return cmdbuf->state.gfx.gs.shader != NULL;
+   return cmdbuf->state.gfx.gs.shader != NULL ||
+          cmdbuf->state.gfx.tes.shader != NULL;
 }
 
 /* State of one chain: one draw of the application going through the stages
@@ -216,7 +223,10 @@ struct panvk_jm_poly_chain {
    bool uses_heap;
 
    /* Shaders: compute variant of the vertex shader with the descriptor
-    * state of its stage, geometry shader and its main compute variant. */
+    * state of its stage, geometry shader (NULL if there is none, in a
+    * tessellated draw) and its main compute variant. Once the tessellator
+    * has run, the geometry shader stages of a tessellated draw find the
+    * compute variant of the evaluation shader in sw_vs. */
    const struct panvk_shader_variant *sw_vs;
    const struct panvk_shader_desc_state *sw_vs_desc;
    const struct panvk_shader *gs;
@@ -284,10 +294,21 @@ struct panvk_jm_poly_chain {
    /* FAUs of the software vertex shader, for the job that writes its draw
     * parameters. */
    uint64_t sw_vs_faus;
+
+   /* Tessellation, see jm/panvk_cmd_tess.h. tess.tcs is NULL when the draw
+    * is not tessellated. */
+   struct panvk_jm_tess_chain tess;
 };
 
-/* The pieces of the geometry shader chain that a chain with other stages in
- * front of the geometry shader runs. */
+/* Prepare the COMPUTE job of the software vertex shader in chain->vs_job,
+ * sized by the vertex parameters of the draw, or by the setup stage with
+ * chain->gpu_params. The job is left null if the shader has nothing to
+ * run. For the setup stages, which need the address of the job. */
+VkResult panvk_per_arch(jm_poly_prepare_sw_vs_job)(
+   struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_poly_chain *chain);
+
+/* The pieces of the geometry shader chain that the chain of a tessellated
+ * draw runs behind the tessellator, see jm/panvk_cmd_tess.h. */
 
 /* Fill the geometry parameters of a draw whose input primitives are prim, for
  * the caller to upload: everything the CPU knows if the geometry shader
@@ -298,8 +319,8 @@ VkResult panvk_per_arch(jm_poly_init_gs_params)(
    enum mesa_prim prim, bool gpu_params, struct poly_geometry_params *gp);
 
 /* Prepare the COMPUTE jobs of the geometry shader stages (chain->gs_job,
- * count_job, pre_gs_job, xfb_job), sized by the geometry parameters of the
- * draw, or by the setup stage with chain->gpu_params. */
+ * count_job, pre_gs_job, xfb_job), sized like jm_poly_prepare_sw_vs_job()
+ * sizes the job of the vertex shader. */
 VkResult panvk_per_arch(jm_poly_prepare_gs_jobs)(
    struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_poly_chain *chain);
 
@@ -449,11 +470,11 @@ uint64_t panvk_per_arch(jm_xfb_byte_count_draw)(
    struct panvk_cmd_buffer *cmdbuf,
    const struct panvk_jm_xfb_byte_count *byte_count);
 
-/* Draw with the current state, which has a geometry shader bound
- * (panvk_jm_poly_needed()). info is the draw of the application: direct, or
- * a single indirect draw (indirect.draw_count == 1) whose index in its draw
- * call is first_draw. If it has a count buffer, the draw only happens when
- * first_draw is below the count. */
+/* Draw with the current state, which has a geometry shader or tessellation
+ * shaders bound (panvk_jm_poly_needed()). info is the draw of the
+ * application: direct, or a single indirect draw (indirect.draw_count == 1)
+ * whose index in its draw call is first_draw. If it has a count buffer, the
+ * draw only happens when first_draw is below the count. */
 void panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
                                   const struct panvk_draw_info *info,
                                   uint32_t first_draw);

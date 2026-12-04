@@ -1114,6 +1114,8 @@ fill_dcd_key(struct panvk_cmd_buffer *cmdbuf,
    key->reduced_prim = u_reduced_prim(draw->info.prim);
    key->min_z = min_z;
    key->max_z = max_z;
+   key->tess_flips_front_face =
+      panvk_per_arch(jm_tess_flips_front_face)(cmdbuf);
    if (fs) {
       key->fs_res_table = cmdbuf->state.gfx.fs.desc.res_table;
       key->fs_spd = panvk_priv_mem_dev_addr(fs->spd);
@@ -1242,8 +1244,11 @@ pack_dcd(struct panvk_cmd_buffer *cmdbuf,
       if (rs->line.mode == VK_LINE_RASTERIZATION_MODE_BRESENHAM)
          cfg.flags_0.aligned_line_ends = true;
 
+      /* The tessellator has a winding of its own, see
+       * jm_tess_flips_front_face(). */
       cfg.flags_0.front_face_ccw =
-         rs->front_face == VK_FRONT_FACE_COUNTER_CLOCKWISE;
+         (rs->front_face == VK_FRONT_FACE_COUNTER_CLOCKWISE) ^
+         (key->tess_flips_front_face != 0);
 
       /* Points and lines don't have a facing, don't let the cull bits
        * discard them. */
@@ -1439,8 +1444,9 @@ fill_malloc_vertex_job(struct panvk_cmd_buffer *cmdbuf,
       vs->info.vs.writes_point_size && info->prim == MESA_PRIM_POINTS;
    bool fs_reads_prim_id = fs ? fs->info.fs.reads_primitive_id : false;
 
-   /* Of the shaders that run as the hardware vertex stage, only the
-    * rasterization variant of a geometry shader can write gl_PrimitiveID. */
+   /* Of the shaders that run as the hardware vertex stage, the
+    * rasterization variant of a geometry shader and a tessellation
+    * evaluation shader write gl_PrimitiveID. */
    bool writes_prim_id = vs->info.outputs_written & VARYING_BIT_PRIMITIVE_ID;
 
    /* The varying shader only feeds the fragment shader, skip it if there's

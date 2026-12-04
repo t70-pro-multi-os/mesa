@@ -210,8 +210,7 @@ panvk_per_arch(jm_poly_prepare_descs)(struct panvk_cmd_buffer *cmdbuf)
 {
    VkResult result;
 
-   /* Same order as the CSF backend. Tessellation shaders can't be bound
-    * (the feature is off), their states are just kept zeroed. */
+   /* Same order as the CSF backend. */
    result = prepare_tes_desc(cmdbuf);
    if (result != VK_SUCCESS)
       return result;
@@ -592,6 +591,11 @@ poly_stage_heap_init(struct panvk_cmd_buffer *cmdbuf,
    if (!chain->uses_heap)
       return VK_SUCCESS;
 
+   /* A tessellated draw has the heap for itself, and so does what follows
+    * it, see jm/panvk_cmd_tess.h. */
+   if (chain->tess.tcs || batch->poly.heap_tess)
+      return panvk_per_arch(jm_tess_reset_heap)(cmdbuf, chain);
+
    /* cmd_init_poly_heap() only resets the heap the first time a command
     * buffer uses it, which suits Bifrost (its fragment jobs read varyings
     * from the heap). Here each batch can start over. */
@@ -764,7 +768,7 @@ poly_stage_vs_params(struct panvk_cmd_buffer *cmdbuf,
       return VK_SUCCESS;
 
    /* The FAUs are allocated here, for the helper to have their address, and
-    * handed to the job in poly_prepare_sw_vs_job(). */
+    * handed to the job in jm_poly_prepare_sw_vs_job(). */
    struct pan_ptr faus;
    VkResult result =
       panvk_per_arch(cmd_prepare_gfx_push_uniforms)(cmdbuf, vs, &faus, 1);
@@ -839,9 +843,9 @@ poly_stage_vs_params(struct panvk_cmd_buffer *cmdbuf,
 /* The COMPUTE job of the software vertex shader: one workgroup per vertex and
  * instance (vp->grid), with the descriptors of its stage, which for the API
  * vertex shader include the vertex attributes. */
-static VkResult
-poly_prepare_sw_vs_job(struct panvk_cmd_buffer *cmdbuf,
-                       struct panvk_jm_poly_chain *chain)
+VkResult
+panvk_per_arch(jm_poly_prepare_sw_vs_job)(struct panvk_cmd_buffer *cmdbuf,
+                                          struct panvk_jm_poly_chain *chain)
 {
    const struct poly_vertex_params *vp = &cmdbuf->state.gfx.poly.vp;
 
@@ -972,7 +976,7 @@ poly_stage_setup_indirect(struct panvk_cmd_buffer *cmdbuf,
 
    assert(ia->indirect.buffer_dev_addr && chain->uses_heap);
 
-   result = poly_prepare_sw_vs_job(cmdbuf, chain);
+   result = panvk_per_arch(jm_poly_prepare_sw_vs_job)(cmdbuf, chain);
    if (result != VK_SUCCESS)
       return result;
 
@@ -1039,7 +1043,8 @@ poly_stage_sw_vs(struct panvk_cmd_buffer *cmdbuf,
                  struct panvk_jm_poly_chain *chain)
 {
    if (!chain->gpu_params) {
-      VkResult result = poly_prepare_sw_vs_job(cmdbuf, chain);
+      VkResult result =
+         panvk_per_arch(jm_poly_prepare_sw_vs_job)(cmdbuf, chain);
       if (result != VK_SUCCESS)
          return result;
    }
@@ -1302,12 +1307,10 @@ poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
                 struct panvk_jm_poly_chain *chain)
 {
    const struct panvk_shader *gs = cmdbuf->state.gfx.gs.shader;
+   const bool tess = cmdbuf->state.gfx.tes.shader != NULL;
    const bool indirect = info->indirect.buffer_dev_addr != 0;
    const struct panvk_jm_query_state *queries = &cmdbuf->state.queries;
    uint64_t first_report;
-
-   /* TODO: tessellation */
-   assert(!cmdbuf->state.gfx.tcs.shader && !cmdbuf->state.gfx.tes.shader);
 
    /* multiviewGeometryShader is not supported: the stages below run once,
     * only the hardware vertex stage would be replayed for each view.
@@ -1325,20 +1328,22 @@ poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
       .api = *info,
       .first_draw = first_draw,
       .ia = *info,
-      .gpu_params = indirect || poly_needs_unroll(info),
+      /* Patch lists have no primitive restart. */
+      .gpu_params = indirect || (!tess && poly_needs_unroll(info)),
       .sw_vs = panvk_sw_vs_variant(cmdbuf->state.gfx.vs.shader),
       .sw_vs_desc = &cmdbuf->state.gfx.vs.desc,
       .gs = gs,
-      .gs_main = panvk_main_gs_variant(gs),
-      .gs_stats =
-         (panvk_jm_query_stats_counted(queries, &first_report) &
-          PANVK_QUERY_GS_STATS) != 0,
-      .xfb = panvk_jm_xfb_capturing(cmdbuf),
+      .gs_main = gs ? panvk_main_gs_variant(gs) : NULL,
+      .gs_stats = gs && (panvk_jm_query_stats_counted(queries, &first_report) &
+                         PANVK_QUERY_GS_STATS) != 0,
+      /* The setup kernel of the geometry shader stages of a tessellated
+       * draw has no transform feedback job to size. */
+      .xfb = !tess && panvk_jm_xfb_capturing(cmdbuf),
    };
 
    chain->pre_gs = chain->gs_stats || chain->xfb;
    for (unsigned i = 0; i < POLY_MAX_VERTEX_STREAMS; i++) {
-      if (panvk_query_counter_active(&queries->prims_generated[i]))
+      if (gs && panvk_query_counter_active(&queries->prims_generated[i]))
          chain->pre_gs = true;
    }
 
@@ -1354,6 +1359,13 @@ poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
       .first_draw = first_draw,
       .extra_jobs = PANVK_JM_POLY_MAX_PRE_RASTER_JOBS,
    };
+
+   if (tess) {
+      /* The tessellator always allocates from the heap. */
+      chain->uses_heap = true;
+
+      return panvk_per_arch(jm_tess_chain_init)(cmdbuf, chain);
+   }
 
    return true;
 }
@@ -1371,11 +1383,19 @@ panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
    if (!poly_chain_init(cmdbuf, info, first_draw, &chain))
       return;
 
-   result = poly_prepare_params(cmdbuf, &chain);
-   if (result != VK_SUCCESS)
-      return;
+   const bool tess = chain.tess.tcs != NULL;
 
-   poly_init_raster_draw(cmdbuf, &chain);
+   result = tess ? panvk_per_arch(jm_tess_prepare_params)(cmdbuf, &chain)
+                 : poly_prepare_params(cmdbuf, &chain);
+   if (result != VK_SUCCESS) {
+      vk_command_buffer_set_error(&cmdbuf->vk, result);
+      return;
+   }
+
+   if (tess)
+      panvk_per_arch(jm_tess_init_raster_draw)(cmdbuf, &chain);
+   else
+      poly_init_raster_draw(cmdbuf, &chain);
 
    /* A direct draw that leaves the rasterizer nothing has no effect at all,
     * as long as nothing observes the stages in front of it: a geometry
@@ -1384,10 +1404,13 @@ panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
        !(chain.pre_gs && cmdbuf->state.gfx.poly.gp.input_primitives))
       return;
 
-   /* The FAUs of the rasterization variant hold the addresses of the
-    * parameters, which are new for every draw. Push constants of the
-    * geometry stage alone don't dirty them either. */
-   gfx_state_set_dirty(cmdbuf, GS_PUSH_UNIFORMS);
+   /* The FAUs of the hardware vertex stage (the rasterization variant of
+    * the geometry shader, or the tessellation evaluation shader) hold the
+    * addresses of the parameters, which are new for every draw. */
+   if (tess)
+      gfx_state_set_dirty(cmdbuf, TES_PUSH_UNIFORMS);
+   else
+      gfx_state_set_dirty(cmdbuf, GS_PUSH_UNIFORMS);
 
    /* Reserves the job indices of the whole chain, may start a new batch,
     * and prepares the descriptors and sysvals of all the stages. */
@@ -1403,14 +1426,14 @@ panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
    /* The stages, in the order their jobs are queued. Each returns early if
     * the draw doesn't need it. Other features add their stages here, see the
     * slots in jm/panvk_cmd_poly.h. */
-   static VkResult (*const stages[])(struct panvk_cmd_buffer *,
-                                     struct panvk_jm_poly_chain *) = {
+   typedef VkResult (*poly_stage)(struct panvk_cmd_buffer *,
+                                  struct panvk_jm_poly_chain *);
+   static const poly_stage gs_stages[] = {
       poly_stage_heap_init,
       poly_stage_draw_count,
       poly_stage_unroll_restart,
       poly_stage_vs_params,
       poly_stage_setup_indirect,
-      /* slot: tessellation */
       poly_stage_sw_vs,
       poly_stage_pre_gs,
       poly_stage_gs_main,
@@ -1418,7 +1441,22 @@ panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
       poly_stage_query_counters,
    };
 
-   for (unsigned i = 0; i < ARRAY_SIZE(stages); i++) {
+   /* The stages of a tessellated draw, see jm/panvk_cmd_tess.h. */
+   static const poly_stage tess_stages[] = {
+      poly_stage_heap_init,
+      poly_stage_draw_count,
+      poly_stage_vs_params,
+      panvk_per_arch(jm_tess_stage_setup_indirect),
+      poly_stage_sw_vs,
+      panvk_per_arch(jm_tess_stage_tcs),
+      panvk_per_arch(jm_tess_stage_tessellate),
+   };
+
+   const poly_stage *stages = tess ? tess_stages : gs_stages;
+   const unsigned stage_count =
+      tess ? ARRAY_SIZE(tess_stages) : ARRAY_SIZE(gs_stages);
+
+   for (unsigned i = 0; i < stage_count; i++) {
       result = stages[i](cmdbuf, &chain);
       if (result != VK_SUCCESS) {
          /* Out of memory. The jobs that are queued already are harmless:
@@ -1439,7 +1477,9 @@ panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
                                 cmdbuf, PANVK_JM_POLY_MAX_PRE_RASTER_JOBS)));
    batch->poly.last_job = chain.last_job;
 
-   if (poly_stage_draw(cmdbuf, &chain) != VK_SUCCESS)
+   result = tess ? panvk_per_arch(jm_tess_stage_draws)(cmdbuf, &chain)
+                 : poly_stage_draw(cmdbuf, &chain);
+   if (result != VK_SUCCESS)
       return;
 
    panvk_per_arch(jm_draw_finish)(cmdbuf, &chain.draw);

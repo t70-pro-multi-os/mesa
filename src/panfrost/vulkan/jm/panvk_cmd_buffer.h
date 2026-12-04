@@ -134,6 +134,11 @@ struct panvk_batch {
        * took memory from it since. */
       bool heap_ready;
       uint32_t heap_draws;
+
+      /* What is in the heap was left by a tessellated draw, which can take
+       * any share of it: the next draw that uses the heap resets it, see
+       * jm/panvk_cmd_tess.h. */
+      bool heap_tess;
    } poly;
 
    /* The table of predicated jobs that is being filled, see
@@ -224,6 +229,7 @@ struct panvk_jm_draw_descs {
          /* The fragment shader clips the primitives of the hardware vertex
           * stage, see jm/panvk_clip_distance.h. */
          bool fs_clips;
+         uint32_t tess_flips_front_face;
       } key;
    } dcd;
 };
