@@ -14,7 +14,10 @@
  * geometry shader, stores the captured outputs in the buffers. A draw whose
  * last stage is a vertex shader gets a geometry shader that passes its
  * outputs through for the purpose
- * (panvk_per_arch(jm_xfb_bind_passthrough_gs)()).
+ * (panvk_per_arch(jm_xfb_bind_passthrough_gs)()), and so does one whose last
+ * stage is a tessellation evaluation shader: the geometry shader then runs
+ * behind the tessellator, on each of the draws it generates
+ * (jm/panvk_cmd_tess.h).
  *
  * This file has the state: the bound buffers, and how far capture got in
  * each of them. The latter is only known to the GPU, and the draws of one
@@ -179,18 +182,32 @@ panvk_per_arch(jm_xfb_bind_passthrough_gs)(struct panvk_cmd_buffer *cmdbuf,
                                            enum mesa_prim prim)
 {
    struct panvk_device *dev = to_panvk_device(cmdbuf->vk.base.device);
-   const struct panvk_shader *vs = cmdbuf->state.gfx.vs.shader;
+   const struct panvk_shader *tcs = cmdbuf->state.gfx.tcs.shader;
+   const struct panvk_shader *tes = cmdbuf->state.gfx.tes.shader;
    const struct panvk_shader *gs = cmdbuf->state.gfx.gs.shader;
    const struct panvk_shader *passthrough = NULL;
 
    if (gs && !gs->is_passthrough_gs)
       return;
 
-   /* Nothing follows the vertex shader, and it captures. An inactive
-    * transform feedback leaves the draw to the hardware vertex stage. */
-   if (cmdbuf->state.xfb.active && vs && vs->passthrough_gs_key &&
-       !cmdbuf->state.gfx.tes.shader) {
-      passthrough = panvk_per_arch(get_passthrough_gs)(dev, vs, prim);
+   /* The last stage in front of the rasterizer: its outputs are what gets
+    * captured. Behind the tessellator, the geometry shader is fed the
+    * primitives it generates. */
+   const struct panvk_shader *last = cmdbuf->state.gfx.vs.shader;
+   if (tcs && tes) {
+      const struct panvk_tess_info info =
+         panvk_shader_merged_tess_info(tcs, tes);
+
+      last = tes;
+      prim = panvk_tess_output_prim(&info);
+   } else if (tes) {
+      last = NULL;
+   }
+
+   /* An inactive transform feedback leaves the draw to the hardware vertex
+    * stage. */
+   if (cmdbuf->state.xfb.active && last && last->passthrough_gs_key) {
+      passthrough = panvk_per_arch(get_passthrough_gs)(dev, last, prim);
       if (!passthrough) {
          vk_command_buffer_set_error(&cmdbuf->vk,
                                      VK_ERROR_OUT_OF_HOST_MEMORY);

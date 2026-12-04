@@ -72,8 +72,12 @@
  *                        element of poly_tess_params::out_draws
  *       SW TES           COMPUTE (SP), d1 = GS setup, one workgroup per
  *                        index of the generated draw
- *       [GS statistics], GS main, draw
+ *       [pre-GS], GS main, [XFB], [query counters], draw
  *                        as in a geometry shader chain
+ *
+ *    The geometry shader is the one of the application, or the one that
+ *    captures the transform feedback of the evaluation shader when it is the
+ *    last stage (panvk_per_arch(jm_xfb_bind_passthrough_gs)()).
  *
  * Each job waits for the one before it through slot 2.
  *

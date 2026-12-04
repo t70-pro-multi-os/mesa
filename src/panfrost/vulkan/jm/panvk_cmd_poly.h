@@ -429,8 +429,9 @@ panvk_jm_poly_add_compute_job(struct panvk_cmd_buffer *cmdbuf,
 
 /* Transform feedback is captured by the geometry shader stage. Call this
  * before a draw of prim primitives looks at the bound shaders: while
- * transform feedback is active and the last stage is a vertex shader, a
- * geometry shader that passes its outputs through is bound behind it
+ * transform feedback is active and the last stage is a vertex shader or a
+ * tessellation evaluation shader that captures, a geometry shader that
+ * passes its outputs through is bound behind it
  * (panvk_per_arch(get_passthrough_gs)()), and unbound again when no draw
  * needs it anymore. A geometry shader of the application is left alone. */
 void panvk_per_arch(jm_xfb_bind_passthrough_gs)(struct panvk_cmd_buffer *cmdbuf,
