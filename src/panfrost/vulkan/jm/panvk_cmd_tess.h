@@ -122,9 +122,11 @@
 struct panvk_jm_poly_chain;
 
 /* Jobs the geometry shader stages of one generated draw queue at most: the
- * setup kernel, the evaluation shader, the three or four jobs of the
- * statistics and the main variant of the geometry shader. */
-#define PANVK_JM_TESS_GS_JOBS_PER_DRAW 8
+ * setup kernel, the evaluation shader, the five jobs of the pre-GS stage
+ * (count variant, prefix sum, two that zero the scratch counters, pre-GS
+ * kernel), the main and the transform feedback variants of the geometry
+ * shader, and two for the query counters of each vertex stream. */
+#define PANVK_JM_TESS_GS_JOBS_PER_DRAW (9 + (2 * POLY_MAX_VERTEX_STREAMS))
 
 /* Tessellation state of a poly chain. */
 struct panvk_jm_tess_chain {

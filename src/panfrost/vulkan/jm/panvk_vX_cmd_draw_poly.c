@@ -1336,9 +1336,7 @@ poly_chain_init(struct panvk_cmd_buffer *cmdbuf,
       .gs_main = gs ? panvk_main_gs_variant(gs) : NULL,
       .gs_stats = gs && (panvk_jm_query_stats_counted(queries, &first_report) &
                          PANVK_QUERY_GS_STATS) != 0,
-      /* The setup kernel of the geometry shader stages of a tessellated
-       * draw has no transform feedback job to size. */
-      .xfb = !tess && panvk_jm_xfb_capturing(cmdbuf),
+      .xfb = panvk_jm_xfb_capturing(cmdbuf),
    };
 
    chain->pre_gs = chain->gs_stats || chain->xfb;

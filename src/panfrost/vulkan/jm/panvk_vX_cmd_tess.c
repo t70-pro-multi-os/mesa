@@ -746,13 +746,15 @@ tess_stage_gs(struct panvk_cmd_buffer *cmdbuf,
       .gs_job = chain->gs_job.gpu,
       .count_job = chain->count_job.gpu,
       .pre_gs_job = chain->pre_gs_job.gpu,
+      .xfb_job = chain->xfb_job.gpu,
       .pred_addr = pred.addr,
       .pred_inverted = pred.inverted,
    };
 
    chain->patched_jobs_left =
       (chain->vs_job.gpu ? 1 : 0) + (chain->gs_job.gpu ? 1 : 0) +
-      (chain->count_job.gpu ? 1 : 0) + (chain->pre_gs_job.gpu ? 1 : 0);
+      (chain->count_job.gpu ? 1 : 0) + (chain->pre_gs_job.gpu ? 1 : 0) +
+      (chain->xfb_job.gpu ? 1 : 0);
 
    struct panvk_precomp_ctx ctx = panvk_per_arch(precomp_cs)(cmdbuf);
    panlib_tess_gs_setup_jm_struct(&ctx, panvk_jm_poly_kernel_grid(chain, 1),

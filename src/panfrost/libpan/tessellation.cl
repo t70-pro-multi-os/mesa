@@ -360,12 +360,15 @@ panlib_tess_setup_indirect_jm(global struct poly_tess_params *p /* output */,
  * poly_tess_params::out_draws). The evaluation shader takes the place of the
  * vertex shader: vs_job is its COMPUTE job, one workgroup per index of the
  * draw, and it finds its indices through its tessellation parameters, so
- * there is no index buffer to set up in the vertex parameters.
+ * there is no index buffer to set up in the vertex parameters. xfb_job is
+ * the COMPUTE job of the transform feedback variant of the geometry shader,
+ * one workgroup per vertex and instance of gp->draw.
  *
  * The buffers of the stages come from the heap, behind what the tessellator
  * took. If they don't fit, the draw is dropped: the jobs are turned into
  * Null jobs and gp->draw is left empty. So it is when the predicate fails,
- * except that the parameters are left alone then. */
+ * except that gp->draw is left alone then. gp->input_primitives is zeroed
+ * either way. */
 KERNEL(1)
 panlib_tess_gs_setup_jm(global struct poly_vertex_params *vp /* output */,
                         global struct poly_geometry_params *gp /* output */,
@@ -380,6 +383,7 @@ panlib_tess_gs_setup_jm(global struct poly_vertex_params *vp /* output */,
                         global uint8_t *gs_job,
                         global uint8_t *count_job,
                         global uint8_t *pre_gs_job,
+                        global uint8_t *xfb_job,
                         uint64_t pred_addr, uint32_t pred_inverted)
 {
    const bool pass = panlib_jm_predicate_pass(pred_addr, pred_inverted);
@@ -411,6 +415,11 @@ panlib_tess_gs_setup_jm(global struct poly_vertex_params *vp /* output */,
          panlib_jm_job_set_enabled(count_job, MALI_JOB_TYPE_COMPUTE, false);
       if (pre_gs_job)
          panlib_jm_job_set_enabled(pre_gs_job, MALI_JOB_TYPE_COMPUTE, false);
+      if (xfb_job)
+         panlib_jm_job_set_enabled(xfb_job, MALI_JOB_TYPE_COMPUTE, false);
+
+      /* panlib_gs_prefix_sum is not patched: it must find nothing to sum. */
+      gp->input_primitives = 0;
 
       if (pass) {
          gp->draw.index_count = 0;
@@ -440,5 +449,10 @@ panlib_tess_gs_setup_jm(global struct poly_vertex_params *vp /* output */,
 
    if (pre_gs_job)
       panlib_jm_job_set_enabled(pre_gs_job, MALI_JOB_TYPE_COMPUTE, true);
+
+   if (xfb_job) {
+      panlib_jm_patch_compute_job(xfb_job, gp->draw.vertex_count,
+                                  gp->draw.instance_count, 1);
+   }
 }
 #endif
