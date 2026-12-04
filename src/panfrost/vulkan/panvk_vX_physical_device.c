@@ -209,7 +209,7 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_line_rasterization = true,
       .EXT_load_store_op_none = true,
       .EXT_map_memory_placed = true,
-      .EXT_nested_command_buffer = PAN_ARCH >= 10,
+      .EXT_nested_command_buffer = PAN_ARCH >= 9,
       .EXT_memory_budget = true,
       .EXT_non_seamless_cube_map = true,
       .EXT_mutable_descriptor_type = PAN_ARCH >= 9,
@@ -750,9 +750,9 @@ panvk_per_arch(get_physical_device_features)(
       .legacyDithering = true,
 
       /* VK_EXT_nested_command_buffer */
-      .nestedCommandBuffer = PAN_ARCH >= 10,
-      .nestedCommandBufferRendering = PAN_ARCH >= 10,
-      .nestedCommandBufferSimultaneousUse = PAN_ARCH >= 10,
+      .nestedCommandBuffer = PAN_ARCH >= 9,
+      .nestedCommandBufferRendering = PAN_ARCH >= 9,
+      .nestedCommandBufferSimultaneousUse = PAN_ARCH >= 9,
 
       /* VK_EXT_map_memory_placed */
       .memoryMapPlaced = true,
@@ -1364,8 +1364,11 @@ panvk_per_arch(get_physical_device_properties)(
       .graphicsPipelineLibraryFastLinking = true,
       .graphicsPipelineLibraryIndependentInterpolationDecoration = true,
 
-      /* VK_EXT_nested_command_buffer */
-      .maxCommandBufferNestingLevel = 5,
+      /* VK_EXT_nested_command_buffer: the command stream call stack has 8
+       * levels, one is taken by the kernel and two are kept for the driver.
+       * The job manager backend replays secondary command buffers into the
+       * primary, which nests without a limit. */
+      .maxCommandBufferNestingLevel = PAN_ARCH >= 10 ? 5 : UINT32_MAX,
 
       /* VK_EXT_map_memory_placed */
       .minPlacedMemoryMapAlignment = os_page_size,

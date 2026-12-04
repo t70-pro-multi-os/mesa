@@ -48,3 +48,4 @@ GL_OES_texture_compression_astc on panfrost
 GL_ARM_shader_framebuffer_fetch_depth_stencil on panfrost/v9+
 EGL_EXT_create_context_robustness on panfrost with JM contexts (panfrost kernel driver 1.5)
 EGL_EXT_query_reset_notification_strategy on panfrost with JM contexts (panfrost kernel driver 1.5)
+VK_EXT_nested_command_buffer on panvk/v9
