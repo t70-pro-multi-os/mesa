@@ -2324,6 +2324,9 @@ panvk_compile_shader(struct panvk_device *dev,
       const bool needs_compute_tes =
          info->next_stage_mask & VK_SHADER_STAGE_GEOMETRY_BIT;
 
+      shader->variants[PANVK_TES_VARIANT_HW].vs.clip_distance_count =
+         info->nir->info.clip_distance_array_size;
+
       panvk_lower_nir(dev, info->nir, info->set_layout_count,
                       info->set_layouts, info->robustness, state,
                       &shader->desc_info);
