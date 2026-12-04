@@ -1956,7 +1956,8 @@ panvk_nir_lower_compute_vs(nir_shader *nir)
             nir_metadata_control_flow, NULL);
 }
 
-/* Whether every varying of layout is in other, in the same format. */
+/* Whether every generic varying of layout is in other, in the same format.
+ * The other varyings have the slot the hardware gives them in any layout. */
 static bool
 varying_layout_is_subset(const struct pan_varying_layout *layout,
                          const struct pan_varying_layout *other)
@@ -1964,7 +1965,7 @@ varying_layout_is_subset(const struct pan_varying_layout *layout,
    for (unsigned i = 0; i < layout->count; i++) {
       const struct pan_varying_slot *slot =
          pan_varying_layout_slot_at(layout, i);
-      if (!slot)
+      if (!slot || slot->section != PAN_VARYING_SECTION_GENERIC)
          continue;
 
       const struct pan_varying_slot *other_slot =
@@ -1976,6 +1977,25 @@ varying_layout_is_subset(const struct pan_varying_layout *layout,
    }
 
    return true;
+}
+
+/* Add the hardware slots of from that layout lacks, behind the slots it
+ * has: the generic varyings and their indices stay as they are. */
+static void
+varying_layout_add_hw_slots(struct pan_varying_layout *layout,
+                            const struct pan_varying_layout *from)
+{
+   for (unsigned i = 0; i < from->count; i++) {
+      const struct pan_varying_slot *slot =
+         pan_varying_layout_slot_at(from, i);
+
+      if (!slot || slot->section == PAN_VARYING_SECTION_GENERIC ||
+          pan_varying_layout_find_slot(layout, slot->location))
+         continue;
+
+      assert(layout->count < ARRAY_SIZE(layout->slots));
+      layout->slots[layout->count++] = *slot;
+   }
 }
 
 /* Vertex outputs name their slot in the varying layout by index: point
@@ -2530,8 +2550,11 @@ panvk_compile_shader(struct panvk_device *dev,
             /* A geometry shader that stands in for the hardware variant of
              * a vertex shader lays its varyings out the same way, for the
              * fragment shaders that were linked against that variant. Its
-             * outputs are those of the vertex shader, so each has a slot in
-             * that layout. */
+             * generic outputs are those of the vertex shader, so each has a
+             * slot in that layout. What it writes on top (the size of the
+             * points of a vertex shader that writes none) goes to a slot
+             * of the hardware, which no fragment shader reads its inputs
+             * from. */
             if (vs_varying_layout) {
                if (!varying_layout_is_subset(&varying_layout,
                                              vs_varying_layout)) {
@@ -2541,7 +2564,10 @@ panvk_compile_shader(struct panvk_device *dev,
                   break;
                }
 
+               const struct pan_varying_layout own_layout = varying_layout;
+
                varying_layout = *vs_varying_layout;
+               varying_layout_add_hw_slots(&varying_layout, &own_layout);
                NIR_PASS(_, nir, nir_shader_intrinsics_pass,
                         remap_output_to_layout, nir_metadata_all,
                         &varying_layout);
