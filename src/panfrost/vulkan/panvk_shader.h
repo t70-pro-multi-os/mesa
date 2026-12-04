@@ -547,6 +547,10 @@ enum panvk_gs_variant {
    /* Pre-GS compute shader */
    PANVK_GS_VARIANT_PRE,
 
+   /* Compute shader that captures transform feedback, on the architectures
+    * whose rasterization variant doesn't (v9) */
+   PANVK_GS_VARIANT_XFB,
+
    PANVK_GS_VARIANTS,
 };
 
@@ -555,6 +559,17 @@ struct panvk_shader {
 
    struct panvk_shader_desc_info desc_info;
    struct poly_gs_info gs_info;
+
+   /* For a vertex shader that captures transform feedback: the key of the
+    * geometry shader that does it when no other stage follows, see
+    * panvk_per_arch(get_passthrough_gs)(). The primitive type is left for
+    * the draw to fill. NULL otherwise. */
+   struct poly_passthrough_gs_key *passthrough_gs_key;
+   size_t passthrough_gs_key_size;
+
+   /* The geometry shader is not the application's: it was made by
+    * panvk_per_arch(get_passthrough_gs)(). */
+   bool is_passthrough_gs;
 
    struct panvk_shader_variant variants[];
 };
@@ -581,6 +596,7 @@ static const char *panvk_gs_variant_name[] = {
    [PANVK_GS_VARIANT_MAIN] = "Main",
    [PANVK_GS_VARIANT_COUNT] = "Count",
    [PANVK_GS_VARIANT_PRE] = "Pre-GS",
+   [PANVK_GS_VARIANT_XFB] = "Transform feedback",
 };
 
 static const char *
@@ -661,6 +677,14 @@ panvk_pre_gs_variant(const struct panvk_shader *shader)
    assert(shader);
    assert(shader->vk.stage == MESA_SHADER_GEOMETRY);
    return &shader->variants[PANVK_GS_VARIANT_PRE];
+}
+
+static const struct panvk_shader_variant *
+panvk_xfb_gs_variant(const struct panvk_shader *shader)
+{
+   assert(shader);
+   assert(shader->vk.stage == MESA_SHADER_GEOMETRY);
+   return &shader->variants[PANVK_GS_VARIANT_XFB];
 }
 
 static inline uint64_t
@@ -749,5 +773,17 @@ VkResult panvk_per_arch(create_shader_from_binary)(
 
 VkResult panvk_per_arch(create_shader)(
    struct panvk_device *dev, nir_shader *nir, struct panvk_shader **shader_out);
+
+#if PAN_ARCH == 9
+/* The geometry shader that passes the outputs of vs through for draws of
+ * prim primitives and captures its transform feedback. vs must have a
+ * passthrough_gs_key. The shader belongs to the device. Returns NULL if it
+ * can't be built. */
+const struct panvk_shader *panvk_per_arch(get_passthrough_gs)(
+   struct panvk_device *dev, const struct panvk_shader *vs,
+   enum mesa_prim prim);
+
+void panvk_per_arch(cleanup_passthrough_gs_cache)(struct panvk_device *dev);
+#endif
 
 #endif

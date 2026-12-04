@@ -26,6 +26,7 @@
 #endif
 
 #include "spirv/nir_spirv.h"
+#include "util/hash_table.h"
 #include "util/memstream.h"
 #include "util/mesa-blake3.h"
 #include "util/shader_stats.h"
@@ -297,6 +298,11 @@ panvk_lower_sysvals(nir_builder *b, nir_instr *instr, void *data)
 
    case nir_intrinsic_load_ro_sink_address_poly:
       val = nir_imm_int64(b, PAN_SHADER_OOB_ADDRESS);
+      break;
+
+   case nir_intrinsic_ro_to_rw_poly:
+      /* Read-only and read-write mappings are the same address here. */
+      val = intr->src[0].ssa;
       break;
 
    case nir_intrinsic_load_vertex_param_buffer_poly:
@@ -1776,6 +1782,8 @@ panvk_shader_destroy(struct vk_device *vk_dev, struct vk_shader *vk_shader,
    panvk_pool_free_mem(&shader->desc_info.others.map);
 #endif
 
+   free(shader->passthrough_gs_key);
+
    vk_shader_free(vk_dev, pAllocator, &shader->vk);
 }
 
@@ -1819,6 +1827,75 @@ lower_compute_vs_id_intrin(struct nir_builder *b,
    }
 }
 
+#if PAN_ARCH == 9
+static bool
+collect_passthrough_gs_output(nir_builder *b, nir_intrinsic_instr *intr,
+                              void *data)
+{
+   struct poly_passthrough_gs_key *key = data;
+
+   if (intr->intrinsic != nir_intrinsic_store_output)
+      return false;
+
+   assert(nir_src_is_const(intr->src[1]));
+   const nir_io_semantics sem = nir_intrinsic_io_semantics(intr);
+   const gl_varying_slot slot = sem.location + nir_src_as_uint(intr->src[1]);
+   const unsigned comps = nir_intrinsic_component(intr) +
+                          util_last_bit(nir_intrinsic_write_mask(intr));
+
+   key->output_components[slot] = MAX2(key->output_components[slot], comps);
+   if (key->output_types[slot] == nir_type_invalid)
+      key->output_types[slot] = nir_intrinsic_src_type(intr);
+
+   return false;
+}
+
+/* What it takes to build the geometry shader that captures the transform
+ * feedback of a vertex shader (panvk_per_arch(get_passthrough_gs)()), but for
+ * the primitive type, which is only known when drawing. nir is the vertex
+ * shader with its I/O lowered. */
+static VkResult
+collect_passthrough_gs_key(struct panvk_device *dev, nir_shader *nir,
+                           struct poly_passthrough_gs_key **key_out,
+                           size_t *size_out)
+{
+   const uint16_t output_count = nir->xfb_info->output_count;
+   const size_t key_size = poly_passthrough_gs_key_size(output_count);
+   struct poly_passthrough_gs_key *key = calloc(1, key_size);
+   if (!key)
+      return panvk_error(dev, VK_ERROR_OUT_OF_HOST_MEMORY);
+
+   key->outputs = nir->info.outputs_written;
+   key->clip_distance_array_size = nir->info.clip_distance_array_size;
+   key->cull_distance_array_size = nir->info.cull_distance_array_size;
+   memcpy(key->xfb_stride, nir->info.xfb_stride, sizeof(key->xfb_stride));
+   memcpy(&key->xfb_info, nir->xfb_info, nir_xfb_info_size(output_count));
+
+   nir_shader_intrinsics_pass(nir, collect_passthrough_gs_output,
+                              nir_metadata_all, key);
+
+   /* Outputs that are declared and never stored are passed along as
+    * undefined values of a type the geometry shader can load. */
+   u_foreach_bit64(loc, key->outputs) {
+      if (key->output_components[loc] == 0) {
+         key->output_components[loc] =
+            nir_slot_num_components(loc, MESA_SHADER_VERTEX) ?: 4;
+      }
+
+      if (key->output_types[loc] == nir_type_invalid) {
+         key->output_types[loc] =
+            (loc == VARYING_SLOT_POS || loc == VARYING_SLOT_PSIZ)
+               ? nir_type_float32
+               : nir_type_uint32;
+      }
+   }
+
+   *key_out = key;
+   *size_out = key_size;
+   return VK_SUCCESS;
+}
+#endif
+
 static void
 panvk_nir_lower_compute_vs(nir_shader *nir)
 {
@@ -1843,6 +1920,56 @@ panvk_nir_lower_compute_vs(nir_shader *nir)
 
    NIR_PASS(_, nir, nir_shader_intrinsics_pass, lower_compute_vs_id_intrin,
             nir_metadata_control_flow, NULL);
+}
+
+/* Whether every varying of layout is in other, in the same format. */
+static bool
+varying_layout_is_subset(const struct pan_varying_layout *layout,
+                         const struct pan_varying_layout *other)
+{
+   for (unsigned i = 0; i < layout->count; i++) {
+      const struct pan_varying_slot *slot =
+         pan_varying_layout_slot_at(layout, i);
+      if (!slot)
+         continue;
+
+      const struct pan_varying_slot *other_slot =
+         pan_varying_layout_find_slot(other, slot->location);
+      if (!other_slot || other_slot->alu_type != slot->alu_type ||
+          other_slot->ncomps != slot->ncomps ||
+          other_slot->section != slot->section)
+         return false;
+   }
+
+   return true;
+}
+
+/* Vertex outputs name their slot in the varying layout by index: point
+ * the stores of a shader at the slots of a layout it was not collected
+ * from. Every output must have a slot there
+ * (varying_layout_is_subset()). */
+static bool
+remap_output_to_layout(nir_builder *b, nir_intrinsic_instr *intr, void *data)
+{
+   const struct pan_varying_layout *layout = data;
+
+   if (intr->intrinsic != nir_intrinsic_store_output)
+      return false;
+
+   const gl_varying_slot location =
+      nir_intrinsic_io_semantics(intr).location + nir_src_as_uint(intr->src[1]);
+
+   for (unsigned i = 0; i < layout->count; i++) {
+      const struct pan_varying_slot *slot =
+         pan_varying_layout_slot_at(layout, i);
+
+      if (slot && slot->location == location) {
+         nir_intrinsic_set_base(intr, i);
+         return true;
+      }
+   }
+
+   UNREACHABLE("Output without a slot in the layout");
 }
 
 static VkResult
@@ -1971,8 +2098,12 @@ panvk_compile_shader(struct panvk_device *dev,
             panvk_lower_replay_filter(nir);
 #endif
 
-         /* TODO: mediump IO with SW VS and libpoly */
-         if (v == PANVK_VS_VARIANT_HW)
+         /* TODO: mediump IO with SW VS and libpoly. A vertex shader that
+          * captures transform feedback is replaced by the rasterization
+          * variant of a passthrough geometry shader while it does, which
+          * must write the varyings the way this variant does: keep the
+          * types the software variant and that geometry shader see. */
+         if (v == PANVK_VS_VARIANT_HW && info->nir->xfb_info == NULL)
             pan_nir_lower_mediump_io(nir);
 
          /* This somehow folds the location for multi-slot nir_load/nir_store */
@@ -1984,8 +2115,22 @@ panvk_compile_shader(struct panvk_device *dev,
          pan_build_varying_layout_compact(&varying_layout, nir, PAN_ARCH);
          variant_inputs.varying_layout = &varying_layout;
 
-         if (v == PANVK_VS_VARIANT_SW)
+         if (v == PANVK_VS_VARIANT_SW) {
+#if PAN_ARCH == 9
+            if (nir->xfb_info != NULL) {
+               result = collect_passthrough_gs_key(
+                  dev, nir, &shader->passthrough_gs_key,
+                  &shader->passthrough_gs_key_size);
+               if (result != VK_SUCCESS) {
+                  if (clone_nir)
+                     ralloc_free(nir);
+                  panvk_shader_destroy(&dev->vk, &shader->vk, pAllocator);
+                  return result;
+               }
+            }
+#endif
             panvk_nir_lower_compute_vs(nir);
+         }
 
          variant->own_bin = true;
 
@@ -2025,11 +2170,20 @@ panvk_compile_shader(struct panvk_device *dev,
       nir_assign_io_var_locations(main, nir_var_shader_out);
       panvk_lower_nir_io(main);
 
-      nir_shader *count = NULL, *rast = NULL, *pre = NULL;
+      nir_shader *count = NULL, *rast = NULL, *xfb = NULL, *pre = NULL;
+#if PAN_ARCH == 9
+      /* The hardware vertex stage shades vertices more than once and only
+       * those the tiler keeps: transform feedback is captured by a compute
+       * variant instead of the rasterization variant. */
+      NIR_PASS(_, main, poly_nir_lower_gs_xfb_cs, &count, &rast, &xfb, &pre,
+               &shader->gs_info);
+#else
       NIR_PASS(_, main, poly_nir_lower_gs, &count, &rast, &pre,
                &shader->gs_info);
+#endif
 
       assert(!pre || pre->info.stage == MESA_SHADER_COMPUTE);
+      assert(!xfb || xfb->info.stage == MESA_SHADER_COMPUTE);
       panvk_nir_make_compute_shader(count);
       panvk_nir_make_compute_shader(main);
       assert(rast->info.stage == MESA_SHADER_VERTEX);
@@ -2053,6 +2207,7 @@ panvk_compile_shader(struct panvk_device *dev,
          {pre, &shader->variants[PANVK_GS_VARIANT_PRE]},
          {count, &shader->variants[PANVK_GS_VARIANT_COUNT]},
          {rast, &shader->variants[PANVK_GS_VARIANT_RAST]},
+         {xfb, &shader->variants[PANVK_GS_VARIANT_XFB]},
       };
 
       for (unsigned v = 0; v < ARRAY_SIZE(variants); ++v) {
@@ -2073,6 +2228,27 @@ panvk_compile_shader(struct panvk_device *dev,
          if (variant - shader->variants == PANVK_GS_VARIANT_RAST) {
             pan_varying_collect_formats(&varying_layout, nir, PAN_ARCH, false);
             pan_build_varying_layout_compact(&varying_layout, nir, PAN_ARCH);
+
+            /* A geometry shader that stands in for the hardware variant of
+             * a vertex shader lays its varyings out the same way, for the
+             * fragment shaders that were linked against that variant. Its
+             * outputs are those of the vertex shader, so each has a slot in
+             * that layout. */
+            if (vs_varying_layout) {
+               if (!varying_layout_is_subset(&varying_layout,
+                                             vs_varying_layout)) {
+                  assert(!"Passthrough GS output without a slot in the "
+                          "varying layout of the vertex shader");
+                  result = panvk_error(dev, VK_ERROR_UNKNOWN);
+                  break;
+               }
+
+               varying_layout = *vs_varying_layout;
+               NIR_PASS(_, nir, nir_shader_intrinsics_pass,
+                        remap_output_to_layout, nir_metadata_all,
+                        &varying_layout);
+            }
+
             variant_inputs.varying_layout = &varying_layout;
          }
 
@@ -2562,8 +2738,38 @@ panvk_deserialize_shader(struct vk_device *vk_dev, struct blob_reader *blob,
 
    if (shader->vk.stage == MESA_SHADER_GEOMETRY) {
       blob_copy_bytes(blob, &shader->gs_info, sizeof(shader->gs_info));
-      if (blob->overrun)
+      shader->is_passthrough_gs = blob_read_uint8(blob) != 0;
+      if (blob->overrun) {
+         panvk_shader_destroy(vk_dev, &shader->vk, pAllocator);
          return vk_error(device, VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT);
+      }
+   }
+
+   if (shader->vk.stage == MESA_SHADER_VERTEX) {
+      shader->passthrough_gs_key_size = blob_read_uint32(blob);
+      if (blob->overrun) {
+         panvk_shader_destroy(vk_dev, &shader->vk, pAllocator);
+         return vk_error(device, VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT);
+      }
+      if (shader->passthrough_gs_key_size > 0) {
+         shader->passthrough_gs_key = malloc(shader->passthrough_gs_key_size);
+         if (!shader->passthrough_gs_key) {
+            panvk_shader_destroy(vk_dev, &shader->vk, pAllocator);
+            return panvk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
+         }
+         blob_copy_bytes(blob, shader->passthrough_gs_key,
+                         shader->passthrough_gs_key_size);
+
+         /* The key is as long as its transform feedback outputs make it. */
+         const size_t key_size = shader->passthrough_gs_key_size;
+         if (blob->overrun ||
+             key_size < sizeof(struct poly_passthrough_gs_key) ||
+             key_size != poly_passthrough_gs_key_size(
+                            shader->passthrough_gs_key->xfb_info.output_count)) {
+            panvk_shader_destroy(vk_dev, &shader->vk, pAllocator);
+            return vk_error(device, VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT);
+         }
+      }
    }
 
    panvk_shader_foreach_variant(shader, variant) {
@@ -2676,8 +2882,17 @@ panvk_shader_serialize(struct vk_device *vk_dev,
 
    shader_desc_info_serialize(blob, shader);
 
-   if (shader->vk.stage == MESA_SHADER_GEOMETRY)
+   if (shader->vk.stage == MESA_SHADER_GEOMETRY) {
       blob_write_bytes(blob, &shader->gs_info, sizeof(shader->gs_info));
+      blob_write_uint8(blob, shader->is_passthrough_gs ? 1 : 0);
+   }
+
+   if (shader->vk.stage == MESA_SHADER_VERTEX) {
+      blob_write_uint32(blob, shader->passthrough_gs_key_size);
+      if (shader->passthrough_gs_key_size > 0)
+         blob_write_bytes(blob, shader->passthrough_gs_key,
+                          shader->passthrough_gs_key_size);
+   }
 
    panvk_shader_foreach_variant(shader, variant) {
       panvk_shader_serialize_variant(vk_dev, variant, blob);
@@ -3235,8 +3450,10 @@ err_free_shader:
    return result;
 }
 
-VkResult panvk_per_arch(create_shader)(
-   struct panvk_device *dev, nir_shader *nir, struct panvk_shader **shader_out)
+static VkResult
+create_shader(struct panvk_device *dev, nir_shader *nir,
+              const struct pan_varying_layout *vs_varying_layout,
+              struct panvk_shader **shader_out)
 {
    const struct vk_pipeline_robustness_state rs = {
       .images = VK_PIPELINE_ROBUSTNESS_IMAGE_BEHAVIOR_DISABLED_EXT,
@@ -3254,8 +3471,8 @@ VkResult panvk_per_arch(create_shader)(
    panvk_preprocess_nir(dev->vk.physical, nir, &rs);
 
    struct vk_shader *vk_shader;
-   VkResult result = panvk_compile_shader(dev, &info, NULL, NULL, NULL, NULL,
-                                          &vk_shader);
+   VkResult result = panvk_compile_shader(dev, &info, NULL, vs_varying_layout,
+                                          NULL, NULL, &vk_shader);
    if (result != VK_SUCCESS)
       return result;
 
@@ -3263,3 +3480,134 @@ VkResult panvk_per_arch(create_shader)(
 
    return VK_SUCCESS;
 }
+
+VkResult panvk_per_arch(create_shader)(
+   struct panvk_device *dev, nir_shader *nir, struct panvk_shader **shader_out)
+{
+   return create_shader(dev, nir, NULL, shader_out);
+}
+
+#if PAN_ARCH == 9
+/*
+ * Passthrough geometry shaders
+ * ============================
+ *
+ * Transform feedback is captured by the geometry shader stage (src/poly).
+ * When the last stage of a draw that captures is a vertex shader, a geometry
+ * shader that passes its outputs through stands in. It derives from the
+ * vertex shader (struct panvk_shader::passthrough_gs_key) and from the
+ * primitive type of the draw, so it is built when the first such draw is
+ * recorded, and kept by the device, like Honeykrisp does
+ * (hk_handle_passthrough_gs() in src/asahi/vulkan/hk_cmd_draw.c).
+ *
+ * Its rasterization variant replaces the hardware variant of the vertex
+ * shader, and takes the varying layout of that variant.
+ */
+struct panvk_passthrough_gs_cache_key {
+   struct pan_varying_layout layout;
+   size_t size;
+   struct poly_passthrough_gs_key key;
+};
+
+static uint32_t
+passthrough_gs_key_hash(const void *data)
+{
+   const struct panvk_passthrough_gs_cache_key *k = data;
+   uint32_t hash = _mesa_hash_data(&k->layout, sizeof(k->layout));
+
+   return _mesa_hash_data_with_seed(&k->key, k->size, hash);
+}
+
+static bool
+passthrough_gs_key_equals(const void *a_, const void *b_)
+{
+   const struct panvk_passthrough_gs_cache_key *a = a_;
+   const struct panvk_passthrough_gs_cache_key *b = b_;
+
+   return a->size == b->size &&
+          memcmp(&a->layout, &b->layout, sizeof(a->layout)) == 0 &&
+          memcmp(&a->key, &b->key, a->size) == 0;
+}
+
+void
+panvk_per_arch(cleanup_passthrough_gs_cache)(struct panvk_device *dev)
+{
+   if (!dev->jm.passthrough_gs.ht)
+      return;
+
+   hash_table_foreach(dev->jm.passthrough_gs.ht, entry) {
+      struct panvk_shader *gs = entry->data;
+
+      panvk_shader_destroy(&dev->vk, &gs->vk, NULL);
+      free((void *)entry->key);
+   }
+
+   _mesa_hash_table_destroy(dev->jm.passthrough_gs.ht, NULL);
+   dev->jm.passthrough_gs.ht = NULL;
+}
+
+const struct panvk_shader *
+panvk_per_arch(get_passthrough_gs)(struct panvk_device *dev,
+                                   const struct panvk_shader *vs,
+                                   enum mesa_prim prim)
+{
+   assert(vs->vk.stage == MESA_SHADER_VERTEX && vs->passthrough_gs_key);
+
+   const size_t key_size = vs->passthrough_gs_key_size;
+   struct panvk_passthrough_gs_cache_key *key = calloc(
+      1, offsetof(struct panvk_passthrough_gs_cache_key, key) + key_size);
+   if (!key)
+      return NULL;
+
+   key->layout = panvk_hw_vs_variant(vs)->info.varyings.formats;
+   key->size = key_size;
+   memcpy(&key->key, vs->passthrough_gs_key, key_size);
+   key->key.prim = u_decomposed_prim(prim);
+
+   const struct panvk_shader *gs = NULL;
+
+   simple_mtx_lock(&dev->jm.passthrough_gs.lock);
+
+   if (!dev->jm.passthrough_gs.ht) {
+      dev->jm.passthrough_gs.ht = _mesa_hash_table_create(
+         NULL, passthrough_gs_key_hash, passthrough_gs_key_equals);
+   }
+
+   struct hash_entry *entry =
+      dev->jm.passthrough_gs.ht
+         ? _mesa_hash_table_search(dev->jm.passthrough_gs.ht, key)
+         : NULL;
+   if (entry) {
+      gs = entry->data;
+      free(key);
+   } else if (dev->jm.passthrough_gs.ht) {
+      nir_builder b = nir_builder_init_simple_shader(
+         MESA_SHADER_GEOMETRY,
+         pan_get_nir_shader_compiler_options(PAN_ARCH, MESA_SHADER_GEOMETRY,
+                                             false),
+         "passthrough GS");
+      struct panvk_shader *new_gs = NULL;
+
+      poly_nir_passthrough_gs(&b, &key->key);
+
+      panvk_per_arch(compiler_lock)();
+      const VkResult result =
+         create_shader(dev, b.shader, &key->layout, &new_gs);
+      panvk_per_arch(compiler_unlock)();
+      ralloc_free(b.shader);
+
+      if (result == VK_SUCCESS) {
+         new_gs->is_passthrough_gs = true;
+         _mesa_hash_table_insert(dev->jm.passthrough_gs.ht, key, new_gs);
+         gs = new_gs;
+      } else {
+         free(key);
+      }
+   } else {
+      free(key);
+   }
+
+   simple_mtx_unlock(&dev->jm.passthrough_gs.lock);
+   return gs;
+}
+#endif

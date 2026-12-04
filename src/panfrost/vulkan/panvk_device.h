@@ -32,6 +32,7 @@
 
 struct panvk_precomp_cache;
 struct panvk_device_draw_context;
+struct hash_table;
 
 enum panvk_queue_family {
    PANVK_QUEUE_FAMILY_GPU,
@@ -141,6 +142,14 @@ struct panvk_device {
          /* Held while the job chains of a batch are submitted: the queues
           * share the tiler heap, see jm/panvk_vX_gpu_queue.c. */
          simple_mtx_t submit_lock;
+
+         /* The geometry shaders that capture the transform feedback of
+          * vertex shaders, see panvk_per_arch(get_passthrough_gs)(). The
+          * table is created with the first of them. */
+         struct {
+            simple_mtx_t lock;
+            struct hash_table *ht;
+         } passthrough_gs;
       } jm;
 
       struct {

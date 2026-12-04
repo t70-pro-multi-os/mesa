@@ -574,6 +574,7 @@ panvk_per_arch(create_device)(struct panvk_physical_device *physical_device,
    simple_mtx_init(&device->as.lock, mtx_plain);
 #if PAN_ARCH < 10
    simple_mtx_init(&device->jm.submit_lock, mtx_plain);
+   simple_mtx_init(&device->jm.passthrough_gs.lock, mtx_plain);
 #endif
 
    panvk_device_init_mempools(device);
@@ -733,11 +734,15 @@ err_free_priv_bos:
    simple_mtx_destroy(&device->poly_heap.init_lock);
 #endif
    panvk_priv_bo_unref(device->tiler_heap);
+#if PAN_ARCH == 9
+   panvk_per_arch(cleanup_passthrough_gs_cache)(device);
+#endif
    panvk_device_cleanup_mempools(device);
    vk_free(&device->vk.alloc, device->dump_region_size);
    pan_kmod_vm_destroy(device->kmod.vm);
    cleanup_va_heaps(device);
 #if PAN_ARCH < 10
+   simple_mtx_destroy(&device->jm.passthrough_gs.lock);
    simple_mtx_destroy(&device->jm.submit_lock);
 #endif
    simple_mtx_destroy(&device->as.lock);
@@ -786,11 +791,15 @@ panvk_per_arch(destroy_device)(struct panvk_device *device,
    panvk_priv_bo_unref(device->tiler_heap);
    panvk_priv_bo_unref(device->bc_decode_tables);
    panvk_priv_bo_unref(device->sample_positions);
+#if PAN_ARCH == 9
+   panvk_per_arch(cleanup_passthrough_gs_cache)(device);
+#endif
    panvk_device_cleanup_mempools(device);
    vk_free(&device->vk.alloc, device->dump_region_size);
    pan_kmod_vm_destroy(device->kmod.vm);
    cleanup_va_heaps(device);
 #if PAN_ARCH < 10
+   simple_mtx_destroy(&device->jm.passthrough_gs.lock);
    simple_mtx_destroy(&device->jm.submit_lock);
 #endif
    simple_mtx_destroy(&device->as.lock);
