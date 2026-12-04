@@ -52,16 +52,24 @@ get_compiler_options(unsigned arch)
    return &bifrost_nir_options_v6;
 }
 
-/* Standard optimization loop */
+/* Standard optimization loop. split_structs must be false while the shader
+ * still has OpenCL variables to lower: their derefs are 64-bit pointers, and
+ * the ones nir_split_struct_vars() builds for the members it splits out are
+ * as wide as the pointers of the shader stage, 32 bits for a compute shader.
+ * A member that has to stay in memory (an array indexed dynamically) would
+ * reach nir_lower_explicit_io() with a pointer of the wrong size. */
 static void
-optimize(nir_shader *nir)
+optimize(nir_shader *nir, bool split_structs)
 {
    bool progress;
    do {
       progress = false;
 
       NIR_PASS(progress, nir, nir_split_var_copies);
-      NIR_PASS(progress, nir, nir_split_struct_vars, nir_var_function_temp);
+      if (split_structs) {
+         NIR_PASS(progress, nir, nir_split_struct_vars,
+                  nir_var_function_temp);
+      }
       NIR_PASS(progress, nir, nir_lower_var_copies);
       NIR_PASS(progress, nir, nir_lower_vars_to_ssa);
 
@@ -393,7 +401,7 @@ main(int argc, const char **argv)
                      nir_var_mem_shared | nir_var_mem_global,
                   glsl_get_cl_type_size_align);
 
-         optimize(s);
+         optimize(s, false);
 
          NIR_PASS(_, s, nir_remove_dead_variables, nir_var_all, NULL);
 
@@ -425,7 +433,7 @@ main(int argc, const char **argv)
                      nir_var_mem_shared | nir_var_mem_global,
                   nir_address_format_62bit_generic);
 
-         optimize(s);
+         optimize(s, true);
 
          NIR_PASS(_, s, nir_lower_vars_to_explicit_types,
                   nir_var_shader_temp | nir_var_function_temp,
