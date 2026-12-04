@@ -526,7 +526,11 @@ panfrost_bo_unreference(struct panfrost_bo *bo)
        * space is too small to hold the mappings of unused BOs, and when
        * overflow checking has changed the protection of pool BO pages.
        */
-      if (sizeof(void *) < 8 || (dev->debug & PAN_DBG_OVERFLOW))
+      bool drop_map = sizeof(void *) < 8;
+#ifdef PAN_DBG_OVERFLOW
+      drop_map |= (dev->debug & PAN_DBG_OVERFLOW) != 0;
+#endif
+      if (drop_map)
          panfrost_bo_munmap(bo);
 
       if (dev->debug & (PAN_DBG_TRACE | PAN_DBG_SYNC))
