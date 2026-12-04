@@ -48,7 +48,7 @@ poly_nir_passthrough_gs(nir_builder *b, const void *key_)
    s->info.gs.invocations = 1;
    s->info.gs.active_stream_mask = 1;
 
-   if (key->xfb_info.output_count) {
+   if (key->xfb_info.output_count || key->xfb_info.buffers_written) {
       size_t size = nir_xfb_info_size(key->xfb_info.output_count);
       s->xfb_info = ralloc_memdup(s, &key->xfb_info, size);
       s->info.has_transform_feedback_varyings = true;
