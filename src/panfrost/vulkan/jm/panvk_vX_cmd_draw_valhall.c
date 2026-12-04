@@ -2359,12 +2359,11 @@ panvk_per_arch(jm_draw_emit)(struct panvk_cmd_buffer *cmdbuf,
           (int32_t)cmdbuf->state.gfx.vi.base_instance);
    assert(!hw_vs_attribs_gpu_patched(cmdbuf, draw) || indirect);
 
-   /* A generated draw is emitted once: its sysvals and attributes belong
-    * to the application's draw. */
-   assert(draw->emitted == 0 || !draw->api_info);
    assert(draw->indirect_dep <= panvk_jm_last_job(cmdbuf->cur_batch));
 
-   if (draw->emitted > 0) {
+   /* The draw parameters and the attributes of a generated draw belong to
+    * the application's draw, and are the same every time it is emitted. */
+   if (draw->emitted > 0 && !draw->api_info) {
       /* jm_draw_prepare() only knew about the parameters of the first draw,
        * refresh the sysvals that carry draw parameters. */
       panvk_per_arch(cmd_prepare_draw_sysvals)(cmdbuf, &info, draw->fs);
