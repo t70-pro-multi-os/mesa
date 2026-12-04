@@ -199,8 +199,9 @@ setup_xfb_buffer(global struct poly_geometry_params *p, uint i, uint stride,
     *    floor(P) <= (stride + size - xfb_offset - output_end)
     *                 // (stride * verts_per_prim)
     */
-   int numer_s = p->xfb_size[i] + (stride - max_output_end) - xfb_offset;
-   uint numer = max(numer_s, 0);
+   ulong room = (ulong)p->xfb_size[i] + stride;
+   ulong used = (ulong)xfb_offset + max_output_end;
+   uint numer = room > used ? (uint)min(room - used, (ulong)UINT_MAX) : 0;
    return numer / (stride * vertices_per_prim);
 }
 
