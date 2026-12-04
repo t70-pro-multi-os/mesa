@@ -2295,6 +2295,14 @@ panvk_compile_shader(struct panvk_device *dev,
        * writes, outputs go to a buffer the draw allocates, and the patch and
        * the invocation are taken from the workgroup and the thread. */
       NIR_PASS(_, nir, poly_nir_lower_tcs, false);
+
+      /* The shader becomes a compute shader, where the per-vertex variables
+       * of a tessellation control shader are not valid declarations (a
+       * compact array such as gl_out[].gl_ClipDistance is an array of
+       * arrays there), and nothing refers to them any more. */
+      NIR_PASS(_, nir, nir_remove_dead_variables,
+               nir_var_shader_in | nir_var_shader_out, NULL);
+
       NIR_PASS(_, nir, nir_shader_intrinsics_pass, widen_tcs_barrier,
                nir_metadata_control_flow, NULL);
       NIR_PASS(_, nir, poly_nir_lower_sysvals);
@@ -2333,6 +2341,12 @@ panvk_compile_shader(struct panvk_device *dev,
 
       nir_assign_io_var_locations(info->nir, nir_var_shader_out);
       panvk_lower_nir_io(info->nir);
+
+      /* The variants are shaders of other stages, where the per-vertex
+       * input variables of a tessellation evaluation shader are not valid
+       * declarations, and nothing refers to them any more. */
+      NIR_PASS(_, info->nir, nir_remove_dead_variables, nir_var_shader_in,
+               NULL);
 
       shader->tess_info = (struct panvk_shader_tess_info){
          .info = panvk_nir_tess_info(info->nir),
