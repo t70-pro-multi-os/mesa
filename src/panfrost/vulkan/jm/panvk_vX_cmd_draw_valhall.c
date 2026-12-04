@@ -1870,17 +1870,28 @@ prepare_raster_target(struct panvk_cmd_buffer *cmdbuf)
  * and they must queue their own jobs between jm_draw_prepare() and
  * jm_draw_emit() (the latter queues nothing when draw->skip_raster is set).
  *
- * The poly chain counts the statistics of the geometry shader stage. Those
- * of the vertex stage are counted before the draw is prepared. */
+ * The poly chain captures transform feedback, and counts the statistics of
+ * the geometry shader stage and the primitives it generates. What the vertex
+ * stage adds to queries is counted before the draw is prepared. */
 static bool
 jm_draw_has_pre_raster_effects(const struct panvk_cmd_buffer *cmdbuf)
 {
+   const struct panvk_jm_query_state *queries = &cmdbuf->state.queries;
    uint64_t first_report;
 
-   return panvk_jm_poly_needed(cmdbuf) &&
-          (panvk_jm_query_stats_counted(&cmdbuf->state.queries,
-                                        &first_report) &
-           PANVK_QUERY_GS_STATS);
+   if (!panvk_jm_poly_needed(cmdbuf))
+      return false;
+
+   if (panvk_jm_xfb_capturing(cmdbuf))
+      return true;
+
+   for (unsigned i = 0; i < POLY_MAX_VERTEX_STREAMS; i++) {
+      if (panvk_query_counter_active(&queries->prims_generated[i]))
+         return true;
+   }
+
+   return panvk_jm_query_stats_counted(queries, &first_report) &
+          PANVK_QUERY_GS_STATS;
 }
 
 /* Number of viewports a draw is replayed for when hw_vs is its hardware
@@ -1914,18 +1925,17 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
    VkResult result;
 
    /* If the hardware vertex stage has no shader, nothing generates
-    * positions, skip the draw. */
-   if (!panvk_priv_mem_check_alloc(vs->spds.pos_triangles))
-      return false;
-
-   /* With rasterization discarded only the stages that have an effect of
-    * their own are left, and there may be none. */
-   draw->skip_raster = rs->rasterizer_discard_enable;
+    * positions and there is nothing to rasterize, as when rasterization is
+    * discarded. Only the stages that have an effect of their own are left
+    * then, and there may be none. */
+   draw->skip_raster = rs->rasterizer_discard_enable ||
+                       !panvk_priv_mem_check_alloc(vs->spds.pos_triangles);
    if (draw->skip_raster && !jm_draw_has_pre_raster_effects(cmdbuf))
       return false;
 
    /* Valhall only has memory-allocated IDVS on JM. */
-   assert(vs->info.vs.idvs);
+   assert(vs->info.vs.idvs ||
+          !panvk_priv_mem_check_alloc(vs->spds.pos_triangles));
 
    /* Needs to be done before get_fs() is called because it depends on
     * fs.required being initialized. */
@@ -2451,6 +2461,14 @@ queue_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
             info.indirect.draw_count = 1;
          }
 
+         /* The chains of a batch wait for each other. The job the commands
+          * come from waited for everything queued before it, the earlier
+          * chains included: the next chain only has to wait for that one. */
+         if (draw->dep_batch && draw->dep_batch == cmdbuf->cur_batch) {
+            cmdbuf->cur_batch->poly.last_job =
+               MAX2(cmdbuf->cur_batch->poly.last_job, draw->dep);
+         }
+
          panvk_per_arch(jm_poly_draw)(cmdbuf, &info, draw->first_draw + i);
       }
 
@@ -2460,10 +2478,24 @@ queue_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
    if (!panvk_per_arch(jm_draw_prepare)(cmdbuf, draw))
       return;
 
+   /* An earlier batch is done before this one starts. */
+   if (draw->dep_batch && draw->dep_batch == cmdbuf->cur_batch)
+      draw->indirect_dep = draw->dep;
+
    if (panvk_per_arch(jm_draw_emit)(cmdbuf, draw) != VK_SUCCESS)
       return;
 
    panvk_per_arch(jm_draw_finish)(cmdbuf, draw);
+}
+
+/* First thing a draw call does: the stages its draws go through depend on
+ * whether transform feedback is being captured, see
+ * panvk_per_arch(jm_xfb_bind_passthrough_gs)(). */
+static void
+begin_draw_call(struct panvk_cmd_buffer *cmdbuf)
+{
+   panvk_per_arch(jm_xfb_bind_passthrough_gs)(cmdbuf,
+                                              panvk_get_client_prim(cmdbuf));
 }
 
 static void
@@ -2490,6 +2522,8 @@ panvk_per_arch(CmdDraw)(VkCommandBuffer commandBuffer, uint32_t vertexCount,
 
    if (instanceCount == 0 || vertexCount == 0)
       return;
+
+   begin_draw_call(cmdbuf);
 
    /* gl_BaseVertexARB is a signed integer, and it should expose the value of
     * firstVertex in a non-indexed draw. */
@@ -2522,6 +2556,8 @@ panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
 
    if (instanceCount == 0 || indexCount == 0)
       return;
+
+   begin_draw_call(cmdbuf);
 
    /* gl_BaseInstance is a signed integer, and it should expose the value of
     * firstInstance. */
@@ -2573,6 +2609,11 @@ jm_draw_max_jobs_per_draw(const struct panvk_cmd_buffer *cmdbuf)
    return max_layer_count * jm_draw_viewport_count(cmdbuf, get_hw_vs(cmdbuf));
 }
 
+static void panvk_cmd_draw_indirect_after(struct panvk_cmd_buffer *cmdbuf,
+                                          const struct panvk_draw_info *info,
+                                          const struct panvk_batch *dep_batch,
+                                          unsigned dep);
+
 /* Indirect draw call: info->indirect describes all its draws. They are cut
  * in arrays of draws that one helper can patch and that fit in a job chain,
  * each array being prepared and emitted on its own (a new batch may start in
@@ -2582,6 +2623,18 @@ jm_draw_max_jobs_per_draw(const struct panvk_cmd_buffer *cmdbuf)
 static void
 panvk_cmd_draw_indirect(struct panvk_cmd_buffer *cmdbuf,
                         const struct panvk_draw_info *info)
+{
+   panvk_cmd_draw_indirect_after(cmdbuf, info, NULL, 0);
+}
+
+/* panvk_cmd_draw_indirect() for commands that job dep of batch dep_batch
+ * writes: the draws that end up in that batch wait for it. dep_batch is NULL
+ * if the commands come from outside the command buffer. */
+static void
+panvk_cmd_draw_indirect_after(struct panvk_cmd_buffer *cmdbuf,
+                              const struct panvk_draw_info *info,
+                              const struct panvk_batch *dep_batch,
+                              unsigned dep)
 {
    const uint32_t draw_count = info->indirect.draw_count;
    const bool robust_indexed =
@@ -2601,6 +2654,8 @@ panvk_cmd_draw_indirect(struct panvk_cmd_buffer *cmdbuf,
          .info = *info,
          .first_draw = first,
          .extra_jobs = extra_jobs,
+         .dep_batch = dep_batch,
+         .dep = dep,
       };
 
       draw.info.indirect.buffer_dev_addr +=
@@ -2625,6 +2680,8 @@ panvk_per_arch(CmdDrawIndirect)(VkCommandBuffer commandBuffer, VkBuffer _buffer,
    if (drawCount == 0)
       return;
 
+   begin_draw_call(cmdbuf);
+
    const struct panvk_draw_info info = {
       .vertex.count = 1,
       .instance.count = 1,
@@ -2647,6 +2704,8 @@ panvk_per_arch(CmdDrawIndexedIndirect)(VkCommandBuffer commandBuffer,
 
    if (drawCount == 0)
       return;
+
+   begin_draw_call(cmdbuf);
 
    /* The helper keeps the draws inside the index buffer: it clamps the
     * index count to what info.index.buffer_size holds after firstIndex. A
@@ -2704,6 +2763,49 @@ clamp_max_draw_count(struct panvk_cmd_buffer *cmdbuf, uint32_t max_draw_count)
 }
 
 VKAPI_ATTR void VKAPI_CALL
+panvk_per_arch(CmdDrawIndirectByteCountEXT)(
+   VkCommandBuffer commandBuffer, uint32_t instanceCount,
+   uint32_t firstInstance, VkBuffer counterBuffer,
+   VkDeviceSize counterBufferOffset, uint32_t counterOffset,
+   uint32_t vertexStride)
+{
+   VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
+   VK_FROM_HANDLE(panvk_buffer, counter_buffer, counterBuffer);
+
+   if (instanceCount == 0)
+      return;
+
+   begin_draw_call(cmdbuf);
+
+   /* The vertex count is a division away from what is in the counter buffer:
+    * a job makes an indirect draw command of it, and the draw is an ordinary
+    * indirect draw from there. */
+   const struct panvk_jm_xfb_byte_count byte_count = {
+      .counter = panvk_buffer_gpu_ptr(counter_buffer, counterBufferOffset),
+      .counter_offset = counterOffset,
+      .vertex_stride = vertexStride,
+      .instance_count = instanceCount,
+      .first_instance = firstInstance,
+   };
+   const uint64_t cmd =
+      panvk_per_arch(jm_xfb_byte_count_draw)(cmdbuf, &byte_count);
+   if (!cmd)
+      return;
+
+   const struct panvk_draw_info info = {
+      .vertex.count = 1,
+      .instance.count = 1,
+      .indirect.buffer_dev_addr = cmd,
+      .indirect.draw_count = 1,
+      .indirect.stride = sizeof(VkDrawIndirectCommand),
+      .prim = panvk_get_client_prim(cmdbuf),
+   };
+
+   panvk_cmd_draw_indirect_after(cmdbuf, &info, cmdbuf->cur_batch,
+                                 panvk_jm_last_job(cmdbuf->cur_batch));
+}
+
+VKAPI_ATTR void VKAPI_CALL
 panvk_per_arch(CmdDrawIndirectCount)(VkCommandBuffer commandBuffer,
                                      VkBuffer _buffer, VkDeviceSize offset,
                                      VkBuffer countBuffer,
@@ -2713,6 +2815,8 @@ panvk_per_arch(CmdDrawIndirectCount)(VkCommandBuffer commandBuffer,
    VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
    VK_FROM_HANDLE(panvk_buffer, buffer, _buffer);
    VK_FROM_HANDLE(panvk_buffer, count_buffer, countBuffer);
+
+   begin_draw_call(cmdbuf);
 
    maxDrawCount = clamp_max_draw_count(cmdbuf, maxDrawCount);
    if (maxDrawCount == 0)
@@ -2744,6 +2848,8 @@ panvk_per_arch(CmdDrawIndexedIndirectCount)(VkCommandBuffer commandBuffer,
    VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
    VK_FROM_HANDLE(panvk_buffer, buffer, _buffer);
    VK_FROM_HANDLE(panvk_buffer, count_buffer, countBuffer);
+
+   begin_draw_call(cmdbuf);
 
    maxDrawCount = clamp_max_draw_count(cmdbuf, maxDrawCount);
    if (maxDrawCount == 0)

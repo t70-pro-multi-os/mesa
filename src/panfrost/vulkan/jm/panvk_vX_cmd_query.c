@@ -405,32 +405,18 @@ stat_counter(struct panvk_cmd_buffer *cmd,
    return &cmd->state.queries.stats[util_logbase2(stat)];
 }
 
-void
-panvk_per_arch(jm_query_count_draw)(struct panvk_cmd_buffer *cmd,
-                                    const struct panvk_draw_info *info,
-                                    uint32_t first_draw)
+/* Add the vertices of a draw to ia_vertices and vs_invocations, and its
+ * primitives to ia_prims, clip_invocations and clip_prims, for those that
+ * are counting. */
+static void
+count_draw(struct panvk_cmd_buffer *cmd, const struct panvk_draw_info *info,
+           uint32_t first_draw, struct panvk_query_counter *ia_vertices,
+           struct panvk_query_counter *ia_prims,
+           struct panvk_query_counter *vs_invocations,
+           struct panvk_query_counter *clip_invocations,
+           struct panvk_query_counter *clip_prims)
 {
    const uint32_t view_mask = cmd->state.gfx.render.view_mask;
-   struct panvk_query_counter inactive = {0};
-
-   /* Behind a geometry shader the clipper sees what the geometry shader
-    * outputs, and the poly chain counts that. */
-   const bool gs = panvk_jm_poly_needed(cmd);
-
-   struct panvk_query_counter *ia_vertices = stat_counter(
-      cmd, VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_VERTICES_BIT);
-   struct panvk_query_counter *ia_prims = stat_counter(
-      cmd, VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_PRIMITIVES_BIT);
-   struct panvk_query_counter *vs_invocations = stat_counter(
-      cmd, VK_QUERY_PIPELINE_STATISTIC_VERTEX_SHADER_INVOCATIONS_BIT);
-   struct panvk_query_counter *clip_invocations =
-      gs ? &inactive
-         : stat_counter(cmd,
-                        VK_QUERY_PIPELINE_STATISTIC_CLIPPING_INVOCATIONS_BIT);
-   struct panvk_query_counter *clip_prims =
-      gs ? &inactive
-         : stat_counter(cmd,
-                        VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT);
 
    if (!panvk_query_counter_active(ia_vertices) &&
        !panvk_query_counter_active(ia_prims) &&
@@ -527,6 +513,43 @@ panvk_per_arch(jm_query_count_draw)(struct panvk_cmd_buffer *cmd,
    struct panvk_precomp_ctx precomp_ctx = panvk_per_arch(precomp_cs)(cmd);
    panlib_query_add_draw_stats_struct(&precomp_ctx, panlib_1d(draw_count),
                                       PANLIB_BARRIER_JM_BARRIER, args);
+}
+
+void
+panvk_per_arch(jm_query_count_draw)(struct panvk_cmd_buffer *cmd,
+                                    const struct panvk_draw_info *info,
+                                    uint32_t first_draw)
+{
+   struct panvk_query_counter inactive = {0};
+
+   /* Behind a geometry shader the clipper sees what the geometry shader
+    * outputs, and the poly chain counts that. */
+   const bool gs = panvk_jm_poly_needed(cmd);
+
+   count_draw(
+      cmd, info, first_draw,
+      stat_counter(cmd,
+                   VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_VERTICES_BIT),
+      stat_counter(cmd,
+                   VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_PRIMITIVES_BIT),
+      stat_counter(cmd,
+                   VK_QUERY_PIPELINE_STATISTIC_VERTEX_SHADER_INVOCATIONS_BIT),
+      gs ? &inactive
+         : stat_counter(cmd,
+                        VK_QUERY_PIPELINE_STATISTIC_CLIPPING_INVOCATIONS_BIT),
+      gs ? &inactive
+         : stat_counter(cmd,
+                        VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT));
+
+   /* Primitives generated (VK_EXT_primitives_generated_query): without a
+    * geometry shader, the primitives of vertex stream 0 are those input
+    * assembly makes, and the other streams get none. The poly chain counts
+    * what a geometry shader emits. */
+   if (!gs) {
+      count_draw(cmd, info, first_draw, &inactive,
+                 &cmd->state.queries.prims_generated[0], &inactive, &inactive,
+                 &inactive);
+   }
 }
 
 void

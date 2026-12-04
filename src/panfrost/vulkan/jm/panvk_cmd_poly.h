@@ -50,13 +50,18 @@
  *
  *       [heap init]      WRITE_VALUE, once per batch
  *       SW VS            COMPUTE, d2 = previous job of the chain
- *       [GS statistics]  WRITE_VALUE zeroing the counts, COMPUTE count
- *                        variant (if the GS has dynamic counts), then
- *                        COMPUTE pre-GS kernel with a job barrier, each with
- *                        d2 = previous job
- *       <slot: prefix sum, transform feedback>
+ *       [pre-GS]         for transform feedback and queries: WRITE_VALUE
+ *                        zeroing the counts, COMPUTE count variant (if the
+ *                        GS has dynamic counts), COMPUTE
+ *                        panlib_gs_prefix_sum (if transform feedback needs
+ *                        the count of each primitive), then COMPUTE pre-GS
+ *                        kernel with a job barrier, each with d2 = previous
+ *                        job
  *       GS main          COMPUTE, d2 = previous job
- *       draw             MALLOC_VERTEX per layer, d1 = GS main
+ *       [XFB]            COMPUTE transform feedback variant, d2 = GS main
+ *       [query counters] COMPUTE panlib_query_add, see
+ *                        struct panvk_jm_poly_chain::prims_scratch
+ *       draw             MALLOC_VERTEX per layer, d1 = previous job
  *
  *    indirect draw, or anything else whose vertex count only the GPU knows
  *    (primitive restart is unrolled on the GPU first):
@@ -74,12 +79,14 @@
  *                        compute jobs below
  *       <slot: tessellation>
  *       SW VS            COMPUTE (SP), d1 = setup
- *       [GS statistics]  as above, all SP, the count variant and the
+ *       [pre-GS]         as above, all SP, the count variant and the
  *                        pre-GS kernel with d1 = setup
- *       <slot: prefix sum, transform feedback>
  *       GS main          COMPUTE, d1 = setup, d2 = previous job
+ *       [XFB]            COMPUTE, d1 = setup, d2 = GS main
+ *       [query counters] as above
  *       draw             COMPUTE panlib_draw_indirect_array_helper (SP),
- *                        d1 = GS main, reading poly_geometry_params::draw
+ *                        d1 = previous job, reading
+ *                        poly_geometry_params::draw
  *                        MALLOC_VERTEX per layer, d1 = helper
  *
  * Compute jobs are chained one after the other through slot 2 (slot 1 is
@@ -115,12 +122,13 @@
 
 /* How many jobs the stages of a chain may queue in front of the jobs of the
  * draw itself. Only used to reserve job indices, so it is generous: the
- * longest chain queues eleven, and the slots above need room for a few more.
+ * longest chain queues twenty-three, and the slots above need room for a few
+ * more.
  * Under conditional rendering, panvk_jm_add_predicated_job() may queue a
  * predicate patcher in front of a stage's job: those patchers are not part
  * of this bound, jm_draw_prepare() reserves one for each of the jobs on top
  * (struct panvk_jm_draw::extra_jobs). */
-#define PANVK_JM_POLY_MAX_PRE_RASTER_JOBS 16
+#define PANVK_JM_POLY_MAX_PRE_RASTER_JOBS 32
 
 /* The batch is split when this many of its draws took memory from the poly
  * heap, which is then reset. Same order of magnitude as the split of
@@ -219,7 +227,34 @@ struct panvk_jm_poly_chain {
     * emits is only known by running it. count_buffer is where that variant
     * adds them up, zero if it doesn't run. */
    bool gs_stats;
+
+   /* The draw captures transform feedback (panvk_jm_xfb_capturing()): after
+    * the pre-GS kernel has worked out where in the buffers its primitives
+    * go and how many fit, and the main variant has written the index buffer
+    * of the draw, the transform feedback variant of the geometry shader
+    * writes them, one invocation per vertex of the rasterization draw. */
+   bool xfb;
+
+   /* The pre-GS kernel of src/poly runs: for gs_stats, for xfb, or for a
+    * primitives generated query, which it counts. It reads how many
+    * primitives the geometry shader emits to each vertex stream from the
+    * count buffer if that is not static.
+    *
+    * count_buffer is the buffer when the count variant adds all the input
+    * primitives up in a single entry, which a job zeroes first; zero if it
+    * doesn't run, or if the geometry shader wants an entry per input
+    * primitive (poly_gs_info::prefix_sum, see poly_prepare_pre_gs()). */
+   bool pre_gs;
    uint64_t count_buffer;
+
+   /* Device address of POLY_MAX_VERTEX_STREAMS 32-bit words that a job
+    * zeroes and the pre-GS kernel then adds the primitives of each stream
+    * to, for the streams of prims_shared: those have two query counters that
+    * both want the number (primitives generated, and the primitives needed
+    * of a transform feedback query), and the kernel knows one address per
+    * stream. */
+   uint64_t prims_scratch;
+   uint8_t prims_shared;
 
    /* The draw that gets rasterized, see struct panvk_jm_draw. draw.api_info
     * points to api. */
@@ -228,6 +263,11 @@ struct panvk_jm_poly_chain {
    /* Index of the last job the chain queued, zero if none yet. The next job
     * waits for it. Use the helpers below to queue jobs. */
    unsigned last_job;
+
+   /* The job the chain was waiting for when the heap reset, which waits for
+    * nothing, became its last job: the next job of the chain, a kernel,
+    * waits for both. Zero otherwise. */
+   unsigned heap_reset_dep;
 
    /* With gpu_params: the setup job, which is the patcher of the compute
     * jobs of the stages, how many of those are still to be queued, and the
@@ -238,6 +278,7 @@ struct panvk_jm_poly_chain {
    struct pan_ptr gs_job;
    struct pan_ptr count_job;
    struct pan_ptr pre_gs_job;
+   struct pan_ptr xfb_job;
 
    /* FAUs of the software vertex shader, for the job that writes its draw
     * parameters. */
@@ -259,7 +300,7 @@ panvk_jm_poly_kernel_barrier(const struct panvk_jm_poly_chain *chain)
 static inline struct panlib_precomp_grid
 panvk_jm_poly_kernel_grid(const struct panvk_jm_poly_chain *chain, uint32_t x)
 {
-   return panlib_1d_with_jm_deps(x, 0, chain->last_job);
+   return panlib_1d_with_jm_deps(x, chain->heap_reset_dep, chain->last_job);
 }
 
 /* Record that the last job on the chain of the batch belongs to this poly
@@ -269,6 +310,7 @@ panvk_jm_poly_job_queued(struct panvk_cmd_buffer *cmdbuf,
                          struct panvk_jm_poly_chain *chain)
 {
    chain->last_job = panvk_jm_last_job(cmdbuf->cur_batch);
+   chain->heap_reset_dep = 0;
 }
 
 /* Queue a job of the chain of the given type: it waits for the previous job
@@ -331,6 +373,49 @@ panvk_jm_poly_add_compute_job(struct panvk_cmd_buffer *cmdbuf,
    return panvk_jm_poly_add_job(cmdbuf, chain, MALI_JOB_TYPE_COMPUTE, job,
                                 patched, 0);
 }
+
+/* Transform feedback is captured by the geometry shader stage. Call this
+ * before a draw of prim primitives looks at the bound shaders: while
+ * transform feedback is active and the last stage is a vertex shader, a
+ * geometry shader that passes its outputs through is bound behind it
+ * (panvk_per_arch(get_passthrough_gs)()), and unbound again when no draw
+ * needs it anymore. A geometry shader of the application is left alone. */
+void panvk_per_arch(jm_xfb_bind_passthrough_gs)(struct panvk_cmd_buffer *cmdbuf,
+                                                enum mesa_prim prim);
+
+/* Whether the draws capture transform feedback with the shaders that are
+ * bound now. */
+static inline bool
+panvk_jm_xfb_capturing(const struct panvk_cmd_buffer *cmdbuf)
+{
+   const struct panvk_shader *gs = cmdbuf->state.gfx.gs.shader;
+
+   return cmdbuf->state.xfb.active && gs && gs->gs_info.xfb;
+}
+
+/* A draw whose vertex count is what a transform feedback buffer captured
+ * (vkCmdDrawIndirectByteCountEXT()). */
+struct panvk_jm_xfb_byte_count {
+   /* Device address of the counter of the buffer: a 32-bit byte count. */
+   uint64_t counter;
+
+   /* The draw has (byte count - counter_offset) / vertex_stride vertices. */
+   uint32_t counter_offset;
+   uint32_t vertex_stride;
+
+   uint32_t instance_count;
+   uint32_t first_instance;
+};
+
+/* Queue the job that turns a byte count into a VkDrawIndirectCommand, behind
+ * everything queued so far, and return the device address of the command,
+ * zero on allocation failure (the error is recorded on the command buffer).
+ * An indirect draw that reads the command must wait for the last job of
+ * cmdbuf->cur_batch as it is when this returns, if it ends up in the same
+ * batch. */
+uint64_t panvk_per_arch(jm_xfb_byte_count_draw)(
+   struct panvk_cmd_buffer *cmdbuf,
+   const struct panvk_jm_xfb_byte_count *byte_count);
 
 /* Draw with the current state, which has a geometry shader bound
  * (panvk_jm_poly_needed()). info is the draw of the application: direct, or

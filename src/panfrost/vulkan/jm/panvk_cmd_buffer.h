@@ -259,6 +259,25 @@ struct panvk_cmd_buffer {
          bool inverted;
          uint64_t addr;
       } cond_render;
+
+      /* VK_EXT_transform_feedback, see jm/panvk_vX_cmd_xfb.c. */
+      struct {
+         /* The bound buffers: device address and size of each range, zero
+          * if nothing is bound. */
+         struct {
+            uint64_t dev_addr;
+            uint64_t size;
+         } bufs[POLY_MAX_SO_BUFFERS];
+
+         /* Between vkCmdBeginTransformFeedbackEXT() and
+          * vkCmdEndTransformFeedbackEXT(). */
+         bool active;
+
+         /* While active: device address of POLY_MAX_SO_BUFFERS 32-bit
+          * words, the number of bytes captured in each buffer so far. The
+          * jobs of the draws advance them. */
+         uint64_t offsets;
+      } xfb;
 #endif
    } state;
 };
@@ -488,6 +507,14 @@ struct panvk_jm_draw {
     * writes. Read by jm_draw_emit(), so it can be set after
     * jm_draw_prepare(), once the job is queued. */
    uint32_t indirect_dep;
+
+   /* For callers that queue such a job before jm_draw_prepare(), which may
+    * start a new batch: the job and the batch it is in. The draw path of the
+    * application's draws turns it into indirect_dep if the draw stays in
+    * that batch (the batches of a command buffer run one after the other).
+    * NULL if there is no such job. */
+   const struct panvk_batch *dep_batch;
+   unsigned dep;
 
    /* Set when info is not the draw of the application but one that was
     * generated for the rasterizer, by geometry shader emulation

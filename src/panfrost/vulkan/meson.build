@@ -111,6 +111,7 @@ jm_valhall_files = [
   'jm/panvk_vX_cmd_draw_poly.c',
   'jm/panvk_vX_cmd_draw_valhall.c',
   'jm/panvk_vX_cmd_robust2.c',
+  'jm/panvk_vX_cmd_xfb.c',
   'jm/panvk_vX_nir_lower_robust2.c',
 ]
 
