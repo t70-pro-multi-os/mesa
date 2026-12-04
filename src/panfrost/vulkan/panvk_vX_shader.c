@@ -2170,6 +2170,11 @@ panvk_compile_shader(struct panvk_device *dev,
       nir_assign_io_var_locations(main, nir_var_shader_out);
       panvk_lower_nir_io(main);
 
+      /* The variants are shaders of other stages, where the per-vertex
+       * input variables of a geometry shader are not valid declarations,
+       * and nothing refers to them any more. */
+      NIR_PASS(_, main, nir_remove_dead_variables, nir_var_shader_in, NULL);
+
       nir_shader *count = NULL, *rast = NULL, *xfb = NULL, *pre = NULL;
 #if PAN_ARCH == 9
       /* The hardware vertex stage shades vertices more than once and only
