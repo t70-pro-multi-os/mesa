@@ -849,13 +849,16 @@ panvk_per_arch(get_physical_device_features)(
 }
 
 static uint32_t
-get_api_version()
+get_api_version(const struct panvk_physical_device *device)
 {
    const uint32_t version_override = vk_get_version_override();
    if (version_override)
       return version_override;
 
-   if (PAN_ARCH >= 10)
+   /* Vulkan 1.4 requires timestampComputeAndGraphics, which the job manager
+    * backend only has when the kernel driver can read the GPU timestamp. */
+   if (PAN_ARCH >= 10 ||
+       (PAN_ARCH == 9 && device->kmod.dev->props.gpu_can_query_timestamp))
       return VK_MAKE_API_VERSION(0, 1, 4, VK_HEADER_VERSION);
 
    return VK_MAKE_API_VERSION(0, 1, 3, VK_HEADER_VERSION);
@@ -904,7 +907,7 @@ panvk_per_arch(get_physical_device_properties)(
    }
 
    *properties = (struct vk_properties){
-      .apiVersion = get_api_version(),
+      .apiVersion = get_api_version(device),
       .driverVersion = vk_get_driver_version(),
       .vendorID =
          instance->drirc.debug.force_vk_vendor ? instance->drirc.debug.force_vk_vendor : ARM_VENDOR_ID,

@@ -51,4 +51,5 @@ EGL_EXT_query_reset_notification_strategy on panfrost with JM contexts (panfrost
 VK_EXT_nested_command_buffer on panvk/v9
 VK_EXT_ycbcr_2plane_444_formats on panvk/v9
 VK_EXT_ycbcr_image_arrays on panvk/v9
+Vulkan 1.4 on panvk/v9
 12-bit YCbCr formats on panvk
