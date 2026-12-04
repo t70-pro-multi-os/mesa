@@ -696,8 +696,9 @@ poly_gs_setup_indirect_byte_count(constant uint32_t *byte_count,
                                   int is_prefix_summing, uint max_indices,
                                   enum poly_gs_shape shape)
 {
-   uint vertex_count =
-      MAX2(0, (int32_t) (*byte_count) - counter_offset) / vertex_stride;
+   uint32_t count = *byte_count;
+   uint32_t vertex_count =
+      count > counter_offset ? (count - counter_offset) / vertex_stride : 0;
    uint first_vertex = 0;
 
    poly_gs_setup_indirect_inner(0, vertex_count, instance_count, first_vertex,
