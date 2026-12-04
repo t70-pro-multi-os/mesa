@@ -594,7 +594,8 @@ enum panvk_tes_variant {
 
    /* Compute shader, run in front of a geometry shader for each index of
     * the draws the tessellator generates. Only compiled when a geometry
-    * shader may follow. */
+    * shader may follow, the one that captures transform feedback
+    * included. */
    PANVK_TES_VARIANT_SW,
 
    PANVK_TES_VARIANTS,
@@ -661,10 +662,10 @@ struct panvk_shader {
       struct panvk_shader_tess_info tess_info;
    };
 
-   /* For a vertex shader that captures transform feedback: the key of the
-    * geometry shader that does it when no other stage follows, see
-    * panvk_per_arch(get_passthrough_gs)(). The primitive type is left for
-    * the draw to fill. NULL otherwise. */
+   /* For a vertex or tessellation evaluation shader that captures transform
+    * feedback: the key of the geometry shader that does it when no geometry
+    * shader follows, see panvk_per_arch(get_passthrough_gs)(). The primitive
+    * type is left for the draw to fill. NULL otherwise. */
    struct poly_passthrough_gs_key *passthrough_gs_key;
    size_t passthrough_gs_key_size;
 
@@ -786,6 +787,18 @@ panvk_shader_merged_tess_info(const struct panvk_shader *tcs,
    assert(tes->vk.stage == MESA_SHADER_TESS_EVAL);
 
    return panvk_tess_info_merge(tcs->tess_info.info, tes->tess_info.info);
+}
+
+/* The primitives the tessellator generates. */
+static inline enum mesa_prim
+panvk_tess_output_prim(const struct panvk_tess_info *info)
+{
+   if (info->points)
+      return MESA_PRIM_POINTS;
+   else if (info->mode == TESS_PRIMITIVE_ISOLINES)
+      return MESA_PRIM_LINES;
+   else
+      return MESA_PRIM_TRIANGLES;
 }
 
 static const struct panvk_shader_variant *
@@ -928,12 +941,14 @@ VkResult panvk_per_arch(create_shader)(
    struct panvk_device *dev, nir_shader *nir, struct panvk_shader **shader_out);
 
 #if PAN_ARCH == 9
-/* The geometry shader that passes the outputs of vs through for draws of
- * prim primitives and captures its transform feedback. vs must have a
- * passthrough_gs_key. The shader belongs to the device. Returns NULL if it
- * can't be built. */
+/* The geometry shader that passes the outputs of last through and captures
+ * its transform feedback. last is a vertex shader or a tessellation
+ * evaluation shader with a passthrough_gs_key, prim the primitives it feeds
+ * the geometry shader: those of the draw, or those the tessellator
+ * generates. The shader belongs to the device. Returns NULL if it can't be
+ * built. */
 const struct panvk_shader *panvk_per_arch(get_passthrough_gs)(
-   struct panvk_device *dev, const struct panvk_shader *vs,
+   struct panvk_device *dev, const struct panvk_shader *last,
    enum mesa_prim prim);
 
 void panvk_per_arch(cleanup_passthrough_gs_cache)(struct panvk_device *dev);

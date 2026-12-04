@@ -1885,11 +1885,16 @@ collect_passthrough_gs_output(nir_builder *b, nir_intrinsic_instr *intr,
 }
 
 /* What it takes to build the geometry shader that captures the transform
- * feedback of a vertex shader (panvk_per_arch(get_passthrough_gs)()), but for
- * the primitive type, which is only known when drawing. nir is the vertex
- * shader with its I/O lowered. */
+ * feedback of a vertex or tessellation evaluation shader
+ * (panvk_per_arch(get_passthrough_gs)()), but for the primitive type, which
+ * is only known when drawing. nir is the shader with its I/O lowered.
+ *
+ * primitive_id is set for an evaluation shader whose hardware variant writes
+ * the ID of the patch for the fragment shader: the geometry shader stands in
+ * for that variant, and passes on the ID the compute variant writes. */
 static VkResult
 collect_passthrough_gs_key(struct panvk_device *dev, nir_shader *nir,
+                           bool primitive_id,
                            struct poly_passthrough_gs_key **key_out,
                            size_t *size_out)
 {
@@ -1907,6 +1912,12 @@ collect_passthrough_gs_key(struct panvk_device *dev, nir_shader *nir,
 
    nir_shader_intrinsics_pass(nir, collect_passthrough_gs_output,
                               nir_metadata_all, key);
+
+   if (primitive_id) {
+      key->outputs |= VARYING_BIT_PRIMITIVE_ID;
+      key->output_components[VARYING_SLOT_PRIMITIVE_ID] = 1;
+      key->output_types[VARYING_SLOT_PRIMITIVE_ID] = nir_type_uint32;
+   }
 
    /* Outputs that are declared and never stored are passed along as
     * undefined values of a type the geometry shader can load. */
@@ -2251,7 +2262,7 @@ panvk_compile_shader(struct panvk_device *dev,
 #if PAN_ARCH == 9
             if (nir->xfb_info != NULL) {
                result = collect_passthrough_gs_key(
-                  dev, nir, &shader->passthrough_gs_key,
+                  dev, nir, false, &shader->passthrough_gs_key,
                   &shader->passthrough_gs_key_size);
                if (result != VK_SUCCESS) {
                   if (clone_nir)
@@ -2347,10 +2358,21 @@ panvk_compile_shader(struct panvk_device *dev,
       /* compile_shaders() refuses tessellation shaders with multiview. */
       assert(inputs.view_mask == 0);
 
+      /* Transform feedback is captured by the geometry shader stage. If
+       * the pipeline has none, a geometry shader that passes the outputs of
+       * the evaluation shader through is bound behind it while it captures,
+       * see panvk_per_arch(get_passthrough_gs)(). */
+      const bool captures_xfb = info->nir->xfb_info != NULL;
+
       /* In front of a geometry shader, the evaluation shader runs as a
        * compute job, like a vertex shader does. */
       const bool needs_compute_tes =
-         info->next_stage_mask & VK_SHADER_STAGE_GEOMETRY_BIT;
+         (info->next_stage_mask & VK_SHADER_STAGE_GEOMETRY_BIT) ||
+         captures_xfb;
+
+      /* Without a geometry shader, the primitive ID a fragment shader reads
+       * is the one of the patch. */
+      const bool feeds_primitive_id = panvk_tes_feeds_primitive_id(linked_fs);
 
       shader->variants[PANVK_TES_VARIANT_HW].vs.clip_distance_count =
          info->nir->info.clip_distance_array_size;
@@ -2386,13 +2408,11 @@ panvk_compile_shader(struct panvk_device *dev,
          nir_shader *nir =
             clone_nir ? nir_shader_clone(NULL, info->nir) : info->nir;
 
-         if (v == PANVK_TES_VARIANT_HW &&
-             panvk_tes_feeds_primitive_id(linked_fs)) {
-            /* Without a geometry shader, the primitive ID a fragment shader
-             * reads is the one of the patch. The primitives of the generated
-             * draw are numbered across patches, so the shader outputs the ID
-             * for the rasterizer to take, like the rasterization variant of
-             * a geometry shader does. */
+         if (v == PANVK_TES_VARIANT_HW && feeds_primitive_id) {
+            /* The primitives of the generated draw are numbered across
+             * patches, so the shader outputs the ID of the patch for the
+             * rasterizer to take, like the rasterization variant of a
+             * geometry shader does. */
             nir_builder b =
                nir_builder_at(nir_after_impl(nir_shader_get_entrypoint(nir)));
             nir_store_output(&b, nir_load_primitive_id(&b), nir_imm_int(&b, 0),
@@ -2412,7 +2432,14 @@ panvk_compile_shader(struct panvk_device *dev,
             assert(nir->info.stage == MESA_SHADER_VERTEX);
 
             panvk_lower_replay_filter(nir);
-            pan_nir_lower_mediump_io(nir);
+
+            /* The rasterization variant of a passthrough geometry shader
+             * replaces this variant while transform feedback is captured,
+             * and must write the varyings the same way: keep the types the
+             * compute variant and that geometry shader see. */
+            if (!captures_xfb)
+               pan_nir_lower_mediump_io(nir);
+
             NIR_PASS(_, nir, nir_recompute_io_bases, nir_var_shader_out);
          } else {
             /* The geometry shader reads the ID of the patch as its primitive
@@ -2431,6 +2458,18 @@ panvk_compile_shader(struct panvk_device *dev,
          }
 
          if (v == PANVK_TES_VARIANT_SW) {
+            if (captures_xfb) {
+               result = collect_passthrough_gs_key(
+                  dev, nir, feeds_primitive_id, &shader->passthrough_gs_key,
+                  &shader->passthrough_gs_key_size);
+               if (result != VK_SUCCESS) {
+                  if (clone_nir)
+                     ralloc_free(nir);
+                  panvk_shader_destroy(&dev->vk, &shader->vk, pAllocator);
+                  return result;
+               }
+            }
+
             /* One invocation per index of the generated draw: the index is
              * read from the buffer the tessellator wrote, and the outputs go
              * to the buffer the geometry shader reads its inputs from. */
@@ -3132,7 +3171,8 @@ panvk_deserialize_shader(struct vk_device *vk_dev, struct blob_reader *blob,
       }
    }
 
-   if (shader->vk.stage == MESA_SHADER_VERTEX) {
+   if (shader->vk.stage == MESA_SHADER_VERTEX ||
+       shader->vk.stage == MESA_SHADER_TESS_EVAL) {
       shader->passthrough_gs_key_size = blob_read_uint32(blob);
       if (blob->overrun) {
          panvk_shader_destroy(vk_dev, &shader->vk, pAllocator);
@@ -3287,7 +3327,8 @@ panvk_shader_serialize(struct vk_device *vk_dev,
       blob_write_bytes(blob, &shader->tess_info, sizeof(shader->tess_info));
    }
 
-   if (shader->vk.stage == MESA_SHADER_VERTEX) {
+   if (shader->vk.stage == MESA_SHADER_VERTEX ||
+       shader->vk.stage == MESA_SHADER_TESS_EVAL) {
       blob_write_uint32(blob, shader->passthrough_gs_key_size);
       if (shader->passthrough_gs_key_size > 0)
          blob_write_bytes(blob, shader->passthrough_gs_key,
@@ -3893,15 +3934,16 @@ VkResult panvk_per_arch(create_shader)(
  * ============================
  *
  * Transform feedback is captured by the geometry shader stage (src/poly).
- * When the last stage of a draw that captures is a vertex shader, a geometry
- * shader that passes its outputs through stands in. It derives from the
- * vertex shader (struct panvk_shader::passthrough_gs_key) and from the
- * primitive type of the draw, so it is built when the first such draw is
- * recorded, and kept by the device, like Honeykrisp does
- * (hk_handle_passthrough_gs() in src/asahi/vulkan/hk_cmd_draw.c).
+ * When the last stage of a draw that captures is a vertex shader or a
+ * tessellation evaluation shader, a geometry shader that passes its outputs
+ * through stands in. It derives from that shader
+ * (struct panvk_shader::passthrough_gs_key) and from the primitives the draw
+ * feeds it, so it is built when the first such draw is recorded, and kept by
+ * the device, like Honeykrisp does (hk_handle_passthrough_gs() in
+ * src/asahi/vulkan/hk_cmd_draw.c).
  *
- * Its rasterization variant replaces the hardware variant of the vertex
- * shader, and takes the varying layout of that variant.
+ * Its rasterization variant replaces the hardware variant of the shader in
+ * front of it, and takes the varying layout of that variant.
  */
 struct panvk_passthrough_gs_cache_key {
    struct pan_varying_layout layout;
@@ -3948,20 +3990,23 @@ panvk_per_arch(cleanup_passthrough_gs_cache)(struct panvk_device *dev)
 
 const struct panvk_shader *
 panvk_per_arch(get_passthrough_gs)(struct panvk_device *dev,
-                                   const struct panvk_shader *vs,
+                                   const struct panvk_shader *last,
                                    enum mesa_prim prim)
 {
-   assert(vs->vk.stage == MESA_SHADER_VERTEX && vs->passthrough_gs_key);
+   assert(last->passthrough_gs_key);
 
-   const size_t key_size = vs->passthrough_gs_key_size;
+   const struct panvk_shader_variant *hw_variant =
+      last->vk.stage == MESA_SHADER_TESS_EVAL ? panvk_hw_tes_variant(last)
+                                              : panvk_hw_vs_variant(last);
+   const size_t key_size = last->passthrough_gs_key_size;
    struct panvk_passthrough_gs_cache_key *key = calloc(
       1, offsetof(struct panvk_passthrough_gs_cache_key, key) + key_size);
    if (!key)
       return NULL;
 
-   key->layout = panvk_hw_vs_variant(vs)->info.varyings.formats;
+   key->layout = hw_variant->info.varyings.formats;
    key->size = key_size;
-   memcpy(&key->key, vs->passthrough_gs_key, key_size);
+   memcpy(&key->key, last->passthrough_gs_key, key_size);
    key->key.prim = u_decomposed_prim(prim);
 
    const struct panvk_shader *gs = NULL;

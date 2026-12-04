@@ -108,18 +108,6 @@ tess_partitioning(enum gl_tess_spacing spacing)
    }
 }
 
-/* The primitives the tessellator generates. */
-static enum mesa_prim
-tess_output_prim(const struct panvk_tess_info *info)
-{
-   if (info->points)
-      return MESA_PRIM_POINTS;
-   else if (info->mode == TESS_PRIMITIVE_ISOLINES)
-      return MESA_PRIM_LINES;
-   else
-      return MESA_PRIM_TRIANGLES;
-}
-
 /* How many draws the tessellator of a chain may generate: each takes a
  * helper and a job per layer and viewport, and with a geometry shader the
  * jobs of its stages, any of which may come with a predicate patcher. All of
@@ -160,7 +148,7 @@ tess_prepare_gs_params(struct panvk_cmd_buffer *cmdbuf,
 
    struct poly_geometry_params *gp = &cmdbuf->state.gfx.poly.gp;
    VkResult result = panvk_per_arch(jm_poly_init_gs_params)(
-      cmdbuf, chain, tess_output_prim(&tess->info), true, gp);
+      cmdbuf, chain, panvk_tess_output_prim(&tess->info), true, gp);
    if (result != VK_SUCCESS)
       return result;
 
@@ -230,7 +218,8 @@ panvk_per_arch(jm_tess_prepare_params)(struct panvk_cmd_buffer *cmdbuf,
     * asked for: the evaluation shader swaps two vertices of each when the
     * tessellator has it the other way around. Without one, the rasterizer
     * is told instead, see jm_tess_flips_front_face(). */
-   if (chain->gs && tess_output_prim(&tess->info) == MESA_PRIM_TRIANGLES) {
+   if (chain->gs &&
+       panvk_tess_output_prim(&tess->info) == MESA_PRIM_TRIANGLES) {
       tp->ccw = tess->info.ccw ^ (dyns->ts.domain_origin ==
                                   VK_TESSELLATION_DOMAIN_ORIGIN_LOWER_LEFT);
    }
@@ -374,7 +363,7 @@ panvk_per_arch(jm_tess_init_raster_draw)(struct panvk_cmd_buffer *cmdbuf,
    }
 
    chain->draw.info = (struct panvk_draw_info){
-      .prim = tess_output_prim(&tess->info),
+      .prim = panvk_tess_output_prim(&tess->info),
 
       /* VkDrawIndexedIndirectCommand::firstIndex is an offset in the heap,
        * see panlib_tess_prefix_sum. */
@@ -738,7 +727,7 @@ tess_stage_gs(struct panvk_cmd_buffer *cmdbuf,
       .heap = panvk_priv_mem_dev_addr(dev->poly_heap.state),
       .draw = draw,
       .vs_outputs = chain->sw_vs->info.outputs_written,
-      .prim = tess_output_prim(&tess->info),
+      .prim = panvk_tess_output_prim(&tess->info),
       .is_prefix_summing = gsi->prefix_sum,
       .max_indices = gsi->max_indices,
       .shape = gsi->shape,
