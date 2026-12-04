@@ -313,6 +313,9 @@ panvk_lower_sysvals(nir_builder *b, nir_instr *instr, void *data)
    case nir_intrinsic_load_geometry_param_buffer_poly:
       val = load_sysval(b, graphics, bit_size, poly.geometry_params);
       break;
+   case nir_intrinsic_load_tess_param_buffer_poly:
+      val = load_sysval(b, graphics, bit_size, poly.tess_params);
+      break;
    case nir_intrinsic_load_rasterization_stream:
       val = load_sysval(b, graphics, bit_size, poly.rasterization_stream);
       break;
@@ -2019,6 +2022,59 @@ fs_init_no_clip_state(struct panvk_shader_variant *variant)
    info.fs.writes_coverage = false;
    variant->fs.earlyzs_lut_no_clip = pan_earlyzs_analyze(&info, PAN_ARCH);
 }
+
+/* A tessellation control shader runs as a compute job with one workgroup per
+ * patch and one invocation per output vertex, so barrier() has to hold back
+ * the whole workgroup. poly_nir_lower_tcs() narrows the barriers that only
+ * guard shader outputs to a subgroup, which is smaller than the biggest
+ * output patch here. */
+static bool
+widen_tcs_barrier(UNUSED nir_builder *b, nir_intrinsic_instr *intr,
+                  UNUSED void *data)
+{
+   if (intr->intrinsic != nir_intrinsic_barrier ||
+       nir_intrinsic_execution_scope(intr) != SCOPE_SUBGROUP)
+      return false;
+
+   nir_intrinsic_set_execution_scope(intr, SCOPE_WORKGROUP);
+   if (nir_intrinsic_memory_scope(intr) == SCOPE_SUBGROUP)
+      nir_intrinsic_set_memory_scope(intr, SCOPE_WORKGROUP);
+
+   return true;
+}
+
+/* Whether the hardware variant of a tessellation evaluation shader has to
+ * output the ID of the patch for the fragment shader. fs is the fragment
+ * shader it is compiled with, NULL if it is not known here: one that is
+ * linked later may read the ID. Writing it costs every draw the primitive
+ * index of the rasterizer, so it is only done when something reads it. */
+static bool
+panvk_tes_feeds_primitive_id(const nir_shader *fs)
+{
+   if (!fs)
+      return true;
+
+   if (fs->info.inputs_read & VARYING_BIT_PRIMITIVE_ID)
+      return true;
+
+   nir_foreach_shader_in_variable(var, fs) {
+      if (var->data.location == VARYING_SLOT_PRIMITIVE_ID)
+         return true;
+   }
+
+   return false;
+}
+
+static struct panvk_tess_info
+panvk_nir_tess_info(const nir_shader *nir)
+{
+   return (struct panvk_tess_info){
+      .mode = nir->info.tess._primitive_mode,
+      .spacing = nir->info.tess.spacing,
+      .points = nir->info.tess.point_mode,
+      .ccw = nir->info.tess.ccw,
+   };
+}
 #endif
 
 static VkResult
@@ -2028,6 +2084,7 @@ panvk_compile_shader(struct panvk_device *dev,
                      const struct pan_varying_layout *vs_varying_layout,
                      const uint32_t *noperspective_varyings,
                      unsigned fs_clip_distances,
+                     const nir_shader *linked_fs,
                      const VkAllocationCallbacks *pAllocator,
                      struct vk_shader **shader_out)
 {
@@ -2210,6 +2267,165 @@ panvk_compile_shader(struct panvk_device *dev,
       }
       break;
    }
+
+#if PAN_ARCH == 9
+   case MESA_SHADER_TESS_CTRL: {
+      /* compile_shaders() refuses tessellation shaders with multiview. */
+      assert(inputs.view_mask == 0);
+
+      struct panvk_shader_variant *variant =
+         (struct panvk_shader_variant *)panvk_shader_only_variant(shader);
+      nir_shader *nir = info->nir;
+
+      panvk_lower_nir(dev, nir, info->set_layout_count, info->set_layouts,
+                      info->robustness, state, &shader->desc_info);
+      panvk_lower_nir_io(nir);
+
+      /* The layout of the outputs, which the tessellator and the evaluation
+       * shader read them by. Gathered before the outputs are lowered. */
+      shader->tess_info = (struct panvk_shader_tess_info){
+         .info = panvk_nir_tess_info(nir),
+         .tcs_output_patch_size = nir->info.tess.tcs_vertices_out,
+         .tcs_nr_patch_outputs = util_last_bit(nir->info.patch_outputs_written),
+         .tcs_output_stride = poly_tcs_output_stride(nir),
+         .tcs_per_vertex_outputs = poly_tcs_per_vertex_outputs(nir),
+      };
+
+      /* Inputs come from the buffer the compute variant of the vertex shader
+       * writes, outputs go to a buffer the draw allocates, and the patch and
+       * the invocation are taken from the workgroup and the thread. */
+      NIR_PASS(_, nir, poly_nir_lower_tcs, false);
+      NIR_PASS(_, nir, nir_shader_intrinsics_pass, widen_tcs_barrier,
+               nir_metadata_control_flow, NULL);
+      NIR_PASS(_, nir, poly_nir_lower_sysvals);
+      NIR_PASS(_, nir, nir_lower_global_vars_to_local);
+
+      panvk_nir_make_compute_shader(nir);
+      nir->info.workgroup_size[0] = shader->tess_info.tcs_output_patch_size;
+
+      variant->own_bin = true;
+
+      result = panvk_compile_nir(dev, nir, info->flags, &inputs, state,
+                                 noperspective_varyings, &shader->desc_info,
+                                 variant);
+      if (result != VK_SUCCESS) {
+         panvk_shader_destroy(&dev->vk, &shader->vk, pAllocator);
+         return result;
+      }
+      break;
+   }
+
+   case MESA_SHADER_TESS_EVAL: {
+      /* compile_shaders() refuses tessellation shaders with multiview. */
+      assert(inputs.view_mask == 0);
+
+      /* In front of a geometry shader, the evaluation shader runs as a
+       * compute job, like a vertex shader does. */
+      const bool needs_compute_tes =
+         info->next_stage_mask & VK_SHADER_STAGE_GEOMETRY_BIT;
+
+      panvk_lower_nir(dev, info->nir, info->set_layout_count,
+                      info->set_layouts, info->robustness, state,
+                      &shader->desc_info);
+
+      nir_assign_io_var_locations(info->nir, nir_var_shader_out);
+      panvk_lower_nir_io(info->nir);
+
+      shader->tess_info = (struct panvk_shader_tess_info){
+         .info = panvk_nir_tess_info(info->nir),
+      };
+
+      STATIC_ASSERT(PANVK_TES_VARIANT_HW == 0);
+      STATIC_ASSERT(PANVK_TES_VARIANT_SW == 1);
+      const enum panvk_tes_variant last_variant =
+         needs_compute_tes ? PANVK_TES_VARIANT_SW : PANVK_TES_VARIANT_HW;
+
+      for (enum panvk_tes_variant v = 0; v <= last_variant; v++) {
+         struct panvk_shader_variant *variant = &shader->variants[v];
+         struct pan_compile_inputs variant_inputs = inputs;
+
+         /* Each variant gets its own NIR, the last one the original. */
+         const bool clone_nir = (v != last_variant);
+         nir_shader *nir =
+            clone_nir ? nir_shader_clone(NULL, info->nir) : info->nir;
+
+         if (v == PANVK_TES_VARIANT_HW &&
+             panvk_tes_feeds_primitive_id(linked_fs)) {
+            /* Without a geometry shader, the primitive ID a fragment shader
+             * reads is the one of the patch. The primitives of the generated
+             * draw are numbered across patches, so the shader outputs the ID
+             * for the rasterizer to take, like the rasterization variant of
+             * a geometry shader does. */
+            nir_builder b =
+               nir_builder_at(nir_after_impl(nir_shader_get_entrypoint(nir)));
+            nir_store_output(&b, nir_load_primitive_id(&b), nir_imm_int(&b, 0),
+                             .src_type = nir_type_uint32,
+                             .io_semantics.location = VARYING_SLOT_PRIMITIVE_ID,
+                             .io_semantics.num_slots = 1);
+            nir->info.outputs_written |= VARYING_BIT_PRIMITIVE_ID;
+         }
+
+         if (v == PANVK_TES_VARIANT_HW) {
+            /* The evaluation shader becomes the vertex shader of an indexed
+             * draw the tessellator generates: the index names the patch and
+             * the vertex in the patch, which is where the tessellation
+             * coordinate and the outputs of the control shader are fetched
+             * from. */
+            NIR_PASS(_, nir, poly_nir_lower_tes, true);
+            assert(nir->info.stage == MESA_SHADER_VERTEX);
+
+            panvk_lower_replay_filter(nir);
+            pan_nir_lower_mediump_io(nir);
+            NIR_PASS(_, nir, nir_recompute_io_bases, nir_var_shader_out);
+         } else {
+            /* The geometry shader reads the ID of the patch as its primitive
+             * ID, from an output the evaluation shader writes when it knows
+             * what follows. */
+            nir->info.next_stage = MESA_SHADER_GEOMETRY;
+         }
+
+         NIR_PASS(_, nir, nir_opt_constant_folding);
+
+         struct pan_varying_layout varying_layout;
+         if (v == PANVK_TES_VARIANT_HW) {
+            pan_varying_collect_formats(&varying_layout, nir, PAN_ARCH, false);
+            pan_build_varying_layout_compact(&varying_layout, nir, PAN_ARCH);
+            variant_inputs.varying_layout = &varying_layout;
+         }
+
+         if (v == PANVK_TES_VARIANT_SW) {
+            /* One invocation per index of the generated draw: the index is
+             * read from the buffer the tessellator wrote, and the outputs go
+             * to the buffer the geometry shader reads its inputs from. */
+            NIR_PASS(_, nir, poly_nir_lower_tes, false);
+            NIR_PASS(_, nir, poly_nir_lower_vs_before_gs);
+            NIR_PASS(_, nir, poly_nir_lower_sysvals);
+
+            panvk_nir_make_compute_shader(nir);
+         }
+
+         variant->own_bin = true;
+
+         result = panvk_compile_nir(dev, nir, info->flags, &variant_inputs,
+                                    state, noperspective_varyings,
+                                    &shader->desc_info, variant);
+
+         if (clone_nir)
+            ralloc_free(nir);
+
+         if (result != VK_SUCCESS) {
+            panvk_shader_destroy(&dev->vk, &shader->vk, pAllocator);
+            return result;
+         }
+
+         /* The compute variant is dispatched with 1x1x1 workgroups, like
+          * the one of a vertex shader. */
+         if (v == PANVK_TES_VARIANT_SW)
+            assert(variant->info.cs.allow_merging_workgroups);
+      }
+      break;
+   }
+#endif
 
    case MESA_SHADER_GEOMETRY: {
       /* compile_shaders() refuses geometry shaders with multiview. */
@@ -2526,7 +2742,11 @@ compile_shaders(struct vk_device *vk_dev, uint32_t shader_count,
     * for a view mask it can't honour. */
    if (state && state->rp && state->mv->view_mask != 0) {
       for (uint32_t s = 0; s < shader_count; s++) {
-         if (infos[s].stage == MESA_SHADER_GEOMETRY) {
+         /* multiviewTessellationShader is not supported either, for the
+          * same reason. */
+         if (infos[s].stage == MESA_SHADER_GEOMETRY ||
+             infos[s].stage == MESA_SHADER_TESS_CTRL ||
+             infos[s].stage == MESA_SHADER_TESS_EVAL) {
             result = panvk_error(dev, VK_ERROR_VALIDATION_FAILED);
             i = 0;
             goto err_cleanup;
@@ -2538,6 +2758,7 @@ compile_shaders(struct vk_device *vk_dev, uint32_t shader_count,
     * qualifiers from the FS in the VS.  Vulkan runtime passes us shaders in
     * stage order, so the FS will always be last if it exists.
     */
+   const nir_shader *linked_fs = NULL;
    if (infos[shader_count - 1].nir->info.stage == MESA_SHADER_FRAGMENT) {
       nir_shader *nir = infos[shader_count - 1].nir;
       noperspective_varyings = pan_nir_collect_noperspective_varyings_fs(nir);
@@ -2555,6 +2776,16 @@ compile_shaders(struct vk_device *vk_dev, uint32_t shader_count,
          fs_clip_distances = PANVK_FS_CLIP_DISTANCES_DYNAMIC;
       }
 #endif
+      linked_fs = nir;
+   }
+
+   /* After tessellation, the primitive ID of a geometry shader is the ID of
+    * the patch, which it has to be told: the stages of a pipeline that has
+    * both are compiled together. */
+   for (uint32_t s = 1; s < shader_count; s++) {
+      if (infos[s].stage == MESA_SHADER_GEOMETRY &&
+          infos[s - 1].stage == MESA_SHADER_TESS_EVAL)
+         infos[s].nir->info.prev_stage = MESA_SHADER_TESS_EVAL;
    }
 
    /* Vulkan runtime passes us shaders in stage order */
@@ -2585,7 +2816,7 @@ compile_shaders(struct vk_device *vk_dev, uint32_t shader_count,
 
       result = panvk_compile_shader(dev, &infos[i], state, vs_varying_layout,
                                     noperspective_varyings_ptr,
-                                    fs_clip_distances, pAllocator,
+                                    fs_clip_distances, linked_fs, pAllocator,
                                     &shaders_out[i]);
 
       if (result != VK_SUCCESS)
@@ -2849,6 +3080,13 @@ panvk_deserialize_shader(struct vk_device *vk_dev, struct blob_reader *blob,
          panvk_shader_destroy(vk_dev, &shader->vk, pAllocator);
          return vk_error(device, VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT);
       }
+   } else if (shader->vk.stage == MESA_SHADER_TESS_CTRL ||
+              shader->vk.stage == MESA_SHADER_TESS_EVAL) {
+      blob_copy_bytes(blob, &shader->tess_info, sizeof(shader->tess_info));
+      if (blob->overrun) {
+         panvk_shader_destroy(vk_dev, &shader->vk, pAllocator);
+         return vk_error(device, VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT);
+      }
    }
 
    if (shader->vk.stage == MESA_SHADER_VERTEX) {
@@ -3001,6 +3239,9 @@ panvk_shader_serialize(struct vk_device *vk_dev,
    if (shader->vk.stage == MESA_SHADER_GEOMETRY) {
       blob_write_bytes(blob, &shader->gs_info, sizeof(shader->gs_info));
       blob_write_uint8(blob, shader->is_passthrough_gs ? 1 : 0);
+   } else if (shader->vk.stage == MESA_SHADER_TESS_CTRL ||
+              shader->vk.stage == MESA_SHADER_TESS_EVAL) {
+      blob_write_bytes(blob, &shader->tess_info, sizeof(shader->tess_info));
    }
 
    if (shader->vk.stage == MESA_SHADER_VERTEX) {
@@ -3588,7 +3829,7 @@ create_shader(struct panvk_device *dev, nir_shader *nir,
 
    struct vk_shader *vk_shader;
    VkResult result = panvk_compile_shader(dev, &info, NULL, vs_varying_layout,
-                                          NULL, 0, NULL, &vk_shader);
+                                          NULL, 0, NULL, NULL, &vk_shader);
    if (result != VK_SUCCESS)
       return result;
 
@@ -3759,7 +4000,8 @@ panvk_per_arch(create_clip_distance_fs)(struct panvk_device *dev,
    struct vk_shader *vk_shader;
    VkResult result =
       panvk_compile_shader(dev, &info, NULL, NULL, NULL,
-                           PANVK_FS_CLIP_DISTANCES_DYNAMIC, NULL, &vk_shader);
+                           PANVK_FS_CLIP_DISTANCES_DYNAMIC, NULL, NULL,
+                           &vk_shader);
    panvk_per_arch(compiler_unlock)();
    ralloc_free(b.shader);
 

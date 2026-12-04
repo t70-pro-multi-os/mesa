@@ -23,6 +23,7 @@
 #include "vk_format.h"
 #include "vk_meta.h"
 #include "poly/geometry.h"
+#include "poly/tessellator.h"
 #include "util/u_tristate.h"
 
 #include "pan_fb.h"
@@ -231,6 +232,9 @@ struct panvk_cmd_graphics_state {
 
       struct poly_geometry_params gp;
       uint64_t gp_addr;
+
+      struct poly_tess_params tp;
+      uint64_t tp_addr;
    } poly;
 
    struct {
@@ -384,7 +388,7 @@ panvk_gfx_state_get_hw_vs(const struct panvk_cmd_graphics_state *gfx)
    if (gfx->gs.shader)
       return panvk_rast_gs_variant(gfx->gs.shader);
    else if (gfx->tes.shader)
-      UNREACHABLE("Tessellation not yet supported");
+      return panvk_hw_tes_variant(gfx->tes.shader);
    else
       return panvk_hw_vs_variant(gfx->vs.shader);
 }

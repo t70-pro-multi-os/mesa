@@ -168,6 +168,10 @@ struct panvk_graphics_sysvals {
       /* Address of geometry param buffer if GS is used, else 0 */
       uint64_t geometry_params;
 
+      /* Address of tessellation param buffer if tessellation shaders are
+       * used, else 0 */
+      uint64_t tess_params;
+
       /* Pipeline statistics queries. This is a base address with flags. */
       uint64_t pipeline_stats;
       VkQueryPipelineStatisticFlags pipeline_stats_flags;
@@ -583,11 +587,79 @@ enum panvk_gs_variant {
    PANVK_GS_VARIANTS,
 };
 
+enum panvk_tes_variant {
+   /* Hardware vertex shader, fed by the tessellator. It is the last stage in
+    * front of the rasterizer. */
+   PANVK_TES_VARIANT_HW,
+
+   /* Compute shader, run in front of a geometry shader for each index of
+    * the draws the tessellator generates. Only compiled when a geometry
+    * shader may follow. */
+   PANVK_TES_VARIANT_SW,
+
+   PANVK_TES_VARIANTS,
+};
+
+/* What a tessellation shader declares about the tessellator. Each execution
+ * mode may come from the control shader, the evaluation shader or both, with
+ * the same value then: the modes of the two stages are merged when they are
+ * drawn with. Unspecified modes are zero. */
+struct panvk_tess_info {
+   /* enum tess_primitive_mode */
+   uint8_t mode;
+
+   /* enum gl_tess_spacing */
+   uint8_t spacing;
+
+   bool points;
+   bool ccw;
+};
+static_assert(sizeof(struct panvk_tess_info) == 4,
+              "struct panvk_tess_info has no padding, it is serialized");
+
+static inline struct panvk_tess_info
+panvk_tess_info_merge(struct panvk_tess_info a, struct panvk_tess_info b)
+{
+   static_assert(TESS_PRIMITIVE_UNSPECIFIED == 0, "zero state");
+   static_assert(TESS_SPACING_UNSPECIFIED == 0, "zero state");
+
+   return (struct panvk_tess_info){
+      .mode = a.mode | b.mode,
+      .spacing = a.spacing | b.spacing,
+      .points = a.points || b.points,
+      .ccw = a.ccw || b.ccw,
+   };
+}
+
+/* Tessellation shaders only. The tcs_* fields describe the output buffer of
+ * a tessellation control shader (see poly_tcs_out_stride()), and are zero for
+ * an evaluation shader. */
+struct panvk_shader_tess_info {
+   struct panvk_tess_info info;
+
+   /* Vertices of an output patch */
+   uint32_t tcs_output_patch_size;
+
+   /* Number of per-patch output slots, tessellation levels not included */
+   uint32_t tcs_nr_patch_outputs;
+
+   /* Size of the outputs of a patch, in bytes */
+   uint32_t tcs_output_stride;
+
+   /* Bitfield of the per-vertex outputs */
+   uint64_t tcs_per_vertex_outputs;
+};
+static_assert(sizeof(struct panvk_shader_tess_info) == 24,
+              "struct panvk_shader_tess_info has no padding, it is serialized");
+
 struct panvk_shader {
    struct vk_shader vk;
 
    struct panvk_shader_desc_info desc_info;
-   struct poly_gs_info gs_info;
+   union {
+      struct poly_gs_info gs_info;
+      struct panvk_shader_tess_info tess_info;
+   };
 
    /* For a vertex shader that captures transform feedback: the key of the
     * geometry shader that does it when no other stage follows, see
@@ -609,6 +681,9 @@ panvk_shader_num_variants(mesa_shader_stage stage)
    if (stage == MESA_SHADER_VERTEX)
       return PANVK_VS_VARIANTS;
 
+   if (stage == MESA_SHADER_TESS_EVAL)
+      return PANVK_TES_VARIANTS;
+
    if (stage == MESA_SHADER_GEOMETRY)
       return PANVK_GS_VARIANTS;
 
@@ -618,6 +693,11 @@ panvk_shader_num_variants(mesa_shader_stage stage)
 static const char *panvk_vs_shader_variant_name[] = {
    [PANVK_VS_VARIANT_HW] = "Hardware",
    [PANVK_VS_VARIANT_SW] = "Software",
+};
+
+static const char *panvk_tes_variant_name[] = {
+   [PANVK_TES_VARIANT_HW] = "Hardware",
+   [PANVK_TES_VARIANT_SW] = "Software",
 };
 
 static const char *panvk_gs_variant_name[] = {
@@ -638,6 +718,11 @@ panvk_shader_variant_name(const struct panvk_shader *shader,
    if (shader->vk.stage == MESA_SHADER_VERTEX) {
       assert(i < ARRAY_SIZE(panvk_vs_shader_variant_name));
       return panvk_vs_shader_variant_name[i];
+   }
+
+   if (shader->vk.stage == MESA_SHADER_TESS_EVAL) {
+      assert(i < ARRAY_SIZE(panvk_tes_variant_name));
+      return panvk_tes_variant_name[i];
    }
 
    if (shader->vk.stage == MESA_SHADER_GEOMETRY) {
@@ -674,6 +759,33 @@ panvk_sw_vs_variant(const struct panvk_shader *shader)
    assert(shader);
    assert(shader->vk.stage == MESA_SHADER_VERTEX);
    return &shader->variants[PANVK_VS_VARIANT_SW];
+}
+
+static inline const struct panvk_shader_variant *
+panvk_hw_tes_variant(const struct panvk_shader *shader)
+{
+   assert(shader);
+   assert(shader->vk.stage == MESA_SHADER_TESS_EVAL);
+   return &shader->variants[PANVK_TES_VARIANT_HW];
+}
+
+static inline const struct panvk_shader_variant *
+panvk_sw_tes_variant(const struct panvk_shader *shader)
+{
+   assert(shader);
+   assert(shader->vk.stage == MESA_SHADER_TESS_EVAL);
+   return &shader->variants[PANVK_TES_VARIANT_SW];
+}
+
+/* The tessellator modes of a pipeline with these two tessellation shaders. */
+static inline struct panvk_tess_info
+panvk_shader_merged_tess_info(const struct panvk_shader *tcs,
+                              const struct panvk_shader *tes)
+{
+   assert(tcs->vk.stage == MESA_SHADER_TESS_CTRL);
+   assert(tes->vk.stage == MESA_SHADER_TESS_EVAL);
+
+   return panvk_tess_info_merge(tcs->tess_info.info, tes->tess_info.info);
 }
 
 static const struct panvk_shader_variant *
