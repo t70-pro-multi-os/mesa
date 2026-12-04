@@ -831,9 +831,15 @@ panvk_per_arch(jm_tess_stage_draws)(struct panvk_cmd_buffer *cmdbuf,
       tess_select_draw(cmdbuf, chain, i);
 
       if (chain->gs) {
+         ASSERTED const unsigned first_job = panvk_jm_last_job(batch);
+
          result = tess_stage_gs(cmdbuf, chain, i);
          if (result != VK_SUCCESS)
             break;
+
+         /* What jm_tess_prepare_params() reserved for the stages. */
+         assert(panvk_jm_last_job(batch) - first_job <=
+                panvk_jm_job_slots(PANVK_JM_TESS_GS_JOBS_PER_DRAW));
       } else {
          chain->draw.info.indirect.buffer_dev_addr =
             tess->out_draws +
