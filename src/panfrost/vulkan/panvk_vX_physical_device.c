@@ -63,6 +63,15 @@ has_transform_feedback(const struct panvk_instance *instance)
    return PAN_ARCH == 9 && has_geometry_shaders(instance);
 }
 
+/* Tessellation is emulated with compute jobs in front of the draw, which only
+ * the v9 draw path has a job chain for (jm/panvk_cmd_tess.h). It shares that
+ * chain with geometry shaders, and the option that enables them. */
+static bool
+has_tessellation_shaders(const struct panvk_instance *instance)
+{
+   return PAN_ARCH == 9 && instance->drirc.misc.enable_gs_xfb;
+}
+
 void
 panvk_per_arch(get_physical_device_extensions)(
    const struct panvk_instance *instance,
@@ -347,7 +356,7 @@ panvk_per_arch(get_physical_device_features)(
       .imageCubeArray = true,
       .independentBlend = true,
       .geometryShader = has_geometry_shaders(instance),
-      .tessellationShader = false,
+      .tessellationShader = has_tessellation_shaders(instance),
       .sampleRateShading = true,
       .dualSrcBlend = true,
       .logicOp = true,
@@ -379,7 +388,7 @@ panvk_per_arch(get_physical_device_features)(
          instance->drirc.misc.force_enable_shader_atomics,
       .fragmentStoresAndAtomics = true,
       .shaderTessellationAndGeometryPointSize =
-        has_geometry_shaders(instance),
+        has_geometry_shaders(instance) || has_tessellation_shaders(instance),
       .shaderImageGatherExtended = true,
       .shaderStorageImageExtendedFormats = true,
       .shaderStorageImageMultisample = false,
@@ -586,10 +595,12 @@ panvk_per_arch(get_physical_device_features)(
       /* VK_EXT_extended_dynamic_state2 */
       .extendedDynamicState2 = true,
       .extendedDynamicState2LogicOp = true,
-      .extendedDynamicState2PatchControlPoints = false,
+      .extendedDynamicState2PatchControlPoints =
+         has_tessellation_shaders(instance),
 
       /* VK_EXT_extended_dynamic_state3 */
-      .extendedDynamicState3TessellationDomainOrigin = false,
+      .extendedDynamicState3TessellationDomainOrigin =
+         has_tessellation_shaders(instance),
       .extendedDynamicState3DepthClampEnable = true,
       .extendedDynamicState3PolygonMode = false,
       .extendedDynamicState3RasterizationSamples = true,
@@ -1532,6 +1543,21 @@ panvk_per_arch(get_physical_device_properties)(
    snprintf(properties->driverName, VK_MAX_DRIVER_NAME_SIZE, "panvk");
    snprintf(properties->driverInfo, VK_MAX_DRIVER_INFO_SIZE,
             "Mesa " PACKAGE_VERSION MESA_GIT_SHA1);
+
+   if (has_tessellation_shaders(instance)) {
+      /* The tessellator of src/poly. */
+      properties->maxTessellationGenerationLevel = 64;
+      /* One thread of a workgroup per vertex of the output patch. */
+      properties->maxTessellationPatchSize = 32;
+      /* 32 vec4 varyings between stages, like maxVertexOutputComponents,
+       * and 30 vec4 per-patch outputs next to the tessellation levels. */
+      properties->maxTessellationControlPerVertexInputComponents = 128;
+      properties->maxTessellationControlPerVertexOutputComponents = 128;
+      properties->maxTessellationControlPerPatchOutputComponents = 120;
+      properties->maxTessellationControlTotalOutputComponents = 4096;
+      properties->maxTessellationEvaluationInputComponents = 128;
+      properties->maxTessellationEvaluationOutputComponents = 128;
+   }
 
    if (has_geometry_shaders(instance)) {
       properties->maxGeometryShaderInvocations = 32;
