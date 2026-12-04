@@ -257,8 +257,8 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_vertex_attribute_divisor = true,
       .EXT_vertex_attribute_robustness = true,
       .EXT_vertex_input_dynamic_state = true,
-      .EXT_ycbcr_2plane_444_formats = PAN_ARCH >= 10,
-      .EXT_ycbcr_image_arrays = PAN_ARCH >= 10,
+      .EXT_ycbcr_2plane_444_formats = PAN_ARCH >= 9,
+      .EXT_ycbcr_image_arrays = PAN_ARCH >= 9,
       .EXT_zero_initialize_device_memory = true,
       .EXT_inline_uniform_block = true,
       .ANDROID_external_format_resolve = has_gralloc && PAN_ARCH >= 10,
@@ -741,10 +741,10 @@ panvk_per_arch(get_physical_device_features)(
       .formatRgba10x6WithoutYCbCrSampler = PAN_ARCH >= 11,
 
       /* VK_EXT_ycbcr_2plane_444_formats */
-      .ycbcr2plane444Formats = PAN_ARCH >= 10,
+      .ycbcr2plane444Formats = PAN_ARCH >= 9,
 
       /* VK_EXT_ycbcr_image_arrays */
-      .ycbcrImageArrays = PAN_ARCH >= 10,
+      .ycbcrImageArrays = PAN_ARCH >= 9,
 
       /* VK_EXT_legacy_dithering */
       .legacyDithering = true,
