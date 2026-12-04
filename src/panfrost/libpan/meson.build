@@ -13,6 +13,7 @@ libpan_shader_files = files(
   'pipeline_stats.cl',
   'jm_predicate.cl',
   'crc.cl',
+  'xfb.cl',
 )
 
 idep_libpan_per_arch = {}

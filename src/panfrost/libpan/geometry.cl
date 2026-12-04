@@ -76,11 +76,16 @@ panlib_gs_setup_indirect(global struct poly_vertex_params *vp /* output */,
  *                dispatched as gp->grid[0..2] workgroups too
  *    pre_gs_job  COMPUTE job of the pre-GS kernel, whose size is fixed: it
  *                is only enabled or disabled
+ *    xfb_job     COMPUTE job of the transform feedback variant of the
+ *                geometry shader, dispatched as one workgroup per vertex
+ *                and instance of gp->draw
  *
  * Any can be null if the stage has nothing to run. A job with no workgroup
  * is turned into a Null job, and so are all the jobs if the predicate fails
- * (see panlib_jm_predicate_pass()); the parameters are left alone then,
- * whoever draws from gp->draw is given the same predicate.
+ * (see panlib_jm_predicate_pass()). The parameters are left alone then, but
+ * for gp->input_primitives, which is zeroed: panlib_gs_prefix_sum is not
+ * patched, and the count buffer the parameters name belongs to an earlier
+ * run of the batch. Whoever draws from gp->draw is given the same predicate.
  *
  * The draw itself is not patched here: gp->draw is a draw command for
  * panlib_draw_indirect_array_helper, which has to wait for the job that runs
@@ -110,6 +115,7 @@ panlib_gs_setup_indirect_jm(global struct poly_vertex_params *vp /* output */,
                             global uint8_t *gs_job,
                             global uint8_t *count_job,
                             global uint8_t *pre_gs_job,
+                            global uint8_t *xfb_job,
                             uint64_t pred_addr, uint32_t pred_inverted)
 {
    if (!panlib_jm_predicate_pass(pred_addr, pred_inverted)) {
@@ -121,6 +127,9 @@ panlib_gs_setup_indirect_jm(global struct poly_vertex_params *vp /* output */,
          panlib_jm_job_set_enabled(count_job, MALI_JOB_TYPE_COMPUTE, false);
       if (pre_gs_job)
          panlib_jm_job_set_enabled(pre_gs_job, MALI_JOB_TYPE_COMPUTE, false);
+      if (xfb_job)
+         panlib_jm_job_set_enabled(xfb_job, MALI_JOB_TYPE_COMPUTE, false);
+      gp->input_primitives = 0;
       return;
    }
 
@@ -145,5 +154,32 @@ panlib_gs_setup_indirect_jm(global struct poly_vertex_params *vp /* output */,
 
    if (pre_gs_job)
       panlib_jm_job_set_enabled(pre_gs_job, MALI_JOB_TYPE_COMPUTE, true);
+
+   if (xfb_job) {
+      panlib_jm_patch_compute_job(xfb_job, gp->draw.vertex_count,
+                                  gp->draw.instance_count, 1);
+   }
+}
+
+/* Workgroup size of panlib_gs_prefix_sum: as many subgroups as a subgroup
+ * has lanes, which is the most poly_work_group_scan_inclusive_add() can
+ * take. */
+#define PANLIB_GS_PREFIX_SUM_WG_SIZE 256
+
+/* Prefix sum of the count buffer of a geometry shader: the count variant
+ * leaves the number of primitives each input primitive emits, the pre-GS
+ * kernel and the transform feedback variant want the number emitted up to
+ * and including each input primitive. Dispatch with one workgroup per word
+ * of a count (poly_gs_info::count_words). An empty draw has no count buffer
+ * and nothing is read; the setup kernel of a draw sized by the GPU makes
+ * the draw empty when its predicate fails. */
+KERNEL(PANLIB_GS_PREFIX_SUM_WG_SIZE)
+panlib_gs_prefix_sum(constant struct poly_geometry_params *gp)
+{
+   local uint scratch[PANLIB_GS_PREFIX_SUM_WG_SIZE / 16];
+
+   poly_prefix_sum(scratch, gp->count_buffer, gp->input_primitives,
+                   gp->count_buffer_stride / 4, cl_group_id.x,
+                   PANLIB_GS_PREFIX_SUM_WG_SIZE);
 }
 #endif
