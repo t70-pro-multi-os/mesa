@@ -107,6 +107,7 @@
 #include "genxml/gen_macros.h"
 
 #include "panvk_buffer.h"
+#include "panvk_clip_distance.h"
 #include "panvk_cmd_alloc.h"
 #include "panvk_cmd_buffer.h"
 #include "panvk_cmd_desc_state.h"
@@ -1118,6 +1119,7 @@ fill_dcd_key(struct panvk_cmd_buffer *cmdbuf,
       key->fs_spd = panvk_priv_mem_dev_addr(fs->spd);
       key->fs_fau = fs_fau;
       key->fs_fau_count = fs->fau.total_count;
+      key->fs_clips = panvk_per_arch(jm_clip_distance_active)(draw->hw_vs, fs);
    }
 }
 
@@ -1174,8 +1176,18 @@ pack_dcd(struct panvk_cmd_buffer *cmdbuf,
              (roa & (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)))
             zs_read = PAN_EARLYZS_ZS_TILEBUF_READ_NO_OPT;
 
+         /* A shader that only changes coverage for clip distances is,
+          * behind a vertex stage that writes none, the shader it would be
+          * without them: see jm/panvk_clip_distance.h. Forward pixel kill
+          * is possible if nothing else than that prevents it. */
+         const bool inert_clip = fs->fs.clip_is_only_kill && !key->fs_clips;
+         const bool can_fpk =
+            fs->info.fs.can_fpk ||
+            (inert_clip && !fs->info.fs.writes_depth &&
+             !fs->info.fs.writes_stencil && !fs->info.fs.outputs_read);
+
          cfg.flags_0.allow_forward_pixel_to_kill =
-            fs->info.fs.can_fpk && !(rt_mask & ~rt_written) &&
+            can_fpk && !(rt_mask & ~rt_written) &&
             !(rt_read & rt_written) && !alpha_to_coverage &&
             !cmdbuf->state.gfx.cb.info.any_dest_read &&
             !(roa & VK_IMAGE_ASPECT_COLOR_BIT);
@@ -1185,9 +1197,16 @@ pack_dcd(struct panvk_cmd_buffer *cmdbuf,
 
          bool oq = key->occlusion_mode != MALI_OCCLUSION_MODE_DISABLED;
          struct pan_earlyzs_state earlyzs =
-            pan_earlyzs_get(fs->fs.earlyzs_lut, writes_z || writes_s || oq,
-                            alpha_to_coverage, ds_test_always_passes(cmdbuf),
-                            zs_read);
+            pan_earlyzs_get(inert_clip ? fs->fs.earlyzs_lut_no_clip
+                                       : fs->fs.earlyzs_lut,
+                            writes_z || writes_s || oq, alpha_to_coverage,
+                            ds_test_always_passes(cmdbuf), zs_read);
+
+         /* A clipped sample must not update depth, stencil or the
+          * occlusion counter, even if the shader asks for early fragment
+          * tests, see jm/panvk_clip_distance.h. */
+         if (key->fs_clips && (writes_z || writes_s || oq))
+            earlyzs.update = MALI_PIXEL_KILL_FORCE_LATE;
 
          cfg.flags_0.pixel_kill_operation = (enum mali_pixel_kill)earlyzs.kill;
          cfg.flags_0.zs_update_operation = (enum mali_pixel_kill)earlyzs.update;
@@ -1202,9 +1221,10 @@ pack_dcd(struct panvk_cmd_buffer *cmdbuf,
             dyns->ms.rasterization_samples > 1;
 
          /* Unlike Bifrost, alpha-to-coverage must be included here. */
-         cfg.flags_0.shader_modifies_coverage = fs->info.fs.writes_coverage ||
-                                                fs->info.fs.can_discard ||
-                                                alpha_to_coverage;
+         cfg.flags_0.shader_modifies_coverage =
+            ((fs->info.fs.writes_coverage || fs->info.fs.can_discard) &&
+             !inert_clip) ||
+            alpha_to_coverage;
 
          cfg.blend = key->blend;
          cfg.blend_count = key->blend_count;
@@ -1936,6 +1956,11 @@ panvk_per_arch(jm_draw_prepare)(struct panvk_cmd_buffer *cmdbuf,
    /* Valhall only has memory-allocated IDVS on JM. */
    assert(vs->info.vs.idvs ||
           !panvk_priv_mem_check_alloc(vs->spds.pos_triangles));
+
+   /* Nothing is clipped if nothing is rasterized. */
+   if (!draw->skip_raster &&
+       panvk_per_arch(jm_clip_distance_bind_fs)(cmdbuf, vs) != VK_SUCCESS)
+      return false;
 
    /* Needs to be done before get_fs() is called because it depends on
     * fs.required being initialized. */

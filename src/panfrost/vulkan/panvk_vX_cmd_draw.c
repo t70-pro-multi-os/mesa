@@ -1040,6 +1040,9 @@ panvk_per_arch(cmd_prepare_draw_sysvals)(struct panvk_cmd_buffer *cmdbuf,
 
 #if PAN_ARCH == 9
    panvk_per_arch(cmd_prepare_vs_robust2_sysvals)(cmdbuf, dirty_sysvals);
+
+   set_gfx_sysval(cmdbuf, dirty_sysvals, fs.clip_distance_mask,
+                  BITFIELD_MASK(get_hw_vs(cmdbuf)->vs.clip_distance_count));
 #endif
 
    /* We mask the dirty sysvals by the shader usage, and only flag

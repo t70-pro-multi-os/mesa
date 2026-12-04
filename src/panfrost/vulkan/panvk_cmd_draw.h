@@ -414,8 +414,20 @@ fs_required(const struct panvk_cmd_graphics_state *state,
       return false;
 
    /* If we generally have side effects */
+#if PAN_ARCH == 9
+   /* Writes to memory and discards. The discards and the sample mask of
+    * clip distances don't count with a vertex stage that writes none. */
+   const bool kills =
+      !panvk_fs_clip_is_inert(fs, panvk_gfx_state_get_hw_vs(state));
+
+   if (fs_info->writes_global || (kills && fs_info->fs.can_discard))
+      return true;
+#else
+   const bool kills = true;
+
    if (fs_info->fs.sidefx)
       return true;
+#endif
 
    /* If colour is written we need to execute */
    for (unsigned i = 0; i < cb->attachment_count; ++i) {
@@ -433,7 +445,8 @@ fs_required(const struct panvk_cmd_graphics_state *state,
    /* If the sample mask is updated, we need to run the fragment shader,
     * otherwise the fixed-function depth/stencil results will apply to all
     * samples. */
-   if (fs_info->outputs_written & BITFIELD64_BIT(FRAG_RESULT_SAMPLE_MASK))
+   if (kills &&
+       (fs_info->outputs_written & BITFIELD64_BIT(FRAG_RESULT_SAMPLE_MASK)))
       return true;
 
    /* If depth is written and not implied we need to execute.

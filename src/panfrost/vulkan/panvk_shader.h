@@ -204,6 +204,12 @@ struct panvk_graphics_sysvals {
 
    struct {
       aligned_u64 blend_descs[MAX_RTS];
+#if PAN_ARCH == 9
+      /* The clip distances the hardware vertex stage of the draw writes, one
+       * bit each, for the fragment shaders that are compiled without it,
+       * see jm/panvk_clip_distance.h. */
+      uint32_t clip_distance_mask;
+#endif
    } fs;
 
    struct panvk_input_attachment_info iam[INPUT_ATTACHMENT_MAP_SIZE];
@@ -485,7 +491,30 @@ struct panvk_shader_variant {
          uint32_t tile_image_color_read;
          bool tile_image_z_read;
          bool tile_image_s_read;
+#if PAN_ARCH == 9
+         /* The shader discards the fragments with a negative clip distance,
+          * and, for the second, was made to do only that, see
+          * jm/panvk_clip_distance.h. */
+         bool clip_distances;
+         bool clip_distances_only;
+
+         /* The shader tests the clip distances of fs.clip_distance_mask and
+          * has no discard and no sample mask output of its own: with a
+          * vertex stage that writes no clip distance it leaves the coverage
+          * alone, and earlyzs_lut_no_clip is its early-ZS table. */
+         bool clip_is_only_kill;
+         struct pan_earlyzs_lut earlyzs_lut_no_clip;
+#endif
       } fs;
+
+#if PAN_ARCH == 9
+      /* Variants that feed the rasterizer. */
+      struct {
+         /* Number of clip distances written, which are the first components
+          * of VARYING_SLOT_CLIP_DIST0 and VARYING_SLOT_CLIP_DIST1. */
+         uint8_t clip_distance_count;
+      } vs;
+#endif
    };
 
    struct panvk_shader_fau_info fau;
@@ -687,6 +716,18 @@ panvk_xfb_gs_variant(const struct panvk_shader *shader)
    return &shader->variants[PANVK_GS_VARIANT_XFB];
 }
 
+#if PAN_ARCH == 9
+/* Whether the discards and the sample mask of a fragment shader are those
+ * of clip distances that hw_vs, the variant that feeds the rasterizer,
+ * doesn't write, see jm/panvk_clip_distance.h. */
+static inline bool
+panvk_fs_clip_is_inert(const struct panvk_shader_variant *fs,
+                       const struct panvk_shader_variant *hw_vs)
+{
+   return fs->fs.clip_is_only_kill && hw_vs->vs.clip_distance_count == 0;
+}
+#endif
+
 static inline uint64_t
 panvk_shader_variant_get_dev_addr(const struct panvk_shader_variant *shader)
 {
@@ -784,6 +825,11 @@ const struct panvk_shader *panvk_per_arch(get_passthrough_gs)(
    enum mesa_prim prim);
 
 void panvk_per_arch(cleanup_passthrough_gs_cache)(struct panvk_device *dev);
+
+/* A fragment shader that discards the fragments with a negative clip
+ * distance and does nothing else, see jm/panvk_clip_distance.h. */
+VkResult panvk_per_arch(create_clip_distance_fs)(
+   struct panvk_device *dev, struct panvk_shader **shader_out);
 #endif
 
 #endif

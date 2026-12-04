@@ -221,6 +221,9 @@ struct panvk_jm_draw_descs {
          enum mesa_prim reduced_prim;
          float min_z;
          float max_z;
+         /* The fragment shader clips the primitives of the hardware vertex
+          * stage, see jm/panvk_clip_distance.h. */
+         bool fs_clips;
       } key;
    } dcd;
 };

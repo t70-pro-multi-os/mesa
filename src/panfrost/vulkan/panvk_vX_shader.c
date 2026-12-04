@@ -22,6 +22,8 @@
 #include "panvk_shader.h"
 
 #if PAN_ARCH == 9
+#include "panvk_clip_distance.h"
+#include "panvk_meta.h"
 #include "panvk_robust2.h"
 #endif
 
@@ -932,6 +934,19 @@ panvk_preprocess_nir(struct vk_physical_device *vk_pdev,
    pan_preprocess_nir(nir, PAN_ARCH);
 }
 
+#if PAN_ARCH == 9
+/* Whether the pipeline state tells that the draws of a fragment shader have
+ * one sample. */
+static bool
+fs_is_single_sample(const struct vk_graphics_pipeline_state *state)
+{
+   return state && state->ms &&
+          !BITSET_TEST(state->dynamic,
+                       MESA_VK_DYNAMIC_MS_RASTERIZATION_SAMPLES) &&
+          state->ms->rasterization_samples == 1;
+}
+#endif
+
 static void
 panvk_hash_state(struct vk_physical_device *device,
                  const struct vk_graphics_pipeline_state *state,
@@ -957,6 +972,22 @@ panvk_hash_state(struct vk_physical_device *device,
       if (state->ial)
          _mesa_blake3_update(&blake3_ctx, state->ial, sizeof(*state->ial));
    }
+
+#if PAN_ARCH == 9
+   /* A fragment shader that is compiled alone tests clip distances if the
+    * feature is enabled, see jm/panvk_clip_distance.h. */
+   if (stages & VK_SHADER_STAGE_FRAGMENT_BIT) {
+      const bool clip_distance = enabled_features->shaderClipDistance;
+      _mesa_blake3_update(&blake3_ctx, &clip_distance, sizeof(clip_distance));
+
+      /* And the test is another one for draws that have one sample. */
+      if (clip_distance) {
+         const bool single_sample = fs_is_single_sample(state);
+         _mesa_blake3_update(&blake3_ctx, &single_sample,
+                             sizeof(single_sample));
+      }
+   }
+#endif
 
    _mesa_blake3_final(&blake3_ctx, blake3_out);
 }
@@ -1972,12 +2003,31 @@ remap_output_to_layout(nir_builder *b, nir_intrinsic_instr *intr, void *data)
    UNREACHABLE("Output without a slot in the layout");
 }
 
+#if PAN_ARCH == 9
+/* The early-ZS table of a fragment shader whose only changes of coverage are
+ * those of clip distances no vertex stage writes, see
+ * jm/panvk_clip_distance.h. */
+static void
+fs_init_no_clip_state(struct panvk_shader_variant *variant)
+{
+   if (!variant->fs.clip_is_only_kill)
+      return;
+
+   struct pan_shader_info info = variant->info;
+
+   info.fs.can_discard = false;
+   info.fs.writes_coverage = false;
+   variant->fs.earlyzs_lut_no_clip = pan_earlyzs_analyze(&info, PAN_ARCH);
+}
+#endif
+
 static VkResult
 panvk_compile_shader(struct panvk_device *dev,
                      struct vk_shader_compile_info *info,
                      const struct vk_graphics_pipeline_state *state,
                      const struct pan_varying_layout *vs_varying_layout,
                      const uint32_t *noperspective_varyings,
+                     unsigned fs_clip_distances,
                      const VkAllocationCallbacks *pAllocator,
                      struct vk_shader **shader_out)
 {
@@ -2026,6 +2076,11 @@ panvk_compile_shader(struct panvk_device *dev,
       const bool needs_compute_vs =
          (next_stage_mask & (VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT |
                              VK_SHADER_STAGE_GEOMETRY_BIT));
+
+#if PAN_ARCH == 9
+      shader->variants[PANVK_VS_VARIANT_HW].vs.clip_distance_count =
+         info->nir->info.clip_distance_array_size;
+#endif
 
       panvk_lower_nir(dev, info->nir, info->set_layout_count,
                       info->set_layouts, info->robustness,
@@ -2162,6 +2217,11 @@ panvk_compile_shader(struct panvk_device *dev,
 
       nir_shader *main = info->nir;
 
+#if PAN_ARCH == 9
+      shader->variants[PANVK_GS_VARIANT_RAST].vs.clip_distance_count =
+         main->info.clip_distance_array_size;
+#endif
+
       panvk_lower_nir(dev, main, info->set_layout_count,
                       info->set_layouts, info->robustness,
                       state, &shader->desc_info);
@@ -2295,6 +2355,17 @@ panvk_compile_shader(struct panvk_device *dev,
       if (state && state->ms && state->ms->sample_shading_enable)
          nir->info.fs.uses_sample_shading = true;
 
+#if PAN_ARCH == 9
+      bool clip_is_only_kill;
+      NIR_PASS(_, nir, panvk_per_arch(nir_lower_fs_clip_distance),
+               fs_clip_distances, fs_is_single_sample(state),
+               &clip_is_only_kill);
+      variant->fs.clip_distances = fs_clip_distances != 0;
+      variant->fs.clip_is_only_kill =
+         clip_is_only_kill &&
+         fs_clip_distances == PANVK_FS_CLIP_DISTANCES_DYNAMIC;
+#endif
+
       /* We need to lower input attachments before we lower descriptors */
       NIR_PASS(_, nir, panvk_per_arch(nir_lower_input_attachment_loads),
                state, &variant->fs.input_attachment_read);
@@ -2336,6 +2407,10 @@ panvk_compile_shader(struct panvk_device *dev,
          panvk_shader_destroy(&dev->vk, &shader->vk, pAllocator);
          return result;
       }
+
+#if PAN_ARCH == 9
+      fs_init_no_clip_state(variant);
+#endif
 
       #if PAN_ARCH >= 9
       /* LD_VAR_BUF[_IMM] has a fixed-size offset, when shaders overflow
@@ -2439,6 +2514,7 @@ compile_shaders(struct vk_device *vk_dev, uint32_t shader_count,
    struct panvk_device *dev = to_panvk_device(vk_dev);
    bool use_static_noperspective = false;
    uint32_t noperspective_varyings = 0;
+   unsigned fs_clip_distances = 0;
    VkResult result;
    int32_t i;
 
@@ -2466,6 +2542,19 @@ compile_shaders(struct vk_device *vk_dev, uint32_t shader_count,
       nir_shader *nir = infos[shader_count - 1].nir;
       noperspective_varyings = pan_nir_collect_noperspective_varyings_fs(nir);
       use_static_noperspective = true;
+
+#if PAN_ARCH == 9
+      /* The fragment shader clips, see jm/panvk_clip_distance.h: against the
+       * distances of the stage in front of it if this is the one it runs
+       * with, against those of whatever stage a draw pairs it with if not. */
+      if (shader_count > 1 && infos[shader_count - 2].next_stage_mask ==
+                                 VK_SHADER_STAGE_FRAGMENT_BIT) {
+         fs_clip_distances =
+            infos[shader_count - 2].nir->info.clip_distance_array_size;
+      } else if (enabled_features->shaderClipDistance) {
+         fs_clip_distances = PANVK_FS_CLIP_DISTANCES_DYNAMIC;
+      }
+#endif
    }
 
    /* Vulkan runtime passes us shaders in stage order */
@@ -2495,7 +2584,8 @@ compile_shaders(struct vk_device *vk_dev, uint32_t shader_count,
       }
 
       result = panvk_compile_shader(dev, &infos[i], state, vs_varying_layout,
-                                    noperspective_varyings_ptr, pAllocator,
+                                    noperspective_varyings_ptr,
+                                    fs_clip_distances, pAllocator,
                                     &shaders_out[i]);
 
       if (result != VK_SUCCESS)
@@ -2654,7 +2744,18 @@ panvk_deserialize_shader_variant(struct vk_device *vk_dev,
                       sizeof(shader->fs.tile_image_z_read));
       blob_copy_bytes(blob, &shader->fs.tile_image_s_read,
                       sizeof(shader->fs.tile_image_s_read));
+#if PAN_ARCH == 9
+      shader->fs.clip_distances = blob_read_uint8(blob);
+      shader->fs.clip_is_only_kill = blob_read_uint8(blob);
+      fs_init_no_clip_state(shader);
+#endif
       break;
+
+#if PAN_ARCH == 9
+   case MESA_SHADER_VERTEX:
+      shader->vs.clip_distance_count = blob_read_uint8(blob);
+      break;
+#endif
 
    default:
       break;
@@ -2851,7 +2952,17 @@ panvk_shader_serialize_variant(struct vk_device *vk_dev,
                        sizeof(shader->fs.tile_image_z_read));
       blob_write_bytes(blob, &shader->fs.tile_image_s_read,
                        sizeof(shader->fs.tile_image_s_read));
+#if PAN_ARCH == 9
+      blob_write_uint8(blob, shader->fs.clip_distances);
+      blob_write_uint8(blob, shader->fs.clip_is_only_kill);
+#endif
       break;
+
+#if PAN_ARCH == 9
+   case MESA_SHADER_VERTEX:
+      blob_write_uint8(blob, shader->vs.clip_distance_count);
+      break;
+#endif
 
    default:
       break;
@@ -3477,7 +3588,7 @@ create_shader(struct panvk_device *dev, nir_shader *nir,
 
    struct vk_shader *vk_shader;
    VkResult result = panvk_compile_shader(dev, &info, NULL, vs_varying_layout,
-                                          NULL, NULL, &vk_shader);
+                                          NULL, 0, NULL, &vk_shader);
    if (result != VK_SUCCESS)
       return result;
 
@@ -3614,5 +3725,54 @@ panvk_per_arch(get_passthrough_gs)(struct panvk_device *dev,
 
    simple_mtx_unlock(&dev->jm.passthrough_gs.lock);
    return gs;
+}
+
+VkResult
+panvk_per_arch(create_clip_distance_fs)(struct panvk_device *dev,
+                                        struct panvk_shader **shader_out)
+{
+   const struct vk_pipeline_robustness_state rs = {
+      .images = VK_PIPELINE_ROBUSTNESS_IMAGE_BEHAVIOR_DISABLED_EXT,
+      .storage_buffers = VK_PIPELINE_ROBUSTNESS_BUFFER_BEHAVIOR_DISABLED_EXT,
+      .uniform_buffers = VK_PIPELINE_ROBUSTNESS_BUFFER_BEHAVIOR_DISABLED_EXT,
+      .vertex_inputs = VK_PIPELINE_ROBUSTNESS_BUFFER_BEHAVIOR_DISABLED_EXT,
+   };
+   const enum panvk_meta_object_key_type key =
+      PANVK_META_OBJECT_KEY_CLIP_DISTANCE_FS;
+
+   nir_builder b = nir_builder_init_simple_shader(
+      MESA_SHADER_FRAGMENT,
+      pan_get_nir_shader_compiler_options(PAN_ARCH, MESA_SHADER_FRAGMENT,
+                                          false),
+      "panvk-clip-distance-fs");
+   PAN_NIR_SET_BLAKE3_INTERNAL(b.shader, &key);
+
+   struct vk_shader_compile_info info = {
+      .stage = MESA_SHADER_FRAGMENT,
+      .nir = b.shader,
+      .robustness = &rs,
+   };
+
+   panvk_per_arch(compiler_lock)();
+   panvk_preprocess_nir(dev->vk.physical, b.shader, &rs);
+
+   struct vk_shader *vk_shader;
+   VkResult result =
+      panvk_compile_shader(dev, &info, NULL, NULL, NULL,
+                           PANVK_FS_CLIP_DISTANCES_DYNAMIC, NULL, &vk_shader);
+   panvk_per_arch(compiler_unlock)();
+   ralloc_free(b.shader);
+
+   if (result != VK_SUCCESS)
+      return result;
+
+   struct panvk_shader *shader =
+      container_of(vk_shader, struct panvk_shader, vk);
+   struct panvk_shader_variant *variant =
+      (struct panvk_shader_variant *)panvk_shader_only_variant(shader);
+
+   variant->fs.clip_distances_only = true;
+   *shader_out = shader;
+   return VK_SUCCESS;
 }
 #endif
