@@ -54,3 +54,4 @@ VK_EXT_ycbcr_image_arrays on panvk/v9
 Vulkan 1.4 on panvk/v9
 12-bit YCbCr formats on panvk
 alphaToOne on panvk
+shaderClipDistance on panvk/v9
