@@ -209,8 +209,61 @@ emit_blend_desc(const struct pan_blend_state *state, uint8_t rt_idx,
 }
 
 static bool
+blend_factor_reads_src_alpha(enum pipe_blendfactor factor)
+{
+   switch (util_blendfactor_without_invert(factor)) {
+   case PIPE_BLENDFACTOR_SRC_ALPHA:
+   case PIPE_BLENDFACTOR_SRC_ALPHA_SATURATE:
+   case PIPE_BLENDFACTOR_SRC1_ALPHA:
+      return true;
+   default:
+      return false;
+   }
+}
+
+/* Alpha to one replaces the source alpha with one ahead of blending. The
+ * hardware has no working control for it, so the replacement is the job of a
+ * blend shader, which also turns on per-sample shading on multisampled
+ * targets. The shader is only needed when the replaced alpha is observable:
+ *
+ *  - Pure integer targets are not subject to alpha to one.
+ *  - A source alpha that is not stored, because the format has no alpha
+ *    channel or the alpha write is masked, only reaches the target through
+ *    the RGB blend factors. SRC_ALPHA and ONE_MINUS_SRC_ALPHA become ONE and
+ *    ZERO in the equation, which keeps it within reach of the fixed-function
+ *    unit. The other factors that read a source alpha keep the shader.
+ */
+static bool
+blend_apply_alpha_to_one(struct pan_blend_rt_state *rt, bool alpha_written)
+{
+   struct pan_blend_equation *eq = &rt->equation;
+
+   if (util_format_is_pure_integer(rt->format))
+      return false;
+
+   if (alpha_written && util_format_has_alpha(rt->format))
+      return true;
+
+   if (!eq->blend_enable)
+      return false;
+
+   if (eq->rgb_src_factor == PIPE_BLENDFACTOR_SRC_ALPHA)
+      eq->rgb_src_factor = PIPE_BLENDFACTOR_ONE;
+   else if (eq->rgb_src_factor == PIPE_BLENDFACTOR_INV_SRC_ALPHA)
+      eq->rgb_src_factor = PIPE_BLENDFACTOR_ZERO;
+
+   if (eq->rgb_dst_factor == PIPE_BLENDFACTOR_SRC_ALPHA)
+      eq->rgb_dst_factor = PIPE_BLENDFACTOR_ONE;
+   else if (eq->rgb_dst_factor == PIPE_BLENDFACTOR_INV_SRC_ALPHA)
+      eq->rgb_dst_factor = PIPE_BLENDFACTOR_ZERO;
+
+   return blend_factor_reads_src_alpha(eq->rgb_src_factor) ||
+          blend_factor_reads_src_alpha(eq->rgb_dst_factor);
+}
+
+static bool
 blend_needs_shader(const struct pan_blend_state *state, unsigned rt_idx,
-                   unsigned *ff_blend_constant)
+                   bool alpha_to_one_shader, unsigned *ff_blend_constant)
 {
    const struct pan_blend_rt_state *rt = &state->rts[rt_idx];
 
@@ -218,8 +271,7 @@ blend_needs_shader(const struct pan_blend_state *state, unsigned rt_idx,
    if (state->logicop_enable)
       return true;
 
-   /* alpha-to-one always requires a blend shader */
-   if (state->alpha_to_one)
+   if (alpha_to_one_shader)
       return true;
 
    /* If the output is opaque, we don't need a blend shader, no matter the
@@ -355,6 +407,11 @@ panvk_per_arch(blend_emit_descs)(struct panvk_cmd_buffer *cmdbuf,
       rt->equation.alpha_dst_factor =
          vk_blend_factor_to_pipe(cb->attachments[i].dst_alpha_blend_factor);
 
+      bool alpha_to_one_shader =
+         bs.alpha_to_one &&
+         blend_apply_alpha_to_one(rt, cb->attachments[i].write_mask &
+                                         VK_COLOR_COMPONENT_A_BIT);
+
       /* We have the format and the constants so we can optimize the blend
        * equation before we decide if we actually need a blend shader.
        */
@@ -362,7 +419,8 @@ panvk_per_arch(blend_emit_descs)(struct panvk_cmd_buffer *cmdbuf,
 
       blend_info->any_dest_read |= pan_blend_reads_dest(rt->equation);
 
-      if (blend_needs_shader(&bs, i, &ff_blend_constant)) {
+      if (blend_needs_shader(&bs, i, alpha_to_one_shader,
+                             &ff_blend_constant)) {
          nir_alu_type src0_type = fs_info->bifrost.blend[loc].type;
          nir_alu_type src1_type = fs_info->bifrost.blend_src1_type;
 
