@@ -18,3 +18,16 @@ libpoly_nir = static_library(
   dependencies: [idep_nir, idep_mesautil, idep_libpoly],
   build_by_default : false,
 )
+
+if with_tests
+  test(
+    'poly_nir_passthrough_gs',
+    executable(
+      'poly_nir_passthrough_gs_test',
+      'poly_nir_passthrough_gs_test.c',
+      link_with : libpoly_nir,
+      dependencies : [idep_nir, idep_mesautil],
+    ),
+    suite : ['poly', 'asahi', 'panfrost'],
+  )
+endif

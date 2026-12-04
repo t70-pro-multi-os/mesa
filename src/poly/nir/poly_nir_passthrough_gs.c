@@ -71,21 +71,34 @@ poly_nir_passthrough_gs(nir_builder *b, const void *key_)
          unsigned num_slots = 1;
          unsigned comps = key->output_components[loc];
 
-         /* We use combined, compact clip/cull */
-         if (loc == VARYING_SLOT_CLIP_DIST1 || loc == VARYING_SLOT_CULL_DIST1) {
-            adjusted_loc--;
-            offset = one;
-         }
+         /* Clip and cull distances are one combined array, four to a slot. */
+         const bool second_slot = loc == VARYING_SLOT_CLIP_DIST1 ||
+                                  loc == VARYING_SLOT_CULL_DIST1;
 
-         if (adjusted_loc == VARYING_SLOT_CLIP_DIST0 ||
-             adjusted_loc == VARYING_SLOT_CULL_DIST0) {
-            num_slots =
+         if (second_slot || loc == VARYING_SLOT_CLIP_DIST0 ||
+             loc == VARYING_SLOT_CULL_DIST0) {
+            const unsigned distances =
                key->cull_distance_array_size + key->clip_distance_array_size;
 
-            if (loc > adjusted_loc)
-               comps = num_slots - 4;
-            else
-               comps = MIN2(num_slots, 4);
+            if (second_slot) {
+               assert(distances > 4);
+               comps = distances - 4;
+            } else {
+               comps = MIN2(distances, 4);
+            }
+
+            /* With compact arrays the array is addressed as a whole: the
+             * location is that of its first slot, the offset selects the
+             * slot and num_slots is the number of distances. Without them
+             * each slot is an ordinary varying of its own. */
+            if (s->options->compact_arrays) {
+               num_slots = distances;
+
+               if (second_slot) {
+                  adjusted_loc--;
+                  offset = one;
+               }
+            }
          }
 
          nir_io_semantics sem = {
