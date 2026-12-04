@@ -100,6 +100,16 @@ struct poly_tess_params {
     * dynamically in the TES.
     */
    uint32_t ccw;
+
+   /* Unrolled ID of the patch that hardware vertex ID 0 belongs to. The
+    * vertex IDs of POLY_TES_MAX_PATCHES_PER_DRAW patches fit in 32 bits, and
+    * the tessellator lets the IDs of the patches after those wrap around: a
+    * driver that tessellates more patches at once draws them
+    * POLY_TES_MAX_PATCHES_PER_DRAW at a time, each draw with a copy of the
+    * parameters that says where it starts. Zero when the draw has them all.
+    */
+   uint32_t first_patch;
+   uint32_t _pad;
 } PACKED;
-static_assert(sizeof(struct poly_tess_params) == 34 * 4,
-              "struct poly_tess_params must be 34 words");
+static_assert(sizeof(struct poly_tess_params) == 36 * 4,
+              "struct poly_tess_params must be 36 words");

@@ -437,6 +437,12 @@ poly_tcs_out_stride(uint nr_patch_out, uint out_patch_size,
 /* In a tess eval shader, stride for hw vertex ID */
 #define POLY_TES_PATCH_ID_STRIDE 8192
 
+/* Number of patches whose hw vertex IDs are distinct 32-bit values, see
+ * poly_tess_params::first_patch.
+ */
+#define POLY_TES_MAX_PATCHES_PER_DRAW                                          \
+   ((UINT32_MAX / POLY_TES_PATCH_ID_STRIDE) + 1)
+
 static inline uint
 poly_compact_prim(enum mesa_prim prim)
 {

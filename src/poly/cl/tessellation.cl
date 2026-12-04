@@ -70,15 +70,15 @@ poly_tcs_out_address(constant struct poly_tess_params *p, uint patch_id,
 }
 
 static uint
-tes_unrolled_patch_id(uint raw_id)
+tes_unrolled_patch_id(constant struct poly_tess_params *p, uint raw_id)
 {
-   return raw_id / POLY_TES_PATCH_ID_STRIDE;
+   return p->first_patch + (raw_id / POLY_TES_PATCH_ID_STRIDE);
 }
 
 uint
 poly_tes_patch_id(constant struct poly_tess_params *p, uint raw_id)
 {
-   return tes_unrolled_patch_id(raw_id) % p->patches_per_instance;
+   return tes_unrolled_patch_id(p, raw_id) % p->patches_per_instance;
 }
 
 static uint
@@ -90,7 +90,7 @@ tes_vertex_id_in_patch(uint raw_id)
 float2
 poly_load_tess_coord(constant struct poly_tess_params *p, uint raw_id)
 {
-   uint patch = tes_unrolled_patch_id(raw_id);
+   uint patch = tes_unrolled_patch_id(p, raw_id);
    uint vtx = tes_vertex_id_in_patch(raw_id);
 
    global struct poly_tess_point *t =
@@ -107,7 +107,7 @@ uintptr_t
 poly_tes_in_address(constant struct poly_tess_params *p, uint raw_id, uint vtx_id,
                     gl_varying_slot location)
 {
-   uint patch = tes_unrolled_patch_id(raw_id);
+   uint patch = tes_unrolled_patch_id(p, raw_id);
 
    return poly_tcs_out_address(p, patch, vtx_id, location,
                                p->tcs_patch_constants, p->output_patch_size,
