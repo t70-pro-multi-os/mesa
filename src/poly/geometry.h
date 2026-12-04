@@ -512,12 +512,14 @@ static inline uint2
 poly_work_group_scan_inclusive_add(uint x, local uint *scratch)
 {
    uint sg_id = get_sub_group_id();
+   uint sg_size = get_sub_group_size();
+   uint num_sgs = get_num_sub_groups();
 
    /* Partial prefix sum of the subgroup */
    uint sg = sub_group_scan_inclusive_add(x);
 
    /* Reduction (sum) for the subgroup */
-   uint sg_sum = sub_group_broadcast(sg, 31);
+   uint sg_sum = sub_group_broadcast(sg, sg_size - 1);
 
    /* Write out all the subgroups sums */
    barrier(CLK_LOCAL_MEM_FENCE);
@@ -527,7 +529,8 @@ poly_work_group_scan_inclusive_add(uint x, local uint *scratch)
    /* Read all the subgroup sums. Thread T in subgroup G reads the sum of all
     * threads in subgroup T.
     */
-   uint other_sum = scratch[get_sub_group_local_id()];
+   uint sg_lid = get_sub_group_local_id();
+   uint other_sum = sg_lid < num_sgs ? scratch[sg_lid] : 0;
 
    /* Exclusive sum the subgroup sums to get the total before the current group,
     * which can be added to the total for the current group.
@@ -537,7 +540,7 @@ poly_work_group_scan_inclusive_add(uint x, local uint *scratch)
    uint prefix = base + sg;
 
    /* Reduce the workgroup using the prefix sum we already did */
-   uint reduction = sub_group_broadcast(other_sums + other_sum, 31);
+   uint reduction = sub_group_broadcast(other_sums + other_sum, num_sgs - 1);
 
    return (uint2)(prefix, reduction);
 }
