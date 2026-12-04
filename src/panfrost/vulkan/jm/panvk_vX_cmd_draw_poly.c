@@ -1448,6 +1448,7 @@ panvk_per_arch(jm_poly_draw)(struct panvk_cmd_buffer *cmdbuf,
       poly_stage_sw_vs,
       panvk_per_arch(jm_tess_stage_tcs),
       panvk_per_arch(jm_tess_stage_tessellate),
+      panvk_per_arch(jm_tess_stage_count_prims),
    };
 
    const poly_stage *stages = tess ? tess_stages : gs_stages;

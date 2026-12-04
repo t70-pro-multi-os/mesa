@@ -354,6 +354,47 @@ panlib_tess_setup_indirect_jm(global struct poly_tess_params *p /* output */,
    panlib_jm_patch_compute_job(tess_job, unrolled_patches, 1, 1);
 }
 
+/* Count what a tessellated draw without a geometry shader sends to the
+ * rasterizer: the primitives of the nr_draws draws the prefix sum wrote
+ * (draws, poly_tess_params::out_draws), lists of verts_per_prim vertices
+ * each. The sum is added to the reports of the counters that count them, null
+ * for those that are not counting: the primitives generated, and the
+ * clipping statistics, the clipper being given every primitive. Nothing is
+ * counted when the predicate fails: the draws are not written then.
+ *
+ * The reports are read, added to and written back without any protection:
+ * the job is queued with a job barrier, like the others that add to them.
+ *
+ * Dispatch with panlib_1d(1). */
+KERNEL(1)
+panlib_tess_count_prims(constant uint *draws, uint32_t nr_draws,
+                        uint32_t verts_per_prim,
+                        global uint64_t *prims_generated,
+                        global uint64_t *clipping_invocations,
+                        global uint64_t *clipping_primitives,
+                        uint64_t pred_addr, uint32_t pred_inverted)
+{
+   if (!panlib_jm_predicate_pass(pred_addr, pred_inverted))
+      return;
+
+   const uint32_t draw_words = sizeof(struct poly_indirect_draw) / 4;
+   uint64_t prims = 0;
+
+   for (uint32_t d = 0; d < nr_draws; d++) {
+      const uint32_t index_count = draws[d * draw_words];
+      const uint32_t instance_count = draws[(d * draw_words) + 1];
+
+      prims += (uint64_t)(index_count / verts_per_prim) * instance_count;
+   }
+
+   if (prims_generated)
+      *prims_generated += prims;
+   if (clipping_invocations)
+      *clipping_invocations += prims;
+   if (clipping_primitives)
+      *clipping_primitives += prims;
+}
+
 /* Size the geometry shader stages of a tessellated draw: what
  * panlib_gs_setup_indirect_jm does for an indirect draw, for one of the
  * draws the tessellator generated (draw, an element of

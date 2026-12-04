@@ -372,17 +372,21 @@ panvk_per_arch(jm_query_counter_add_gpu)(
  *
  *    clipping invocations         jm_query_count_draw() as well, all the
  *    clipping primitives          primitives of a draw reaching the clipper,
- *                                 unless a geometry shader is bound
+ *                                 unless a geometry shader or tessellation
+ *                                 shaders are bound
  *
  *    geometry shader invocations  the pre-GS kernel of the poly chain
  *    geometry shader primitives   (jm/panvk_cmd_poly.h), which also counts
  *                                 the clipping statistics of the draws that
- *                                 have a geometry shader
+ *                                 have a geometry shader. Those of a
+ *                                 tessellated draw without one are counted
+ *                                 by a kernel behind the tessellator
+ *                                 (jm_tess_stage_count_prims())
  *
  *    compute shader invocations   jm_query_count_dispatch()
  *
- *    tessellation control shader  zero: no tessellation shader can be bound
- *    patches, tessellation
+ *    tessellation control shader  nothing: the compute jobs of these
+ *    patches, tessellation        stages are not counted
  *    evaluation shader
  *    invocations
  *
@@ -522,8 +526,8 @@ panvk_per_arch(jm_query_count_draw)(struct panvk_cmd_buffer *cmd,
 {
    struct panvk_query_counter inactive = {0};
 
-   /* Behind a geometry shader the clipper sees what the geometry shader
-    * outputs, and the poly chain counts that. */
+   /* Behind a geometry shader or the tessellator, the clipper sees what
+    * that stage outputs, and the poly chain counts that. */
    const bool gs = panvk_jm_poly_needed(cmd);
 
    count_draw(
@@ -542,9 +546,10 @@ panvk_per_arch(jm_query_count_draw)(struct panvk_cmd_buffer *cmd,
                         VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT));
 
    /* Primitives generated (VK_EXT_primitives_generated_query): without a
-    * geometry shader, the primitives of vertex stream 0 are those input
-    * assembly makes, and the other streams get none. The poly chain counts
-    * what a geometry shader emits. */
+    * geometry shader or tessellation, the primitives of vertex stream 0 are
+    * those input assembly makes, and the other streams get none. The poly
+    * chain counts what a geometry shader emits or the tessellator
+    * generates. */
    if (!gs) {
       count_draw(cmd, info, first_draw, &inactive,
                  &cmd->state.queries.prims_generated[0], &inactive, &inactive,

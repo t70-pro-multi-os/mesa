@@ -47,9 +47,15 @@
  *                        of each patch go, the index buffer, and the draws
  *       tessellate       COMPUTE panlib_tess_<domain> again: the domain
  *                        points and the indices
+ *       [count prims]    COMPUTE panlib_tess_count_prims with a job
+ *                        barrier, when a query counts the primitives the
+ *                        tessellator generates and no geometry shader
+ *                        follows
  *       draws            for each generated draw:
  *                        COMPUTE panlib_draw_indirect_array_helper (SP),
- *                        d1 = tessellate, reading an element of
+ *                        d1 = the last compute job of the chain
+ *                        (tessellate, or the job that counts the
+ *                        primitives), reading an element of
  *                        poly_tess_params::out_draws
  *                        MALLOC_VERTEX per layer, d1 = helper
  *
@@ -62,7 +68,8 @@
  *                        heap, patches the five compute jobs below
  *       SW VS, TCS, count, prefix sum, tessellate
  *                        as above, all with d1 = setup, all but the last SP
- *       draws            as above
+ *       [count prims], draws
+ *                        as above
  *
  *    with a geometry shader, each generated draw becomes the input of its
  *    stages instead, which are those of an indirect draw in
@@ -204,6 +211,8 @@ VkResult panvk_per_arch(jm_tess_stage_setup_indirect)(
 VkResult panvk_per_arch(jm_tess_stage_tcs)(struct panvk_cmd_buffer *cmdbuf,
                                            struct panvk_jm_poly_chain *chain);
 VkResult panvk_per_arch(jm_tess_stage_tessellate)(
+   struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_poly_chain *chain);
+VkResult panvk_per_arch(jm_tess_stage_count_prims)(
    struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_poly_chain *chain);
 
 /* Last stage: the generated draws, each behind the geometry shader stages if

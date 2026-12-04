@@ -657,6 +657,62 @@ panvk_per_arch(jm_tess_stage_tessellate)(struct panvk_cmd_buffer *cmdbuf,
    return VK_SUCCESS;
 }
 
+VkResult
+panvk_per_arch(jm_tess_stage_count_prims)(struct panvk_cmd_buffer *cmdbuf,
+                                          struct panvk_jm_poly_chain *chain)
+{
+   const struct panvk_jm_query_state *queries = &cmdbuf->state.queries;
+   const struct panvk_jm_tess_chain *tess = &chain->tess;
+
+   /* Behind a geometry shader, the pre-GS kernel counts what that stage
+    * emits for each generated draw. */
+   if (chain->gs)
+      return VK_SUCCESS;
+
+   /* Without a geometry shader, the primitives of vertex stream 0 are those
+    * the tessellator generates, the other streams get none, and all of them
+    * reach the clipper. */
+   const struct panvk_query_counter *counters[] = {
+      &queries->prims_generated[0],
+      &queries->stats[util_logbase2(
+         VK_QUERY_PIPELINE_STATISTIC_CLIPPING_INVOCATIONS_BIT)],
+      &queries->stats[util_logbase2(
+         VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT)],
+   };
+
+   if (!panvk_query_counter_active(counters[0]) &&
+       !panvk_query_counter_active(counters[1]) &&
+       !panvk_query_counter_active(counters[2]))
+      return VK_SUCCESS;
+
+   /* The jobs of the setup stage are all queued: nothing is fetched early
+    * past this one. */
+   assert(chain->patched_jobs_left == 0);
+
+   const struct panvk_jm_predicate pred = panvk_jm_cmd_predicate(cmdbuf);
+   const struct panlib_tess_count_prims_args args = {
+      .draws = tess->out_draws,
+      .nr_draws = tess->draw_count,
+      .verts_per_prim =
+         mesa_vertices_per_prim(panvk_tess_output_prim(&tess->info)),
+      .prims_generated = counters[0]->gpu_report,
+      .clipping_invocations = counters[1]->gpu_report,
+      .clipping_primitives = counters[2]->gpu_report,
+      .pred_addr = pred.addr,
+      .pred_inverted = pred.inverted,
+   };
+
+   /* The kernel waits for the tessellator like the other jobs of the chain.
+    * The job barrier keeps it apart from the other jobs that add to the
+    * reports. */
+   struct panvk_precomp_ctx ctx = panvk_per_arch(precomp_cs)(cmdbuf);
+   panlib_tess_count_prims_struct(&ctx, panvk_jm_poly_kernel_grid(chain, 1),
+                                  PANLIB_BARRIER_JM_BARRIER, args);
+   panvk_jm_poly_job_queued(cmdbuf, chain);
+
+   return VK_SUCCESS;
+}
+
 /* Point the shaders that are prepared from now on to the parameters of
  * generated draw i: the hardware vertex stage of the draw, and with a
  * geometry shader the compute jobs of its stages, whose vertex parameters are
