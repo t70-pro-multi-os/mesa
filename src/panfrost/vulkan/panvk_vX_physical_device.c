@@ -53,6 +53,16 @@ has_multi_viewport(const struct panvk_instance *instance)
    return PAN_ARCH == 9 && instance->drirc.misc.enable_gs_xfb;
 }
 
+/* Transform feedback is captured by the geometry shader stage, which only
+ * the v9 draw path gives it (jm/panvk_vX_cmd_xfb.c): it comes with geometry
+ * shaders, behind the same option. Primitives generated queries count what
+ * that stage emits. */
+static bool
+has_transform_feedback(const struct panvk_instance *instance)
+{
+   return PAN_ARCH == 9 && has_geometry_shaders(instance);
+}
+
 void
 panvk_per_arch(get_physical_device_extensions)(
    const struct panvk_instance *instance,
@@ -224,6 +234,7 @@ panvk_per_arch(get_physical_device_extensions)(
 #endif
       .EXT_private_data = true,
       .EXT_primitive_topology_list_restart = true,
+      .EXT_primitives_generated_query = has_transform_feedback(instance),
       .EXT_provoking_vertex = true,
       .EXT_queue_family_foreign = true,
       .EXT_rasterization_order_attachment_access = PAN_ARCH >= 9,
@@ -254,6 +265,7 @@ panvk_per_arch(get_physical_device_extensions)(
          pan_query_astc_narrow_decode(&device->kmod.dev->props, false),
       .EXT_texture_compression_astc_hdr = true,
       .EXT_tooling_info = true,
+      .EXT_transform_feedback = has_transform_feedback(instance),
       .EXT_vertex_attribute_divisor = true,
       .EXT_vertex_attribute_robustness = true,
       .EXT_vertex_input_dynamic_state = true,
@@ -651,6 +663,16 @@ panvk_per_arch(get_physical_device_features)(
       /* VK_EXT_primitive_topology_list_restart */
       .primitiveTopologyListRestart = true,
       .primitiveTopologyPatchListRestart = false,
+
+      /* VK_EXT_primitives_generated_query */
+      .primitivesGeneratedQuery = has_transform_feedback(instance),
+      .primitivesGeneratedQueryWithRasterizerDiscard =
+         has_transform_feedback(instance),
+      .primitivesGeneratedQueryWithNonZeroStreams = false,
+
+      /* VK_EXT_transform_feedback */
+      .transformFeedback = has_transform_feedback(instance),
+      .geometryStreams = false,
 
       /* VK_EXT_provoking_vertex */
       .provokingVertexLast = true,
@@ -1375,6 +1397,19 @@ panvk_per_arch(get_physical_device_properties)(
 
       /* VK_EXT_map_memory_placed */
       .minPlacedMemoryMapAlignment = os_page_size,
+
+      /* VK_EXT_transform_feedback */
+      .maxTransformFeedbackStreams = 1,
+      .maxTransformFeedbackBuffers = 4,
+      /* The pre-GS kernel of src/poly works with 32-bit sizes and offsets. */
+      .maxTransformFeedbackBufferSize = UINT32_MAX,
+      .maxTransformFeedbackStreamDataSize = 512,
+      .maxTransformFeedbackBufferDataSize = 512,
+      .maxTransformFeedbackBufferDataStride = 512,
+      .transformFeedbackQueries = true,
+      .transformFeedbackStreamsLinesTriangles = false,
+      .transformFeedbackRasterizationStreamSelect = false,
+      .transformFeedbackDraw = true,
 
       /* VK_EXT_provoking_vertex */
       /* v9 starts a new batch when the mode changes in a render pass. */
