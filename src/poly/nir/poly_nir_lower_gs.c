@@ -678,31 +678,97 @@ stream_multiplier(const nir_shader *gs)
 }
 
 /*
+ * Turn a clone of the geometry shader into the compute shader that captures
+ * transform feedback: it is invoked as (vertices, instances, 1) of the
+ * rasterization draw, and shades one output vertex per invocation like the
+ * rasterization shader does. Returns the vertex and instance IDs that the
+ * hardware gives the rasterization shader.
+ *
+ * For an indexed draw the vertex ID comes from the index buffer of the draw.
+ * Restart indices shade nothing: the shader body ends up in *valid_if, which
+ * the caller closes.
+ */
+static void
+begin_gs_xfb_shader(nir_builder *b, const struct lower_gs_state *state,
+                    nir_cf_list *body, nir_if **valid_if,
+                    nir_def **raw_vertex_id, nir_def **raw_instance_id)
+{
+   nir_shader *shader = b->shader;
+
+   shader->info.stage = MESA_SHADER_COMPUTE;
+   memset(&shader->info.cs, 0, sizeof(shader->info.cs));
+   shader->info.workgroup_size[0] = 1;
+   shader->info.workgroup_size[1] = 1;
+   shader->info.workgroup_size[2] = 1;
+
+   if (poly_gs_indexed(state->info->shape))
+      nir_cf_extract(body, nir_before_impl(b->impl), nir_after_impl(b->impl));
+
+   b->cursor = nir_before_impl(b->impl);
+
+   nir_def *id = nir_load_global_invocation_id(b, 32);
+   *raw_vertex_id = nir_channel(b, id, 0);
+   *raw_instance_id = nir_channel(b, id, 1);
+
+   if (poly_gs_indexed(state->info->shape)) {
+      unsigned index_size = poly_gs_index_size(state->info->shape);
+      nir_def *addr =
+         nir_iadd(b, load_geometry_param(b, output_index_buffer),
+                  nir_u2u64(b, nir_imul_imm(b, *raw_vertex_id, index_size)));
+      nir_def *index = nir_u2u32(
+         b, nir_load_global_constant(b, 1, index_size * 8, addr,
+                                     .align_mul = index_size));
+
+      *raw_vertex_id = index;
+      *valid_if =
+         nir_push_if(b, nir_ine_imm(b, index, u_uintN_max(index_size * 8)));
+   }
+}
+
+/*
  * Create a GS rasterization shader. This is a hardware vertex shader that
  * shades each rasterized output vertex in parallel.
+ *
+ * It also captures transform feedback, unless the driver asks for that part
+ * as a shader of its own (poly_nir_lower_gs_xfb_cs()): then this is called
+ * twice, for a rasterization shader that captures nothing (xfb = false), and
+ * for a compute shader that only captures (rast = false) and has none of the
+ * side effects of the geometry shader, which belong to the rasterization
+ * shader.
  */
 static nir_shader *
-create_gs_rast_shader(const nir_shader *gs, const struct lower_gs_state *state)
+create_gs_rast_shader(const nir_shader *gs, const struct lower_gs_state *state,
+                      bool rast, bool xfb)
 {
    /* Don't muck up the original shader */
    nir_shader *shader = nir_shader_clone(NULL, gs);
+   nir_cf_list xfb_body;
+   nir_if *xfb_valid_if = NULL;
+
+   assert(rast || xfb);
 
    /* Turn into a vertex shader run only for rasterization. Transform feedback
     * was handled in the prepass.
     */
-   shader->info.stage = MESA_SHADER_VERTEX;
+   if (rast) {
+      shader->info.stage = MESA_SHADER_VERTEX;
+      memset(&shader->info.vs, 0, sizeof(shader->info.vs));
+   }
+
    shader->info.has_transform_feedback_varyings = false;
-   memset(&shader->info.vs, 0, sizeof(shader->info.vs));
    shader->xfb_info = NULL;
 
    if (shader->info.name) {
-      shader->info.name = ralloc_asprintf(shader, "%s_rast", shader->info.name);
+      shader->info.name = ralloc_asprintf(shader, rast ? "%s_rast" : "%s_xfb",
+                                          shader->info.name);
    } else {
-      shader->info.name = "gs rast";
+      shader->info.name = rast ? "gs rast" : "gs xfb";
    }
 
-   /* Optimize out pointless gl_PointSize outputs. Bizarrely, these occur. */
-   if (shader->info.gs.output_primitive != MESA_PRIM_POINTS)
+   /* Optimize out pointless gl_PointSize outputs. Bizarrely, these occur.
+    * Transform feedback may capture them though.
+    */
+   if (rast && shader->info.gs.output_primitive != MESA_PRIM_POINTS)
       shader->info.outputs_written &= ~VARYING_BIT_PSIZ;
 
    nir_builder b_ =
@@ -710,10 +776,18 @@ create_gs_rast_shader(const nir_shader *gs, const struct lower_gs_state *state)
    nir_builder *b = &b_;
 
    const glsl_type *T = glsl_uint_type();
-   nir_def *raw_vertex_id = nir_load_vertex_id(b);
+   nir_def *raw_vertex_id, *raw_instance_id;
+
+   if (rast) {
+      raw_vertex_id = nir_load_vertex_id(b);
+      raw_instance_id = nir_load_instance_id(b);
+   } else {
+      begin_gs_xfb_shader(b, state, &xfb_body, &xfb_valid_if, &raw_vertex_id,
+                          &raw_instance_id);
+   }
 
    struct lower_gs_rast_state rs = {
-      .raw_instance_id = nir_load_instance_id(b),
+      .raw_instance_id = raw_instance_id,
       .points = gs->info.gs.output_primitive == MESA_PRIM_POINTS,
       .stream = nir_umod_imm(b, raw_vertex_id, stream_multiplier(gs)),
       .output_strip_length = nir_local_variable_create(b->impl, T, NULL),
@@ -760,6 +834,12 @@ create_gs_rast_shader(const nir_shader *gs, const struct lower_gs_state *state)
       UNREACHABLE("invalid shape");
    }
 
+   if (xfb_valid_if) {
+      nir_cf_reinsert(&xfb_body, b->cursor);
+      nir_pop_if(b, xfb_valid_if);
+      nir_progress(true, b->impl, nir_metadata_none);
+   }
+
    nir_shader_intrinsics_pass(shader, collect_output_types, nir_metadata_all,
                               rs.outputs);
 
@@ -783,8 +863,47 @@ create_gs_rast_shader(const nir_shader *gs, const struct lower_gs_state *state)
    NIR_PASS(_, shader, nir_shader_intrinsics_pass, lower_to_gs_rast,
             nir_metadata_control_flow, &rs);
 
-   b->cursor = nir_after_impl(b->impl);
-   if (gs->xfb_info) {
+   b->cursor = xfb_valid_if
+                  ? nir_after_block(nir_if_last_then_block(xfb_valid_if))
+                  : nir_after_impl(b->impl);
+
+   if (!rast) {
+      /* Dead code elimination must not take the IDs with it, which nothing
+       * uses until the stores below are built: they go through variables.
+       * Dead control flow is left alone, the stores go at the end of
+       * xfb_valid_if.
+       */
+      nir_def **ids[] = {
+         &rs.instance_id,
+         &rs.primitive_id,
+         &rs.output_id,
+         &rs.stream,
+      };
+      nir_variable *id_vars[ARRAY_SIZE(ids)];
+
+      for (unsigned i = 0; i < ARRAY_SIZE(ids); i++) {
+         id_vars[i] = nir_local_variable_create(b->impl, T, NULL);
+         nir_store_var(b, id_vars[i], *ids[i], 0x1);
+      }
+
+      bool progress;
+      do {
+         progress = false;
+         NIR_PASS(progress, shader, nir_shader_intrinsics_pass,
+                  strip_side_effect_from_main, nir_metadata_control_flow,
+                  (void *)true);
+         NIR_PASS(progress, shader, nir_opt_dce);
+      } while (progress);
+
+      b->cursor = xfb_valid_if
+                     ? nir_after_block(nir_if_last_then_block(xfb_valid_if))
+                     : nir_after_impl(b->impl);
+
+      for (unsigned i = 0; i < ARRAY_SIZE(ids); i++)
+         *ids[i] = nir_load_var(b, id_vars[i]);
+   }
+
+   if (xfb && gs->xfb_info) {
       unsigned n_ = mesa_vertices_per_prim(gs->info.gs.output_primitive);
       nir_def *zero = nir_imm_int(b, 0);
       nir_def *strip_length =
@@ -858,6 +977,11 @@ create_gs_rast_shader(const nir_shader *gs, const struct lower_gs_state *state)
          }
          nir_pop_if(b, NULL);
       }
+   }
+
+   if (!rast) {
+      shader->info.outputs_written = 0;
+      return shader;
    }
 
    /* Forward each selected output to the rasterizer */
@@ -1241,8 +1365,9 @@ optimize_static_topology(struct poly_gs_info *info, nir_shader *gs)
 }
 
 bool
-poly_nir_lower_gs(nir_shader *gs, nir_shader **gs_count, nir_shader **gs_copy,
-                  nir_shader **pre_gs, struct poly_gs_info *info)
+poly_nir_lower_gs_xfb_cs(nir_shader *gs, nir_shader **gs_count,
+                         nir_shader **gs_copy, nir_shader **gs_xfb,
+                         nir_shader **pre_gs, struct poly_gs_info *info)
 {
    /* Lower I/O as assumed by the rest of GS lowering */
    if (gs->xfb_info != NULL) {
@@ -1354,7 +1479,14 @@ poly_nir_lower_gs(nir_shader *gs, nir_shader **gs_count, nir_shader **gs_copy,
    /* Ensure that outputs_written is still accurate after DCE. */
    nir_shader_gather_info(gs, nir_shader_get_entrypoint(gs));
 
-   *gs_copy = create_gs_rast_shader(gs, &gs_state);
+   if (gs_xfb) {
+      *gs_copy = create_gs_rast_shader(gs, &gs_state, true, false);
+      *gs_xfb = gs->xfb_info
+                   ? create_gs_rast_shader(gs, &gs_state, false, true)
+                   : NULL;
+   } else {
+      *gs_copy = create_gs_rast_shader(gs, &gs_state, true, true);
+   }
 
    NIR_PASS(_, gs, nir_shader_intrinsics_pass, lower_id,
             nir_metadata_control_flow, NULL);
@@ -1465,6 +1597,13 @@ poly_nir_lower_gs(nir_shader *gs, nir_shader **gs_count, nir_shader **gs_copy,
    /* Create auxiliary programs */
    *pre_gs = create_pre_gs(&key, gs->options);
    return true;
+}
+
+bool
+poly_nir_lower_gs(nir_shader *gs, nir_shader **gs_count, nir_shader **gs_copy,
+                  nir_shader **pre_gs, struct poly_gs_info *info)
+{
+   return poly_nir_lower_gs_xfb_cs(gs, gs_count, gs_copy, NULL, pre_gs, info);
 }
 
 /*

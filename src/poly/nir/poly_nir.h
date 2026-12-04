@@ -52,6 +52,20 @@ bool poly_nir_lower_gs(struct nir_shader *gs, struct nir_shader **gs_count,
                        struct nir_shader **gs_copy, struct nir_shader **pre_gs,
                        struct poly_gs_info *info);
 
+/* poly_nir_lower_gs() for hardware whose vertex stage can't capture transform
+ * feedback: gs_copy captures nothing, and gs_xfb is a compute shader that
+ * does, NULL if the geometry shader has no transform feedback. It is invoked
+ * as (vertices, instances, 1) of the rasterization draw, after the main
+ * shader and the pre-GS shader, and reads the index buffer of an indexed
+ * draw from poly_geometry_params::output_index_buffer.
+ */
+bool poly_nir_lower_gs_xfb_cs(struct nir_shader *gs,
+                              struct nir_shader **gs_count,
+                              struct nir_shader **gs_copy,
+                              struct nir_shader **gs_xfb,
+                              struct nir_shader **pre_gs,
+                              struct poly_gs_info *info);
+
 bool poly_nir_lower_tcs(struct nir_shader *tcs,
                         bool can_ignore_shader_out_barriers);
 
