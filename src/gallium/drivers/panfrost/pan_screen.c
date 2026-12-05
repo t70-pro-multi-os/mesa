@@ -915,6 +915,13 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
    if (dev->arch >= 9)
       caps->max_combined_shader_buffers = PIPE_MAX_SHADER_BUFFERS;
 
+   /* Valhall SSBOs are BUFFER descriptors with a 32-bit byte size, accessed
+    * with 32-bit byte offsets. Stay below 2 GiB so that the limit reads the
+    * same through glGetIntegerv, and gallium buffer sizes are 32-bit anyway.
+    */
+   if (dev->arch >= 9)
+      caps->max_shader_buffer_size = ROUND_DOWN_TO(INT32_MAX, 4);
+
    caps->max_varyings = 32;
 
    /* Removed in v6 (Bifrost) */
