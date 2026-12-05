@@ -204,6 +204,10 @@ struct panfrost_context {
        * of the draw being emitted read, see pan_jm_tess.c. */
       uint64_t tess_params;
 
+      /* Where the tessellator allocates what it generates, made by the first
+       * tessellated draw. */
+      struct panfrost_bo *heap;
+
       /* 3D state that changed since a draw last emitted the state of the
        * geometry stage, which only draws with a geometry shader do. */
       enum pan_dirty_3d dirty_3d;

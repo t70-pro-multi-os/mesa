@@ -97,7 +97,7 @@ foreach ver : panfrost_versions
     files_panfrost_vx += ['pan_jm.c']
   endif
   if ver == '9'
-    files_panfrost_vx += ['pan_jm_poly.c']
+    files_panfrost_vx += ['pan_jm_poly.c', 'pan_jm_tess.c']
   elif ver in ['10', '11', '12', '13', '14']
     files_panfrost_vx += ['pan_csf.c']
   endif

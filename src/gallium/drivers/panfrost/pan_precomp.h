@@ -57,6 +57,13 @@ void GENX(panfrost_launch_precomp)(struct panfrost_batch *batch,
                                    enum libpan_shaders_program idx, void *data,
                                    size_t data_size);
 
+#if PAN_ARCH == 9
+struct pan_ptr GENX(panfrost_prepare_precomp_job)(
+   struct panfrost_batch *batch, enum libpan_shaders_program idx,
+   const void *data, size_t data_size, struct pan_compute_dim grid,
+   bool gpu_grid);
+#endif
+
 #define MESA_DISPATCH_PRECOMP GENX(panfrost_launch_precomp)
 
 #endif

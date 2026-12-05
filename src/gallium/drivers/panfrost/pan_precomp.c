@@ -221,6 +221,75 @@ emit_tls(struct panfrost_batch *batch,
    return t.gpu;
 }
 
+#if PAN_ARCH == 9
+/* Allocate and fill the COMPUTE job of a precompiled kernel without queueing
+ * it, for the chains of jobs of the emulated stages. The job runs grid
+ * workgroups, or as many as a kernel in front of it writes in it if
+ * gpu_grid is set (one until then). */
+struct pan_ptr
+GENX(panfrost_prepare_precomp_job)(struct panfrost_batch *batch,
+                                   enum libpan_shaders_program idx,
+                                   const void *data, size_t data_size,
+                                   struct pan_compute_dim grid, bool gpu_grid)
+{
+   struct panfrost_context *ctx = batch->ctx;
+   struct panfrost_device *dev = pan_device(ctx->base.screen);
+
+   struct panfrost_precomp_shader *shader =
+      panfrost_precomp_cache_get(dev->precomp_cache, idx);
+   if (!shader)
+      return (struct pan_ptr){0};
+
+   /* A kernel whose size the GPU writes is not told how many workgroups
+    * there are, so it can't be one that asks. */
+   assert(!gpu_grid || !shader->info.cs.precomp_num_workgroups_mask);
+
+   const size_t fau_size = BIFROST_PRECOMPILED_KERNEL_SYSVALS_SIZE + data_size;
+   struct pan_ptr push_uniforms =
+      pan_pool_alloc_aligned(&batch->pool.base, fau_size, 16);
+   struct pan_ptr job = pan_pool_alloc_desc(&batch->pool.base, COMPUTE_JOB);
+   if (!push_uniforms.gpu || !job.gpu)
+      return (struct pan_ptr){0};
+
+   struct bifrost_precompiled_kernel_sysvals sysvals = {
+      .num_workgroups.x = gpu_grid ? 0 : grid.x,
+      .num_workgroups.y = gpu_grid ? 0 : grid.y,
+      .num_workgroups.z = gpu_grid ? 0 : grid.z,
+      .printf_buffer_address = ctx->printf.bo->ptr.gpu,
+   };
+
+   bifrost_precompiled_kernel_prepare_push_uniforms(push_uniforms.cpu, data,
+                                                    data_size, &sysvals);
+
+   const uint64_t tsd = emit_tls(batch, shader, gpu_grid ? NULL : &grid);
+
+   pan_section_pack(job.cpu, COMPUTE_JOB, PAYLOAD, cfg) {
+      cfg.workgroup_size_x = shader->local_size.x;
+      cfg.workgroup_size_y = shader->local_size.y;
+      cfg.workgroup_size_z = shader->local_size.z;
+      cfg.allow_merging_workgroups = shader->info.cs.allow_merging_workgroups;
+
+      /* Split along X in tasks of as many workgroups as a task can run
+       * threads, which doesn't depend on the counts a kernel may write. */
+      cfg.task_axis = MALI_TASK_AXIS_X;
+      cfg.task_increment = pan_calc_workgroups_per_task(&shader->local_size,
+                                                        &dev->kmod.dev->props);
+
+      cfg.workgroup_count_x = gpu_grid ? 1 : grid.x;
+      cfg.workgroup_count_y = gpu_grid ? 1 : grid.y;
+      cfg.workgroup_count_z = gpu_grid ? 1 : grid.z;
+
+      cfg.compute.shader = shader->state_ptr;
+      cfg.compute.fau = push_uniforms.gpu;
+      cfg.compute.fau_count = DIV_ROUND_UP(fau_size, 8);
+      cfg.compute.thread_storage = tsd;
+      cfg.compute.resources = 0;
+   }
+
+   return job;
+}
+#endif
+
 void
 GENX(panfrost_launch_precomp)(struct panfrost_batch *batch,
                               struct panlib_precomp_grid grid,

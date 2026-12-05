@@ -965,6 +965,8 @@ panfrost_batch_skip_rasterization(struct panfrost_batch *batch)
    struct panfrost_context *ctx = batch->ctx;
    struct pipe_rasterizer_state *rast = (void *)ctx->rasterizer;
 
+   /* What runs on the hardware vertex stage may be the variant of another
+    * stage, see panfrost_hw_vs_stage(). */
    return (rast->rasterizer_discard || batch->scissor_culls_everything ||
-           !batch->rsd[MESA_SHADER_VERTEX]);
+           !batch->rsd[panfrost_hw_vs_stage(ctx)]);
 }

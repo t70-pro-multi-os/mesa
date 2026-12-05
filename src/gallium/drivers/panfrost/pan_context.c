@@ -631,6 +631,7 @@ panfrost_destroy(struct pipe_context *pipe)
 
    u_printf_destroy(&panfrost->printf.ctx);
    panfrost_bo_unreference(panfrost->printf.bo);
+   panfrost_bo_unreference(panfrost->poly.heap);
 
    if (panfrost->writers)
       _mesa_hash_table_destroy(panfrost->writers, NULL);

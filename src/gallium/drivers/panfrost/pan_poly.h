@@ -9,6 +9,7 @@
 #include "pipe/p_state.h"
 #include "poly/nir/poly_nir.h"
 #include "poly/geometry.h"
+#include "poly/tessellator.h"
 
 struct panfrost_context;
 struct panfrost_compiled_shader;
@@ -111,6 +112,57 @@ struct panfrost_tess_shader {
    /* The compute variant of a control shader, the hardware variant (a
     * vertex shader) of an evaluation shader. */
    struct panfrost_uncompiled_shader *variant;
+};
+
+/* The primitives the tessellator generates */
+static inline enum mesa_prim
+panfrost_tess_output_prim(const struct panfrost_tess_shader *tcs,
+                          const struct panfrost_tess_shader *tes)
+{
+   if (tcs->point_mode || tes->point_mode)
+      return MESA_PRIM_POINTS;
+   else if (MAX2(tcs->mode, tes->mode) == TESS_PRIMITIVE_ISOLINES)
+      return MESA_PRIM_LINES;
+   else
+      return MESA_PRIM_TRIANGLES;
+}
+
+/* One tessellated draw of the application, on its way through the job chain
+ * (pan_jm_tess.c). */
+struct panfrost_tess_draw {
+   /* The draw of the application */
+   const struct pipe_draw_info *info;
+   const struct pipe_draw_start_count_bias *draw;
+
+   /* What the tessellator generates */
+   enum tess_primitive_mode mode;
+   enum mesa_prim out_prim;
+
+   /* Size of the output patch, the workgroup size of the control shader */
+   unsigned output_patch_size;
+
+   /* The primitives the tessellator generates are counted for a
+    * PIPE_QUERY_PRIMITIVES_GENERATED query. */
+   bool count_prims;
+
+   /* How many draws the tessellator generates, see panlib_tess_prefix_sum */
+   uint32_t draw_count;
+
+   /* Vertex parameters of the compute variant of the vertex shader, and the
+    * tessellation parameters of the first generated draw, and their GPU
+    * copies. The parameters of the other draws follow the first. */
+   struct poly_vertex_params vp;
+   struct poly_tess_params tp;
+   uint64_t vp_addr;
+   uint64_t tp_addr;
+
+   /* The draw_count commands the prefix sum kernel writes,
+    * VkDrawIndexedIndirectCommand */
+   uint64_t out_draws;
+
+   /* The poly heap, where the indices and domain points go */
+   uint64_t heap_base;
+   uint32_t heap_size;
 };
 
 /* One draw of the application with a geometry shader bound, on its way

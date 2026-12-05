@@ -322,6 +322,9 @@ void GENX(panfrost_emit_variant_env)(struct panfrost_batch *batch,
                                      mesa_shader_stage stage,
                                      struct panfrost_compiled_shader *variant,
                                      struct panfrost_variant_env *env);
+
+void GENX(panfrost_emit_stage_uniforms)(struct panfrost_batch *batch,
+                                        mesa_shader_stage stage);
 #endif /* PAN_ARCH >= 9 */
 
 static inline bool
