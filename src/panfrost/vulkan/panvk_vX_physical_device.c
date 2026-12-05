@@ -208,6 +208,7 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_depth_clip_enable = true,
       .EXT_depth_clip_control = true,
       .EXT_device_address_binding_report = true,
+      .EXT_device_fault = PAN_ARCH == 9,
       .EXT_device_memory_report = true,
 #ifdef VK_USE_PLATFORM_DISPLAY_KHR
       .EXT_display_control = true,
@@ -840,6 +841,10 @@ panvk_per_arch(get_physical_device_features)(
 
       /* VK_EXT_device_address_binding_report */
       .reportAddressBinding = true,
+
+      /* VK_EXT_device_fault */
+      .deviceFaultEXT = PAN_ARCH == 9,
+      .deviceFaultVendorBinaryEXT = false,
 
       /* VK_EXT_device_memory_report */
       .deviceMemoryReport = true,

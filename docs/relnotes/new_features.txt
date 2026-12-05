@@ -58,3 +58,4 @@ shaderClipDistance on panvk/v9
 VK_EXT_shader_viewport_index_layer on panvk/v9
 VK_EXT_rgba10x6_formats on panvk/v9
 VK_EXT_multi_draw on panvk/v9
+VK_EXT_device_fault on panvk/v9
