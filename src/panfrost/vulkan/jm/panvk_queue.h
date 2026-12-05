@@ -19,6 +19,10 @@
 struct panvk_gpu_queue {
    struct vk_queue vk;
    uint32_t sync;
+
+   /* JM context the job chains of the queue are submitted to, 0 for the
+    * default one of the DRM file. */
+   uint32_t jm_ctx;
 };
 
 VK_DEFINE_HANDLE_CASTS(panvk_gpu_queue, vk.base, VkQueue, VK_OBJECT_TYPE_QUEUE)

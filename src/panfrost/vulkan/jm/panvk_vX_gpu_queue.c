@@ -31,6 +31,9 @@
 
 #include "util/libsync.h"
 
+#include <errno.h>
+#include <string.h>
+
 #include "drm-uapi/panfrost_drm.h"
 
 /* Returns whether a job chain was submitted. */
@@ -81,6 +84,7 @@ panvk_queue_submit_batch(struct panvk_gpu_queue *queue,
          .jc = batch->vtc_jc.first_job,
          .requirements =
             batch->needs_cycle_count ? PANFROST_JD_REQ_CYCLE_COUNT : 0,
+         .jm_ctx_handle = queue->jm_ctx,
       };
 
       ret = pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_PANFROST_SUBMIT, &submit);
@@ -117,6 +121,7 @@ panvk_queue_submit_batch(struct panvk_gpu_queue *queue,
          .out_sync = queue->sync,
          .jc = batch->frag_jc.first_job,
          .requirements = PANFROST_JD_REQ_FS,
+         .jm_ctx_handle = queue->jm_ctx,
       };
 
       if (batch->vtc_jc.first_job) {
@@ -448,21 +453,90 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
    return VK_SUCCESS;
 }
 
+/* Give the queue a JM context of its own with the requested priority
+ * (panfrost 1.5).
+ *
+ * This does not change the order the jobs of the device run in: every job
+ * chain lists the sample positions BO, and the kernel makes a job wait for the
+ * earlier jobs that share a BO with it whatever their JM context, so the job
+ * chains of all the queues still run in submission order. The priority
+ * decides between ready jobs of different DRM files (other processes, GL
+ * contexts), and a job timeout only cancels the pending jobs of the queue
+ * that hung instead of those of every queue of the DRM file.
+ */
+static VkResult
+panvk_queue_create_jm_ctx(struct panvk_gpu_queue *queue,
+                          VkQueueGlobalPriorityKHR priority)
+{
+   struct panvk_device *dev = to_panvk_device(queue->vk.base.device);
+   enum drm_panfrost_jm_ctx_priority jm_prio;
+
+   queue->jm_ctx = 0;
+
+   /* Only the medium priority is reported then, see
+    * panvk_get_gpu_queue_priorities(). */
+   if (PANVK_DEBUG(JM_DEFAULT_CTX) ||
+       !pan_kmod_driver_version_at_least(&dev->kmod.dev->driver, 1, 5)) {
+      assert(priority == VK_QUEUE_GLOBAL_PRIORITY_MEDIUM_KHR);
+      return VK_SUCCESS;
+   }
+
+   switch (priority) {
+   case VK_QUEUE_GLOBAL_PRIORITY_LOW_KHR:
+      jm_prio = PANFROST_JM_CTX_PRIORITY_LOW;
+      break;
+   case VK_QUEUE_GLOBAL_PRIORITY_MEDIUM_KHR:
+      jm_prio = PANFROST_JM_CTX_PRIORITY_MEDIUM;
+      break;
+   case VK_QUEUE_GLOBAL_PRIORITY_HIGH_KHR:
+      jm_prio = PANFROST_JM_CTX_PRIORITY_HIGH;
+      break;
+   default:
+      UNREACHABLE("Priority not reported for the GPU queue family");
+   }
+
+   struct drm_panfrost_jm_ctx_create args = {
+      .priority = jm_prio,
+   };
+
+   if (!pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_PANFROST_JM_CTX_CREATE, &args)) {
+      queue->jm_ctx = args.handle;
+      return VK_SUCCESS;
+   }
+
+   /* The kernel limits the number of JM contexts of a DRM file, which the
+    * devices created from a physical device share. A queue of the medium
+    * priority then submits through the default JM context, which has the
+    * same priority. */
+   if (jm_prio == PANFROST_JM_CTX_PRIORITY_MEDIUM)
+      return VK_SUCCESS;
+
+   switch (errno) {
+   case EACCES:
+   case EPERM:
+      return panvk_error(dev, VK_ERROR_NOT_PERMITTED_KHR);
+   case EBUSY:
+      return panvk_error(dev, VK_ERROR_TOO_MANY_OBJECTS);
+   case ENOMEM:
+      return panvk_error(dev, VK_ERROR_OUT_OF_HOST_MEMORY);
+   default:
+      return panvk_errorf(dev, VK_ERROR_INITIALIZATION_FAILED,
+                          "cannot create a JM context: %s", strerror(errno));
+   }
+}
+
 VkResult
 panvk_per_arch(create_gpu_queue)(struct panvk_device *device,
                                  const VkDeviceQueueCreateInfo *create_info,
                                  uint32_t queue_idx,
                                  struct vk_queue **out_queue)
 {
-   ASSERTED const VkDeviceQueueGlobalPriorityCreateInfoKHR *priority_info =
+   const VkDeviceQueueGlobalPriorityCreateInfoKHR *priority_info =
       vk_find_struct_const(create_info->pNext,
                            DEVICE_QUEUE_GLOBAL_PRIORITY_CREATE_INFO_KHR);
-   ASSERTED const VkQueueGlobalPriorityKHR priority =
+   const VkQueueGlobalPriorityKHR priority =
       priority_info ? priority_info->globalPriority
                     : VK_QUEUE_GLOBAL_PRIORITY_MEDIUM_KHR;
-
-   /* XXX: Panfrost kernel module doesn't support priorities so far */
-   assert(priority == VK_QUEUE_GLOBAL_PRIORITY_MEDIUM_KHR);
 
    struct panvk_gpu_queue *queue = vk_zalloc(&device->vk.alloc, sizeof(*queue), 8,
                                          VK_SYSTEM_ALLOCATION_SCOPE_DEVICE);
@@ -481,9 +555,16 @@ panvk_per_arch(create_gpu_queue)(struct panvk_device *device,
       goto err_finish_queue;
    }
 
+   result = panvk_queue_create_jm_ctx(queue, priority);
+   if (result != VK_SUCCESS)
+      goto err_destroy_sync;
+
    queue->vk.driver_submit = panvk_per_arch(gpu_queue_submit);
    *out_queue = &queue->vk;
    return VK_SUCCESS;
+
+err_destroy_sync:
+   pan_kmod_sync_destroy(device->kmod.dev, queue->sync);
 
 err_finish_queue:
    vk_queue_finish(&queue->vk);
@@ -497,6 +578,25 @@ void panvk_per_arch(destroy_gpu_queue)(struct vk_queue *vk_queue)
 {
    struct panvk_gpu_queue *queue = container_of(vk_queue, struct panvk_gpu_queue, vk);
    struct panvk_device *dev = to_panvk_device(vk_queue->base.device);
+
+   if (queue->jm_ctx) {
+      /* Destroying a JM context stops the jobs still running in it, which
+       * never happens to the jobs of the default JM context. Wait for the
+       * last job chain of the queue, which comes after all the earlier ones,
+       * so that its work is not lost either way. */
+      ASSERTED int ret = pan_kmod_sync_wait(
+         dev->kmod.dev, &queue->sync, 1, INT64_MAX,
+         DRM_SYNCOBJ_WAIT_FLAGS_WAIT_ALL, NULL);
+      assert(!ret);
+
+      struct drm_panfrost_jm_ctx_destroy args = {
+         .handle = queue->jm_ctx,
+      };
+
+      ret = pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_PANFROST_JM_CTX_DESTROY,
+                           &args);
+      assert(!ret);
+   }
 
    vk_queue_finish(&queue->vk);
    pan_kmod_sync_destroy(dev->kmod.dev, queue->sync);

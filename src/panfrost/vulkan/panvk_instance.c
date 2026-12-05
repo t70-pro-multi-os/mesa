@@ -57,6 +57,7 @@ static const struct debug_control panvk_debug_options[] = {
    {"jm_no_prefetch", PANVK_DEBUG_JM_NO_PREFETCH},
    {"jm_flush", PANVK_DEBUG_JM_FLUSH},
    {"jm_split", PANVK_DEBUG_JM_SPLIT},
+   {"jm_default_ctx", PANVK_DEBUG_JM_DEFAULT_CTX},
    {NULL, 0},
 };
 
