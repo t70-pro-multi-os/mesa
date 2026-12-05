@@ -1,0 +1,30 @@
+[require]
+GLSL ES >= 1.00
+
+[vertex shader]
+attribute highp vec4 vertex;
+attribute highp vec2 texcoord;
+uniform highp mat4 matrix;
+uniform highp vec2 step_size;
+varying highp vec2 v_uv[5];
+void main()
+{
+   v_uv[0] = texcoord;
+   v_uv[1] = texcoord + step_size * 1.4;
+   v_uv[2] = texcoord - step_size * 1.4;
+   v_uv[3] = texcoord + step_size * 3.3;
+   v_uv[4] = texcoord - step_size * 3.3;
+   gl_Position = matrix * vertex;
+}
+
+[fragment shader]
+varying highp vec2 v_uv[5];
+uniform sampler2D source;
+uniform lowp float opacity;
+void main()
+{
+   lowp vec4 c = texture2D(source, v_uv[0]) * 0.227;
+   c += (texture2D(source, v_uv[1]) + texture2D(source, v_uv[2])) * 0.316;
+   c += (texture2D(source, v_uv[3]) + texture2D(source, v_uv[4])) * 0.070;
+   gl_FragColor = c * opacity;
+}

@@ -1,0 +1,22 @@
+[require]
+GLSL ES >= 3.10
+
+[compute shader]
+#version 310 es
+layout(local_size_x = 128) in;
+layout(std430, binding = 0) buffer Data { uint v[]; };
+shared uint tmp[128];
+void main()
+{
+   uint i = gl_LocalInvocationID.x;
+   uint base = gl_WorkGroupID.x * 128u;
+   tmp[i] = v[base + i];
+   barrier();
+   for (uint off = 1u; off < 128u; off <<= 1u) {
+      uint t = i >= off ? tmp[i - off] : 0u;
+      barrier();
+      tmp[i] += t;
+      barrier();
+   }
+   v[base + i] = tmp[i];
+}

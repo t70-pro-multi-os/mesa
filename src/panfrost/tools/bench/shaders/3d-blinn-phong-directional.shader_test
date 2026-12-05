@@ -1,0 +1,42 @@
+[require]
+GLSL ES >= 3.00
+
+[vertex shader]
+#version 300 es
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 2) in vec2 texcoord;
+uniform mat4 model_view;
+uniform mat4 projection;
+uniform mat3 normal_matrix;
+out vec3 v_normal;
+out vec3 v_pos;
+out vec2 v_uv;
+void main()
+{
+   vec4 p = model_view * vec4(position, 1.0);
+   v_pos = p.xyz;
+   v_normal = normal_matrix * normal;
+   v_uv = texcoord;
+   gl_Position = projection * p;
+}
+
+[fragment shader]
+#version 300 es
+precision mediump float;
+in vec3 v_normal;
+in vec3 v_pos;
+in vec2 v_uv;
+uniform vec3 light_dir;
+uniform vec4 material_diffuse;
+uniform vec4 material_specular;
+uniform float shininess;
+out vec4 o;
+void main()
+{
+   vec3 n = normalize(v_normal);
+   vec3 h = normalize(light_dir - normalize(v_pos));
+   float d = max(dot(n, light_dir), 0.0);
+   float s = pow(max(dot(n, h), 0.0), shininess);
+   o = vec4(0.1, 0.1, 0.1, 1.0) + material_diffuse * d + material_specular * s;
+}

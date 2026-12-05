@@ -1,0 +1,42 @@
+[require]
+GLSL ES >= 3.00
+
+[vertex shader]
+#version 300 es
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+uniform mat4 model;
+uniform mat4 view_projection;
+uniform mat4 light_matrix;
+out vec4 v_shadow;
+out vec3 v_normal;
+void main()
+{
+   vec4 p = model * vec4(position, 1.0);
+   v_shadow = light_matrix * p;
+   v_normal = mat3(model) * normal;
+   gl_Position = view_projection * p;
+}
+
+[fragment shader]
+#version 300 es
+precision highp float;
+precision highp sampler2DShadow;
+in vec4 v_shadow;
+in vec3 v_normal;
+uniform sampler2DShadow shadow_map;
+uniform vec2 texel;
+uniform vec3 light_dir;
+uniform vec4 color;
+out vec4 o;
+void main()
+{
+   vec3 s = v_shadow.xyz / v_shadow.w;
+   float lit = 0.0;
+   for (int y = -1; y <= 1; y++)
+      for (int x = -1; x <= 1; x++)
+         lit += texture(shadow_map, vec3(s.xy + vec2(x, y) * texel, s.z - 0.002));
+   lit /= 9.0;
+   float d = max(dot(normalize(v_normal), light_dir), 0.0);
+   o = vec4(color.rgb * (0.2 + 0.8 * d * lit), color.a);
+}

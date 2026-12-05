@@ -1,0 +1,49 @@
+[require]
+GLSL ES >= 3.00
+
+[vertex shader]
+#version 300 es
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 2) in vec2 texcoord;
+uniform mat4 model_view;
+uniform mat4 projection;
+uniform float time;
+out vec3 v_normal;
+out vec3 v_pos;
+out vec2 v_uv;
+out float v_shade;
+void main()
+{
+   vec3 p = position;
+   float w = sin(time * 2.0 + p.y * 4.0) * 0.1 * (1.0 - p.y);
+   p.xz *= 1.0 + w;
+   p.y += sin(time + p.x * 3.0) * 0.05;
+   vec4 mv = model_view * vec4(p, 1.0);
+   v_pos = mv.xyz;
+   v_normal = mat3(model_view) * normalize(normal + vec3(w, 0.0, w));
+   v_uv = texcoord;
+   v_shade = 0.5 + 0.5 * sin(time + p.y * 10.0);
+   gl_Position = projection * mv;
+}
+
+[fragment shader]
+#version 300 es
+precision mediump float;
+in vec3 v_normal;
+in vec3 v_pos;
+in vec2 v_uv;
+in float v_shade;
+uniform sampler2D skin;
+uniform sampler2D caustics;
+uniform highp float time;
+out vec4 o;
+void main()
+{
+   vec3 n = normalize(v_normal);
+   vec3 e = normalize(-v_pos);
+   float rim = pow(1.0 - max(dot(n, e), 0.0), 2.0);
+   vec4 c = texture(skin, v_uv);
+   vec3 cau = texture(caustics, v_uv * 3.0 + vec2(time * 0.1, 0.0)).rgb;
+   o = vec4(c.rgb * v_shade + cau * 0.3 + rim * vec3(0.4, 0.6, 1.0), c.a * (0.4 + rim));
+}
