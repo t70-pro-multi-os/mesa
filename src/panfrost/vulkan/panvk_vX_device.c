@@ -359,6 +359,41 @@ panvk_device_check_status(struct vk_device *vk_dev)
    return result;
 }
 
+/* VK_EXT_device_fault. The kernel drivers report neither the address of a
+ * fault nor vendor data, so there is only a description to give: the reason
+ * the device was lost, as a queue recorded it when there is one. */
+VKAPI_ATTR VkResult VKAPI_CALL
+panvk_per_arch(GetDeviceFaultInfoEXT)(VkDevice _device,
+                                      VkDeviceFaultCountsEXT *pFaultCounts,
+                                      VkDeviceFaultInfoEXT *pFaultInfo)
+{
+   VK_FROM_HANDLE(panvk_device, dev, _device);
+
+   pFaultCounts->addressInfoCount = 0;
+   pFaultCounts->vendorInfoCount = 0;
+   pFaultCounts->vendorBinarySize = 0;
+
+   if (!pFaultInfo)
+      return VK_SUCCESS;
+
+   const char *desc = "";
+   if (vk_device_is_lost_no_report(&dev->vk)) {
+      desc = "Device lost";
+
+      vk_foreach_queue(queue, &dev->vk) {
+         if (queue->_lost.lost) {
+            desc = queue->_lost.error_msg;
+            break;
+         }
+      }
+   }
+
+   snprintf(pFaultInfo->description, sizeof(pFaultInfo->description), "%s",
+            desc);
+
+   return VK_SUCCESS;
+}
+
 static VkResult
 panvk_device_get_timestamp(struct vk_device *vk_dev, uint64_t *timestamp)
 {

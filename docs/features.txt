@@ -493,7 +493,7 @@ Vulkan 1.2 -- all DONE: anv, hk, nvk, panvk, pvr, tu, vn
   VK_EXT_sampler_filter_minmax                          DONE (anv, kk/apple10+, lvp, nvk, panvk/v10+, radv, tu, vn)
   VK_EXT_scalar_block_layout                            DONE (anv, dzn, hasvk, kk, lvp, nvk, panvk, pvr, radv, tu, vn, v3dv/vc7+)
   VK_EXT_separate_stencil_usage                         DONE (anv, dzn, hasvk, kk, lvp, nvk, panvk, pvr, radv, tu, v3dv, vn)
-  VK_EXT_shader_viewport_index_layer                    DONE (anv, hasvk, kk, lvp, nvk, radv, tu, vn)
+  VK_EXT_shader_viewport_index_layer                    DONE (anv, hasvk, kk, lvp, nvk, panvk/v9, radv, tu, vn)
 
 Vulkan 1.3 -- all DONE: anv, hk, kk, lvp, nvk, panvk, radv, tu, vn, v3dv
 
@@ -636,7 +636,7 @@ Khronos extensions that are not part of any Vulkan version:
   VK_EXT_descriptor_buffer                              DONE (anv, lvp, nvk, panvk/v9+, radv, tu)
   VK_EXT_descriptor_heap                                DONE (anv, lvp, radv, vn)
   VK_EXT_device_address_binding_report                  DONE (anv, panvk, radv, tu)
-  VK_EXT_device_fault                                   DONE (radv)
+  VK_EXT_device_fault                                   DONE (panvk/v9, radv)
   VK_EXT_device_generated_commands                      DONE (anv, lvp, nvk/Turing+, radv/gfx8+)
   VK_EXT_device_memory_report                           DONE (anv, panvk, pvr, radv, tu, v3dv, vn)
   VK_EXT_direct_mode_display                            DONE (anv, hasvk, hk, kk, lvp, nvk, panvk, pvr, radv, tu, v3dv, vn)
@@ -674,7 +674,7 @@ Khronos extensions that are not part of any Vulkan version:
   VK_EXT_memory_priority                                DONE (lvp, radv)
   VK_EXT_mesh_shader                                    DONE (anv/gfx12.5+, lvp, nvk, radv, vn)
   VK_EXT_metal_surface                                  DONE (kk, lvp)
-  VK_EXT_multi_draw                                     DONE (anv, hasvk, hk, kk, lvp, nvk, radv, tu, vn, v3dv)
+  VK_EXT_multi_draw                                     DONE (anv, hasvk, hk, kk, lvp, nvk, panvk/v9, radv, tu, vn, v3dv)
   VK_EXT_multisampled_render_to_single_sampled          DONE (lvp, panvk, radv/android, tu, vn)
   VK_EXT_multisampled_render_to_swapchain               DONE (lvp)
   VK_EXT_mutable_descriptor_type                        DONE (anv, hk, kk, lvp, nvk, panvk/v9+, radv, tu, vn)
@@ -692,7 +692,7 @@ Khronos extensions that are not part of any Vulkan version:
   VK_EXT_provoking_vertex                               DONE (anv, hasvk, hk, kk, lvp, nvk, panvk, pvr, radv, tu, v3dv, vn)
   VK_EXT_queue_family_foreign                           DONE (anv, hasvk, hk, nvk, lvp, panvk, pvr, radv, tu, v3dv, vn)
   VK_EXT_rasterization_order_attachment_access          DONE (lvp, panvk/v9+, tu, vn)
-  VK_EXT_rgba10x6_formats                               DONE (panvk/v11+, vn)
+  VK_EXT_rgba10x6_formats                               DONE (panvk/v9, panvk/v11+, vn)
   VK_EXT_robustness2                                    DONE (anv, hasvk, hk, kk, lvp, nvk, panvk/v9+, pvr, radv, tu, v3dv, vn)
   VK_EXT_sample_locations                               DONE (anv, hasvk, hk, kk, lvp, nvk, radv, tu/a650+, vn)
   VK_EXT_shader_atomic_float                            DONE (anv, hasvk, kk, lvp, nvk, panvk, radv, tu, vn)

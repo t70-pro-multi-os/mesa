@@ -261,11 +261,31 @@ pan_zsbuf_bytes_per_pixel(const struct pan_fb_info *fb)
    return sizeof(float) * samples;
 }
 
+/* Number of workgroup local storage instances a grid of dim workgroups can
+ * use, rounded up to a power of two along each axis and saturated to
+ * max_instances, a power of two.
+ *
+ * The rounded-up counts can't simply be multiplied in 32 bits: their product
+ * wraps around to zero once it reaches 2^32, and a count above 2^31 has no
+ * 32-bit power of two to round up to. Each count is clamped to max_instances
+ * before it is rounded up, which doesn't change the result since such a
+ * count alone takes the product to max_instances, and the product is
+ * saturated after each factor, so that no partial product exceeds
+ * max_instances^2. */
 static inline unsigned
-pan_wls_instances(const struct pan_compute_dim *dim)
+pan_wls_instances(const struct pan_compute_dim *dim, unsigned max_instances)
 {
-   return util_next_power_of_two(dim->x) * util_next_power_of_two(dim->y) *
-          util_next_power_of_two(dim->z);
+   const unsigned counts[3] = {dim->x, dim->y, dim->z};
+   uint64_t instances = 1;
+
+   assert(util_is_power_of_two_nonzero(max_instances));
+
+   for (unsigned i = 0; i < 3; i++) {
+      instances *= util_next_power_of_two(MIN2(counts[i], max_instances));
+      instances = MIN2(instances, max_instances);
+   }
+
+   return instances;
 }
 
 static inline unsigned
@@ -315,7 +335,7 @@ pan_calc_wls_instances(const struct pan_compute_dim *shader_local_size,
    } else {
       /* NOTE: There is no benefit from allocating more instances than what
        * can concurrently be used by the HW */
-      instances = MIN2(pan_wls_instances(dim), max_instances_per_core);
+      instances = pan_wls_instances(dim, max_instances_per_core);
    }
    return instances;
 }

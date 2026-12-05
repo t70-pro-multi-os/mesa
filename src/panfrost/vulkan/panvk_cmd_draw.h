@@ -556,6 +556,13 @@ struct panvk_draw_info {
 #if PAN_ARCH < 9
    uint32_t layer_id;
 #endif
+
+#if PAN_ARCH == 9
+   /* gl_DrawID of a direct draw: its index in the vkCmdDrawMulti*EXT() call
+    * it is part of, zero for the other direct draws. Indirect draws leave it
+    * at zero, the GPU writes theirs. */
+   uint32_t draw_id;
+#endif
 };
 
 #define panvk_draw_info_index(__cmdbuf, __offset) {                            \

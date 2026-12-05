@@ -199,9 +199,9 @@ struct panvk_graphics_sysvals {
       uint32_t noperspective_varyings;
 #if PAN_ARCH == 9
       /* gl_DrawID. A v9 job has no draw ID the shader could preload, so it
-       * comes from here: zero for direct draws (the CPU never sets it), the
-       * index of the draw in its draw call for indirect ones, written in the
-       * FAUs by the GPU-side draw helper. */
+       * comes from here: panvk_draw_info::draw_id for direct draws, the index
+       * of the draw in its draw call for indirect ones, written in the FAUs
+       * by the GPU-side draw helper. */
       int32_t draw_id;
 #endif
    } vs;

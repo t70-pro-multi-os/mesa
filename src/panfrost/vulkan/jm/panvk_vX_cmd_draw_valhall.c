@@ -2481,7 +2481,12 @@ queue_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
       const uint32_t draw_count = indirect ? draw->info.indirect.draw_count : 1;
 
       /* The poly chain takes indirect draws one at a time, and sees to the
-       * count buffer of the draw call for each of them. */
+       * count buffer of the draw call for each of them. It gives a draw the
+       * gl_DrawID of its index in the draw call, which is info.draw_id for
+       * direct ones. */
+      const uint32_t first_draw =
+         indirect ? draw->first_draw : draw->info.draw_id;
+
       for (uint32_t i = 0; i < draw_count; i++) {
          struct panvk_draw_info info = draw->info;
 
@@ -2499,7 +2504,7 @@ queue_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
                MAX2(cmdbuf->cur_batch->poly.last_job, draw->dep);
          }
 
-         panvk_per_arch(jm_poly_draw)(cmdbuf, &info, draw->first_draw + i);
+         panvk_per_arch(jm_poly_draw)(cmdbuf, &info, first_draw + i);
       }
 
       return;
@@ -2543,13 +2548,12 @@ panvk_cmd_draw(struct panvk_cmd_buffer *cmdbuf, struct panvk_jm_draw *draw)
       cmdbuf->cur_batch->has_app_draws = true;
 }
 
-VKAPI_ATTR void VKAPI_CALL
-panvk_per_arch(CmdDraw)(VkCommandBuffer commandBuffer, uint32_t vertexCount,
-                        uint32_t instanceCount, uint32_t firstVertex,
-                        uint32_t firstInstance)
+/* A direct draw, draw_id being its gl_DrawID. */
+static void
+cmd_draw(struct panvk_cmd_buffer *cmdbuf, uint32_t vertexCount,
+         uint32_t instanceCount, uint32_t firstVertex, uint32_t firstInstance,
+         uint32_t draw_id)
 {
-   VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
-
    if (instanceCount == 0 || vertexCount == 0)
       return;
 
@@ -2570,6 +2574,7 @@ panvk_per_arch(CmdDraw)(VkCommandBuffer commandBuffer, uint32_t vertexCount,
          .instance.base = firstInstance,
          .instance.count = instanceCount,
          .prim = panvk_get_client_prim(cmdbuf),
+         .draw_id = draw_id,
       },
    };
 
@@ -2577,13 +2582,40 @@ panvk_per_arch(CmdDraw)(VkCommandBuffer commandBuffer, uint32_t vertexCount,
 }
 
 VKAPI_ATTR void VKAPI_CALL
-panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
-                               uint32_t indexCount, uint32_t instanceCount,
-                               uint32_t firstIndex, int32_t vertexOffset,
-                               uint32_t firstInstance)
+panvk_per_arch(CmdDraw)(VkCommandBuffer commandBuffer, uint32_t vertexCount,
+                        uint32_t instanceCount, uint32_t firstVertex,
+                        uint32_t firstInstance)
 {
    VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
 
+   cmd_draw(cmdbuf, vertexCount, instanceCount, firstVertex, firstInstance, 0);
+}
+
+/* The draws of a multi-draw are direct draws that only differ from
+ * successive vkCmdDraw() calls by their gl_DrawID. */
+VKAPI_ATTR void VKAPI_CALL
+panvk_per_arch(CmdDrawMultiEXT)(VkCommandBuffer commandBuffer,
+                                uint32_t drawCount,
+                                const VkMultiDrawInfoEXT *pVertexInfo,
+                                uint32_t instanceCount, uint32_t firstInstance,
+                                uint32_t stride)
+{
+   VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
+   uint32_t i = 0;
+
+   vk_foreach_multi_draw(draw, i, pVertexInfo, drawCount, stride) {
+      cmd_draw(cmdbuf, draw->vertexCount, instanceCount, draw->firstVertex,
+               firstInstance, i);
+   }
+}
+
+/* A direct indexed draw, draw_id being its gl_DrawID. */
+static void
+cmd_draw_indexed(struct panvk_cmd_buffer *cmdbuf, uint32_t indexCount,
+                 uint32_t instanceCount, uint32_t firstIndex,
+                 int32_t vertexOffset, uint32_t firstInstance,
+                 uint32_t draw_id)
+{
    if (instanceCount == 0 || indexCount == 0)
       return;
 
@@ -2601,6 +2633,7 @@ panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
          .instance.base = firstInstance,
          .instance.count = instanceCount,
          .prim = panvk_get_client_prim(cmdbuf),
+         .draw_id = draw_id,
       },
    };
 
@@ -2623,6 +2656,36 @@ panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
    }
 
    panvk_cmd_draw(cmdbuf, &draw);
+}
+
+VKAPI_ATTR void VKAPI_CALL
+panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
+                               uint32_t indexCount, uint32_t instanceCount,
+                               uint32_t firstIndex, int32_t vertexOffset,
+                               uint32_t firstInstance)
+{
+   VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
+
+   cmd_draw_indexed(cmdbuf, indexCount, instanceCount, firstIndex,
+                    vertexOffset, firstInstance, 0);
+}
+
+VKAPI_ATTR void VKAPI_CALL
+panvk_per_arch(CmdDrawMultiIndexedEXT)(
+   VkCommandBuffer commandBuffer, uint32_t drawCount,
+   const VkMultiDrawIndexedInfoEXT *pIndexInfo, uint32_t instanceCount,
+   uint32_t firstInstance, uint32_t stride, const int32_t *pVertexOffset)
+{
+   VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
+   uint32_t i = 0;
+
+   vk_foreach_multi_draw_indexed(draw, i, pIndexInfo, drawCount, stride) {
+      const int32_t vertexOffset =
+         pVertexOffset ? *pVertexOffset : draw->vertexOffset;
+
+      cmd_draw_indexed(cmdbuf, draw->indexCount, instanceCount,
+                       draw->firstIndex, vertexOffset, firstInstance, i);
+   }
 }
 
 /* An upper bound of the number of jobs per draw (layers it is replayed on

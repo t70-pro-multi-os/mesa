@@ -514,6 +514,11 @@ const struct pan_format GENX(pan_pipe_format)[PIPE_FORMAT_COUNT] = {
    FMT(R16G16B16A16_UNORM,      RGBA16_UNORM,    RGBA, L, VTR_IB),
 #if PAN_ARCH >= 11
    FMT(X6R10X6G10X6B10X6A10_UNORM, R10X6G10X6B10X6A10X6_UNORM, RGBA, L, _T____),
+#elif PAN_ARCH == 9
+   /* No native format: like X6R10 and X6R10X6G10 above, the 10-bit values
+    * are read as the high bits of 16-bit normalized ones.
+    */
+   FMT(X6R10X6G10X6B10X6A10_UNORM, RGBA16_UNORM, RGBA, L, _T____),
 #endif
    FMT(B8G8R8A8_UNORM,          RGBA8_UNORM,     BGRA, L, VTR_IB),
    FMT(B8G8R8X8_UNORM,          RGBA8_UNORM,     BGR1, L, VTR_IB),

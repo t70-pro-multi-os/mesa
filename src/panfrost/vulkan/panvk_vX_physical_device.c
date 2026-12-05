@@ -53,6 +53,17 @@ has_multi_viewport(const struct panvk_instance *instance)
    return PAN_ARCH == 9 && instance->drirc.misc.enable_gs_xfb;
 }
 
+/* Writing gl_ViewportIndex doesn't need several viewports. A v9 draw is only
+ * issued once per viewport when more than one is set, which only
+ * multiViewport allows. With a single viewport, the vertex stage keeps the
+ * primitives that go to viewport 0, the only index the spec defines then, and
+ * fragment shaders read zero (panvk_vX_shader.c). */
+static bool
+has_shader_output_viewport_index(void)
+{
+   return PAN_ARCH == 9;
+}
+
 /* Transform feedback is captured by the geometry shader stage, which only
  * the v9 draw path gives it (jm/panvk_vX_cmd_xfb.c): it comes with geometry
  * shaders, behind the same option. Primitives generated queries count what
@@ -197,6 +208,7 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_depth_clip_enable = true,
       .EXT_depth_clip_control = true,
       .EXT_device_address_binding_report = true,
+      .EXT_device_fault = PAN_ARCH == 9,
       .EXT_device_memory_report = true,
 #ifdef VK_USE_PLATFORM_DISPLAY_KHR
       .EXT_display_control = true,
@@ -232,6 +244,7 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_memory_budget = true,
       .EXT_non_seamless_cube_map = true,
       .EXT_mutable_descriptor_type = PAN_ARCH >= 9,
+      .EXT_multi_draw = PAN_ARCH == 9,
       .EXT_multisampled_render_to_single_sampled = true,
       .EXT_physical_device_drm = true,
       .EXT_pipeline_creation_cache_control = true,
@@ -247,7 +260,7 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_provoking_vertex = true,
       .EXT_queue_family_foreign = true,
       .EXT_rasterization_order_attachment_access = PAN_ARCH >= 9,
-      .EXT_rgba10x6_formats = PAN_ARCH >= 11,
+      .EXT_rgba10x6_formats = PAN_ARCH == 9 || PAN_ARCH >= 11,
       .EXT_robustness2 = PAN_ARCH >= 9,
       .EXT_sampler_filter_minmax = PAN_ARCH >= 10,
       .EXT_scalar_block_layout = true,
@@ -262,7 +275,7 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_shader_subgroup_vote = true,
       .EXT_shader_tile_image = PAN_ARCH >= 9,
       .EXT_shader_uniform_buffer_unsized_array = true,
-      .EXT_shader_viewport_index_layer = has_multi_viewport(instance),
+      .EXT_shader_viewport_index_layer = has_shader_output_viewport_index(),
       .EXT_subgroup_size_control = true,
       .EXT_subpass_merge_feedback = true,
 #ifdef PANVK_USE_WSI_PLATFORM
@@ -485,7 +498,7 @@ panvk_per_arch(get_physical_device_features)(
       .vulkanMemoryModel = true,
       .vulkanMemoryModelDeviceScope = true,
       .vulkanMemoryModelAvailabilityVisibilityChains = true,
-      .shaderOutputViewportIndex = has_multi_viewport(instance),
+      .shaderOutputViewportIndex = has_shader_output_viewport_index(),
       .shaderOutputLayer = PAN_ARCH >= 9,
       .subgroupBroadcastDynamicId = true,
 
@@ -772,7 +785,7 @@ panvk_per_arch(get_physical_device_features)(
       .texelBufferAlignment = true,
 
       /* VK_EXT_rgba10x6_formats */
-      .formatRgba10x6WithoutYCbCrSampler = PAN_ARCH >= 11,
+      .formatRgba10x6WithoutYCbCrSampler = PAN_ARCH == 9 || PAN_ARCH >= 11,
 
       /* VK_EXT_ycbcr_2plane_444_formats */
       .ycbcr2plane444Formats = PAN_ARCH >= 9,
@@ -829,6 +842,10 @@ panvk_per_arch(get_physical_device_features)(
       /* VK_EXT_device_address_binding_report */
       .reportAddressBinding = true,
 
+      /* VK_EXT_device_fault */
+      .deviceFaultEXT = PAN_ARCH == 9,
+      .deviceFaultVendorBinaryEXT = false,
+
       /* VK_EXT_device_memory_report */
       .deviceMemoryReport = true,
 
@@ -852,6 +869,9 @@ panvk_per_arch(get_physical_device_features)(
       /* KHR_swapchain_maintenance1 */
       .swapchainMaintenance1 = true,
 #endif
+
+      /* VK_EXT_multi_draw */
+      .multiDraw = PAN_ARCH == 9,
 
       /* VK_EXT_multisampled_render_to_single_sampled */
       .multisampledRenderToSingleSampled = true,
@@ -940,6 +960,16 @@ panvk_per_arch(get_physical_device_properties)(
       pointSizeRangeMax = 4095.9375;
    }
 
+   /* On v9, the line width is the float of the PRIMITIVE_SIZE section of
+    * the MALLOC_VERTEX job, which also carries the fixed point size: lines
+    * get the 1/16 steps up to 4095.9375 of points, which is also what the
+    * panfrost gallium driver reports for lines on the same hardware. */
+   const float lineWidthRangeMax = PAN_ARCH == 9 ? 4095.9375 : 7.9921875;
+   const float lineWidthGranularity =
+      PAN_ARCH == 9 ? (1.0 / 16.0) : (1.0 / 128.0);
+
+   const uint32_t max_wg_count = PAN_ARCH == 9 ? UINT32_MAX : 65535;
+
    *properties = (struct vk_properties){
       .apiVersion = get_api_version(device),
       .driverVersion = vk_get_driver_version(),
@@ -955,7 +985,15 @@ panvk_per_arch(get_physical_device_properties)(
       .maxImageDimension3D = (1 << 16),
       .maxImageDimensionCube = (1 << 16),
       .maxImageArrayLayers = (1 << 16),
-      .maxTexelBufferElements = UINT64_C(1) << (util_logbase2(panvk_get_max_buffer_size(device) / 16)),
+      /* A v9 texel buffer view is a Buffer descriptor with a 32-bit size in
+       * bytes. Buffers are smaller than 4 GiB (panvk_get_max_buffer_size()),
+       * so any view of up to 2^28 texels, or 2^28 - 1 texels of 16 bytes,
+       * fits in that field.
+       */
+      .maxTexelBufferElements =
+         PAN_ARCH == 9
+            ? (1u << 28)
+            : UINT64_C(1) << (util_logbase2(panvk_get_max_buffer_size(device) / 16)),
       /* PAN_ARCH < 9:
        *   Each uniform entry is 16-byte and the number of entries is encoded in a
        *   12-bit field, with the minus(1) modifier, which gives 2^16.
@@ -1055,8 +1093,12 @@ panvk_per_arch(get_physical_device_properties)(
       .maxComputeSharedMemorySize = 32768,
       /* Software limit to meet Vulkan 1.0 requirements. We split the
        * dispatch in several jobs if it's too big.
+       *
+       * On v9, the workgroup counts of a COMPUTE job payload are 32-bit
+       * fields, and so are the workgroup IDs the shaders get preloaded and
+       * the num_work_groups sysvals.
        */
-      .maxComputeWorkGroupCount = {65535, 65535, 65535},
+      .maxComputeWorkGroupCount = {max_wg_count, max_wg_count, max_wg_count},
       /* We could also split into serveral jobs but this has many limitations.
        * As such we limit to the max threads per workgroup supported by the GPU.
        */
@@ -1123,9 +1165,9 @@ panvk_per_arch(get_physical_device_properties)(
       .maxCombinedClipAndCullDistances = PAN_ARCH == 9 ? 8 : 0,
       .discreteQueuePriorities = 2,
       .pointSizeRange = {pointSizeRangeMin, pointSizeRangeMax},
-      .lineWidthRange = {0.0, 7.9921875},
+      .lineWidthRange = {0.0, lineWidthRangeMax},
       .pointSizeGranularity = (1.0 / 16.0),
-      .lineWidthGranularity = (1.0 / 128.0),
+      .lineWidthGranularity = lineWidthGranularity,
       .strictLines = true,
       .standardSampleLocations = true,
       .optimalBufferCopyOffsetAlignment = 64,
@@ -1409,6 +1451,10 @@ panvk_per_arch(get_physical_device_properties)(
 
       /* VK_EXT_map_memory_placed */
       .minPlacedMemoryMapAlignment = os_page_size,
+
+      /* VK_EXT_multi_draw: each draw is queued like a vkCmdDraw*() call, so
+       * nothing bounds their number. */
+      .maxMultiDrawCount = 2048,
 
       /* VK_EXT_transform_feedback */
       .maxTransformFeedbackStreams = 1,
