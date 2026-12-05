@@ -454,19 +454,20 @@ panfrost_batch_get_scratchpad(struct panfrost_batch *batch,
    unsigned size = pan_get_total_stack_size(size_per_thread, thread_tls_alloc,
                                             core_id_range);
 
-   /* A batch with several dispatches can need more than the first one did.
-    * The jobs recorded before keep the BO they were given, which stays in
-    * the BO list of the batch until it is destroyed. */
    if (batch->scratchpad && panfrost_bo_size(batch->scratchpad) >= size)
       return batch->scratchpad;
 
-   batch->scratchpad =
+   /* A job may need more stack than the jobs that came before it, such as a
+    * precompiled kernel queued after a smaller one: it gets a larger
+    * scratchpad, and the descriptors that point to the previous one keep it,
+    * since the batch holds on to its BOs until it is done. */
+   struct panfrost_bo *bo =
       panfrost_batch_create_bo(batch, size, PAN_BO_INVISIBLE,
                                MESA_SHADER_VERTEX, "Thread local storage");
+   if (!bo)
+      return NULL;
 
-   if (batch->scratchpad)
-      panfrost_batch_add_bo(batch, batch->scratchpad);
-
+   batch->scratchpad = bo;
    return batch->scratchpad;
 }
 
@@ -1057,6 +1058,8 @@ panfrost_batch_skip_rasterization(struct panfrost_batch *batch)
    struct panfrost_context *ctx = batch->ctx;
    struct pipe_rasterizer_state *rast = (void *)ctx->rasterizer;
 
+   /* What runs on the hardware vertex stage may be the variant of another
+    * stage, see panfrost_hw_vs_stage(). */
    return (rast->rasterizer_discard || batch->scissor_culls_everything ||
            !batch->rsd[panfrost_hw_vs_stage(ctx)]);
 }

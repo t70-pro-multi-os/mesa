@@ -24,6 +24,7 @@
 
 #if PAN_ARCH >= 6
 #include "draw_helper.h"
+#include "pan_poly.h"
 #include "pan_precomp.h"
 #endif
 
@@ -863,6 +864,22 @@ jm_emit_vertex_job(struct panfrost_batch *batch,
 }
 #endif /* PAN_ARCH <= 7 */
 
+#if PAN_ARCH == 9
+/* The tessellator generates triangles with a winding of its own, which the
+ * hardware variant of the evaluation shader keeps when nothing comes behind
+ * it: the rasterizer is told what the front face is then. The tessellation
+ * coordinates of OpenGL have their origin in the lower left corner, which
+ * flips the winding the evaluation shader asks for. */
+static bool
+jm_tess_flips_front_face(const struct panfrost_context *ctx)
+{
+   const struct panfrost_uncompiled_shader *tes =
+      ctx->uncompiled[MESA_SHADER_TESS_EVAL];
+
+   return tes && !ctx->uncompiled[MESA_SHADER_GEOMETRY] && !tes->tess->ccw;
+}
+#endif
+
 static void
 jm_emit_tiler_draw(struct mali_draw_packed *out, struct panfrost_batch *batch,
                    bool fs_required, enum mesa_prim prim,
@@ -884,7 +901,8 @@ jm_emit_tiler_draw(struct mali_draw_packed *out, struct panfrost_batch *batch,
 #if PAN_ARCH == 9
       cfg.flags_0.cull_front_face = polygon && (rast->cull_face & PIPE_FACE_FRONT);
       cfg.flags_0.cull_back_face = polygon && (rast->cull_face & PIPE_FACE_BACK);
-      cfg.flags_0.front_face_ccw = rast->front_ccw;
+      cfg.flags_0.front_face_ccw =
+         rast->front_ccw ^ jm_tess_flips_front_face(ctx);
 #else
       cfg.cull_front_face = polygon && (rast->cull_face & PIPE_FACE_FRONT);
       cfg.cull_back_face = polygon && (rast->cull_face & PIPE_FACE_BACK);

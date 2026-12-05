@@ -1435,6 +1435,9 @@ panfrost_upload_sysvals(struct panfrost_batch *batch, void *ptr_cpu,
       case PAN_SYSVAL_POLY_GEOMETRY_PARAMS:
          uniforms[i].du[0] = batch->ctx->poly.geometry_params;
          break;
+      case PAN_SYSVAL_POLY_TESS_PARAMS:
+         uniforms[i].du[0] = batch->ctx->poly.tess_params;
+         break;
       case PAN_SYSVAL_PROVOKING_LAST:
          uniforms[i].u[0] = !batch->ctx->rasterizer->base.flatshade_first;
          break;
@@ -3489,6 +3492,18 @@ GENX(panfrost_emit_variant_env)(struct panfrost_batch *batch,
    batch->push_uniforms[stage] = saved_push;
    batch->nr_push_uniforms[stage] = saved_nr_push;
 }
+
+/* Emit the constant buffers and FAUs of a stage again, for jobs that see
+ * other sysvals than the ones before them. */
+void
+GENX(panfrost_emit_stage_uniforms)(struct panfrost_batch *batch,
+                                   mesa_shader_stage stage)
+{
+   batch->push_uniforms[stage] = 0;
+   batch->uniform_buffers[stage] = panfrost_emit_const_buf(
+      batch, stage, &batch->nr_uniform_buffers[stage],
+      &batch->push_uniforms[stage], &batch->nr_push_uniforms[stage]);
+}
 #endif
 
 /* Whether a draw of this mode without a geometry shader captures transform
@@ -3523,8 +3538,18 @@ panfrost_rast_prim(const struct panfrost_context *ctx, enum mesa_prim mode)
 {
    const struct panfrost_uncompiled_shader *gs =
       ctx->uncompiled[MESA_SHADER_GEOMETRY];
+   const struct panfrost_uncompiled_shader *tcs =
+      ctx->uncompiled[MESA_SHADER_TESS_CTRL];
+   const struct panfrost_uncompiled_shader *tes =
+      ctx->uncompiled[MESA_SHADER_TESS_EVAL];
 
-   return gs ? gs->gs->info.mode : mode;
+   if (gs)
+      return gs->gs->info.mode;
+
+   if (tcs && tes)
+      return panfrost_tess_output_prim(tcs->tess, tes->tess);
+
+   return mode;
 }
 
 #if PAN_ARCH == 9
@@ -3615,6 +3640,81 @@ panfrost_capture_vs_xfb(struct panfrost_batch *batch,
 }
 #endif
 
+#if PAN_ARCH == 9
+/* A tessellated draw, see pan_poly.h and pan_jm_tess.c */
+static void
+panfrost_single_draw_tess(struct panfrost_batch *batch,
+                          const struct pipe_draw_info *info,
+                          unsigned drawid_offset,
+                          const struct pipe_draw_start_count_bias *draw)
+{
+   struct panfrost_context *ctx = batch->ctx;
+
+   if (unlikely(ctx->uncompiled[MESA_SHADER_GEOMETRY] ||
+                !ctx->uncompiled[MESA_SHADER_TESS_EVAL]->tess->variant)) {
+      mesa_loge("tessellated draw with a geometry shader, skipped");
+      return;
+   }
+
+   if (unlikely(!ctx->uncompiled[MESA_SHADER_TESS_CTRL])) {
+      mesa_loge("tessellated draw without a tessellation control shader, "
+                "skipped");
+      return;
+   }
+
+   assert(info->mode == MESA_PRIM_PATCHES);
+
+   panfrost_update_active_prim(ctx, panfrost_rast_prim(ctx, info->mode));
+
+   ctx->vertex_count = draw->count;
+   ctx->instance_count = info->instance_count;
+   ctx->base_vertex = info->index_size ? draw->index_bias : 0;
+   ctx->base_instance = info->start_instance;
+   ctx->drawid = drawid_offset;
+   ctx->poly.first_vertex = info->index_size ? draw->index_bias : draw->start;
+
+   /* The tessellator generates at least as many vertices as there are in
+    * the patches, give or take. */
+   panfrost_increase_vertex_count(batch, draw->count);
+
+   struct panfrost_tess_draw td;
+   if (!GENX(jm_tess_prepare)(batch, info, draw, &td))
+      return;
+
+   /* The sysvals of the emulated stages point to parameters of their own
+    * for each draw. */
+   ctx->dirty |= PAN_DIRTY_PARAMS;
+
+   panfrost_update_state_3d(batch);
+   panfrost_update_shader_state(batch, MESA_SHADER_VERTEX);
+
+   /* The tessellation stages also see the 3D state that changed while draws
+    * without them cleaned it. */
+   const enum pan_dirty_3d dirty_3d = ctx->dirty;
+   ctx->dirty |= ctx->poly.tess_dirty_3d;
+   panfrost_update_shader_state(batch, MESA_SHADER_TESS_CTRL);
+   panfrost_update_shader_state(batch, MESA_SHADER_TESS_EVAL);
+   ctx->dirty = dirty_3d;
+
+   panfrost_update_shader_state(batch, MESA_SHADER_FRAGMENT);
+   panfrost_clean_state_3d(ctx);
+   ctx->poly.tess_dirty_3d = 0;
+   ctx->dirty_shader[MESA_SHADER_TESS_CTRL] = 0;
+   ctx->dirty_shader[MESA_SHADER_TESS_EVAL] = 0;
+
+   /* Counting primitives is the only effect of the stages in front of the
+    * rasterizer. */
+   const bool rasterize = !panfrost_batch_skip_rasterization(batch);
+   if (!rasterize && !td.count_prims)
+      return;
+
+   GENX(jm_tess_launch)(batch, &td, rasterize);
+
+   if (rasterize)
+      batch->draw_count++;
+}
+#endif
+
 static void
 panfrost_single_draw_direct(struct panfrost_batch *batch,
                             const struct pipe_draw_info *info,
@@ -3627,6 +3727,11 @@ panfrost_single_draw_direct(struct panfrost_batch *batch,
    struct panfrost_context *ctx = batch->ctx;
 
 #if PAN_ARCH == 9
+   if (ctx->uncompiled[MESA_SHADER_TESS_EVAL]) {
+      panfrost_single_draw_tess(batch, info, drawid_offset, draw);
+      return;
+   }
+
    if (ctx->uncompiled[MESA_SHADER_GEOMETRY]) {
       panfrost_single_draw_poly(batch, info, drawid_offset, draw);
       return;
@@ -4104,9 +4209,9 @@ panfrost_multi_draw_direct(struct pipe_context *pipe,
    unsigned drawid = drawid_offset;
 
    for (unsigned i = 0; i < num_draws; i++) {
-      /* Each draw with a geometry shader, or whose transform feedback is
-       * captured like one does, may need a new batch */
+      /* Each emitted geometry, tessellation or capture draw may need a new batch. */
       if (i > 0 && (ctx->uncompiled[MESA_SHADER_GEOMETRY] ||
+                    ctx->uncompiled[MESA_SHADER_TESS_EVAL] ||
                     panfrost_captures_vs_xfb(ctx, info->mode))) {
          batch = prepare_draw(pipe, panfrost_rast_prim(ctx, info->mode));
          if (!batch) {

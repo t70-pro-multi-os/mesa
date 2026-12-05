@@ -9,6 +9,7 @@
 #include "pipe/p_state.h"
 #include "poly/nir/poly_nir.h"
 #include "poly/geometry.h"
+#include "poly/tessellator.h"
 
 struct panfrost_context;
 struct panfrost_compiled_shader;
@@ -85,6 +86,106 @@ struct panfrost_gs_shader {
 
    /* The compute variants, NULL when poly_nir_lower_gs() didn't make one. */
    struct panfrost_uncompiled_shader *cs[PANFROST_GS_NUM_COMPUTE_VARIANTS];
+};
+
+/*
+ * Tessellation shaders
+ * ====================
+ *
+ * The hardware has no tessellator either. Tessellation is emulated with the
+ * same lowering, as PanVK does on v9:
+ *
+ *  - the vertex shader runs as its compute variant, as in front of a
+ *    geometry shader;
+ *  - the tessellation control shader runs as a compute job with one
+ *    workgroup per patch and instance, and one invocation per vertex of the
+ *    output patch (poly_nir_lower_tcs()), and writes its outputs to memory;
+ *  - the tessellator kernels of libpan (panlib_tess_*) turn the tessellation
+ *    levels into domain points and indices, in the poly heap of the context;
+ *  - the hardware variant of the tessellation evaluation shader is the
+ *    vertex shader of the indexed draws the tessellator generates
+ *    (poly_nir_lower_tes()): the index names the patch and the domain point,
+ *    which is where it fetches the tessellation coordinate and the outputs of
+ *    the control shader from.
+ *
+ * Each variant is a shader of its own, made when the CSO is created. The
+ * hardware variant of the evaluation shader is a vertex shader with its own
+ * varying layout, which the fragment shader is linked against. The control
+ * shader variant is compiled once.
+ */
+struct panfrost_tess_shader {
+   /* What the tessellator needs to know. In OpenGL, the evaluation shader
+    * gives the domain, the spacing, the winding and the point mode, the
+    * control shader the size of the output patch. */
+   enum tess_primitive_mode mode;
+   enum gl_tess_spacing spacing;
+   bool ccw;
+   bool point_mode;
+
+   /* Control shaders: the layout of the outputs, see struct
+    * poly_tess_params. */
+   unsigned output_patch_size;
+   unsigned nr_patch_outputs;
+   unsigned output_stride;
+   uint64_t per_vertex_outputs;
+
+   /* The compute variant of a control shader, the hardware variant (a
+    * vertex shader) of an evaluation shader. An evaluation shader linked
+    * with a geometry shader has none. */
+   struct panfrost_uncompiled_shader *variant;
+};
+
+/* The primitives the tessellator generates */
+static inline enum mesa_prim
+panfrost_tess_output_prim(const struct panfrost_tess_shader *tcs,
+                          const struct panfrost_tess_shader *tes)
+{
+   if (tcs->point_mode || tes->point_mode)
+      return MESA_PRIM_POINTS;
+   else if (MAX2(tcs->mode, tes->mode) == TESS_PRIMITIVE_ISOLINES)
+      return MESA_PRIM_LINES;
+   else
+      return MESA_PRIM_TRIANGLES;
+}
+
+/* One tessellated draw of the application, on its way through the job chain
+ * (pan_jm_tess.c). */
+struct panfrost_tess_draw {
+   /* The draw of the application */
+   const struct pipe_draw_info *info;
+   const struct pipe_draw_start_count_bias *draw;
+
+   /* What the tessellator generates */
+   enum tess_primitive_mode mode;
+   enum mesa_prim out_prim;
+
+   /* Size of the output patch, the workgroup size of the control shader */
+   unsigned output_patch_size;
+
+   /* The primitives the tessellator generates are counted for a
+    * PIPE_QUERY_PRIMITIVES_GENERATED query, in its 64-bit counter at
+    * prims_generated. */
+   bool count_prims;
+   uint64_t prims_generated;
+
+   /* How many draws the tessellator generates, see panlib_tess_prefix_sum */
+   uint32_t draw_count;
+
+   /* Vertex parameters of the compute variant of the vertex shader, and the
+    * tessellation parameters of the first generated draw, and their GPU
+    * copies. The parameters of the other draws follow the first. */
+   struct poly_vertex_params vp;
+   struct poly_tess_params tp;
+   uint64_t vp_addr;
+   uint64_t tp_addr;
+
+   /* The draw_count commands the prefix sum kernel writes,
+    * VkDrawIndexedIndirectCommand */
+   uint64_t out_draws;
+
+   /* The poly heap, where the indices and domain points go */
+   uint64_t heap_base;
+   uint32_t heap_size;
 };
 
 /* One draw of the application with a geometry shader bound, on its way

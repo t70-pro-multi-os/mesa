@@ -458,6 +458,26 @@ panfrost_set_min_samples(struct pipe_context *pipe, unsigned min_samples)
 }
 
 static void
+panfrost_set_patch_vertices(struct pipe_context *pipe, uint8_t patch_vertices)
+{
+   struct panfrost_context *ctx = pan_context(pipe);
+   ctx->tess.patch_vertices = patch_vertices;
+}
+
+static void
+panfrost_set_tess_state(struct pipe_context *pipe,
+                        const float default_outer_level[4],
+                        const float default_inner_level[2])
+{
+   struct panfrost_context *ctx = pan_context(pipe);
+
+   memcpy(ctx->tess.default_outer_level, default_outer_level,
+          sizeof(ctx->tess.default_outer_level));
+   memcpy(ctx->tess.default_inner_level, default_inner_level,
+          sizeof(ctx->tess.default_inner_level));
+}
+
+static void
 panfrost_set_viewport_states(struct pipe_context *pipe, unsigned start_slot,
                              unsigned num_viewports,
                              const struct pipe_viewport_state *viewports)
@@ -611,6 +631,7 @@ panfrost_destroy(struct pipe_context *pipe)
 
    u_printf_destroy(&panfrost->printf.ctx);
    panfrost_bo_unreference(panfrost->printf.bo);
+   panfrost_bo_unreference(panfrost->poly.heap);
 
    if (panfrost->writers)
       _mesa_hash_table_destroy(panfrost->writers, NULL);
@@ -666,8 +687,9 @@ panfrost_create_query(struct pipe_context *pipe, unsigned type, unsigned index)
       size = sizeof(uint64_t) * 2;
       break;
    case PIPE_QUERY_PRIMITIVES_GENERATED:
-      /* What geometry shaders emit, counted by the GPU (pan_poly.h) */
-      size = sizeof(uint32_t);
+      /* What geometry shaders emit and what the tessellator generates,
+       * counted by the GPU (pan_poly.h) */
+      size = PAN_QUERY_PRIMS_GENERATED_SIZE;
       break;
    case PIPE_QUERY_PRIMITIVES_EMITTED:
       /* What the GPU captures, see panfrost_streamout_target::offset_rsrc */
@@ -784,8 +806,8 @@ panfrost_begin_query(struct pipe_context *pipe, struct pipe_query *q)
       query->start = ctx->prims_generated;
       ctx->prims_generated_queries++;
 
-      uint32_t zero = 0;
-      pipe_buffer_write(pipe, query->rsrc, 0, sizeof(zero), &zero);
+      const uint8_t zeroes[PAN_QUERY_PRIMS_GENERATED_SIZE] = {0};
+      pipe_buffer_write(pipe, query->rsrc, 0, sizeof(zeroes), zeroes);
 
       /* Only vertex stream 0 has primitives */
       if (query->index == 0)
@@ -928,8 +950,14 @@ panfrost_get_query_result(struct pipe_context *pipe, struct pipe_query *q,
       panfrost_flush_writer(ctx, rsrc, "Primitive count query");
       panfrost_resource_wait(rsrc, ctx, INT64_MAX, false);
 
-      const uint32_t *gpu_count = (const uint32_t *)rsrc->bo->ptr.cpu;
-      vresult->u64 = query->end - query->start + *gpu_count;
+      const uint8_t *counters = rsrc->bo->ptr.cpu;
+      uint32_t gs_count;
+      uint64_t tess_count;
+      memcpy(&gs_count, counters, sizeof(gs_count));
+      memcpy(&tess_count, counters + PAN_QUERY_TESS_PRIMS_OFFSET,
+             sizeof(tess_count));
+
+      vresult->u64 = query->end - query->start + gs_count + tess_count;
       break;
    }
 
@@ -1262,6 +1290,8 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 
    gallium->set_sample_mask = panfrost_set_sample_mask;
    gallium->set_min_samples = panfrost_set_min_samples;
+   gallium->set_patch_vertices = panfrost_set_patch_vertices;
+   gallium->set_tess_state = panfrost_set_tess_state;
 
    gallium->set_viewport_states = panfrost_set_viewport_states;
    gallium->set_scissor_states = panfrost_set_scissor_states;

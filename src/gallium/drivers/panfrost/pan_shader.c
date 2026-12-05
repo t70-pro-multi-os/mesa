@@ -615,13 +615,17 @@ panfrost_build_vs_key(struct panfrost_context *ctx,
 {
    struct panfrost_uncompiled_shader *fs = ctx->uncompiled[MESA_SHADER_FRAGMENT];
 
-   /* In front of a geometry shader, the vertex shader writes its outputs to
-    * memory and has nothing to do with the fragment shader. The hardware
-    * vertex stage is then the rasterization variant of the geometry shader,
-    * a vertex shader of its own. */
+   /* In front of a geometry or tessellation shader, the vertex shader writes
+    * its outputs to memory and has nothing to do with the fragment shader.
+    * The hardware vertex stage is then the rasterization variant of the
+    * geometry shader or the hardware variant of the evaluation shader, a
+    * vertex shader of its own. */
    if (uncompiled == ctx->uncompiled[MESA_SHADER_VERTEX] &&
        (ctx->uncompiled[MESA_SHADER_GEOMETRY] ||
-        uncompiled->nir->info.next_stage == MESA_SHADER_GEOMETRY)) {
+        ctx->uncompiled[MESA_SHADER_TESS_CTRL] ||
+        ctx->uncompiled[MESA_SHADER_TESS_EVAL] ||
+        uncompiled->nir->info.next_stage == MESA_SHADER_GEOMETRY ||
+        uncompiled->nir->info.next_stage == MESA_SHADER_TESS_CTRL)) {
       key->compute = true;
       return;
    }
@@ -755,9 +759,20 @@ panfrost_update_shader_variant(struct panfrost_context *ctx,
    if (type == MESA_SHADER_COMPUTE)
       return;
 
+   /* A tessellation control shader is represented by its compute variant,
+    * which has no key. */
+   if (type == MESA_SHADER_TESS_CTRL) {
+      struct panfrost_uncompiled_shader *tcs = ctx->uncompiled[type];
+
+      ctx->prog[type] =
+         tcs ? util_dynarray_begin(&tcs->tess->variant->variants) : NULL;
+      return;
+   }
+
    /* We need linking information, defer this */
    if ((type == MESA_SHADER_FRAGMENT && !ctx->uncompiled[MESA_SHADER_VERTEX]) ||
-       ((type == MESA_SHADER_VERTEX || type == MESA_SHADER_GEOMETRY) &&
+       ((type == MESA_SHADER_VERTEX || type == MESA_SHADER_GEOMETRY ||
+         type == MESA_SHADER_TESS_EVAL) &&
         !ctx->uncompiled[MESA_SHADER_FRAGMENT]))
       return;
 
@@ -766,10 +781,19 @@ panfrost_update_shader_variant(struct panfrost_context *ctx,
       return;
 
    /* Match the appropriate variant. A geometry shader is represented by its
-    * rasterization variant, the hardware vertex stage of its draws. */
+    * rasterization variant, a tessellation evaluation shader by its hardware
+    * variant: the hardware vertex stage of their draws. */
    struct panfrost_uncompiled_shader *uncompiled = ctx->uncompiled[type];
    if (type == MESA_SHADER_GEOMETRY)
       uncompiled = uncompiled->gs->rast;
+   else if (type == MESA_SHADER_TESS_EVAL)
+      uncompiled = uncompiled->tess->variant;
+
+   if (!uncompiled) {
+      ctx->prog[type] = NULL;
+      return;
+   }
+
    struct panfrost_compiled_shader *compiled = NULL;
 
    simple_mtx_lock(&uncompiled->lock);
@@ -811,6 +835,7 @@ panfrost_bind_fs_state(struct pipe_context *pctx, void *hwcso)
    /* Vertex shaders are linked with fragment shaders */
    struct panfrost_context *ctx = pan_context(pctx);
    panfrost_update_shader_variant(ctx, MESA_SHADER_VERTEX);
+   panfrost_update_shader_variant(ctx, MESA_SHADER_TESS_EVAL);
    panfrost_update_shader_variant(ctx, MESA_SHADER_GEOMETRY);
 }
 
@@ -830,6 +855,35 @@ panfrost_bind_gs_state(struct pipe_context *pctx, void *hwcso)
    ctx->dirty_shader[MESA_SHADER_FRAGMENT] |= PAN_DIRTY_STAGE_SHADER;
 }
 
+/* In front of tessellation shaders, the vertex shader runs as its compute
+ * variant, and the hardware vertex stage the fragment shader is linked with
+ * is the hardware variant of the evaluation shader. */
+static void
+panfrost_bind_tess_state(struct pipe_context *pctx, void *hwcso,
+                         mesa_shader_stage stage)
+{
+   struct panfrost_context *ctx = pan_context(pctx);
+
+   panfrost_bind_shader_state(pctx, hwcso, stage);
+
+   panfrost_update_shader_variant(ctx, MESA_SHADER_VERTEX);
+   panfrost_update_shader_variant(ctx, MESA_SHADER_FRAGMENT);
+   ctx->dirty_shader[MESA_SHADER_VERTEX] |= PAN_DIRTY_STAGE_SHADER;
+   ctx->dirty_shader[MESA_SHADER_FRAGMENT] |= PAN_DIRTY_STAGE_SHADER;
+}
+
+static void
+panfrost_bind_tcs_state(struct pipe_context *pctx, void *hwcso)
+{
+   panfrost_bind_tess_state(pctx, hwcso, MESA_SHADER_TESS_CTRL);
+}
+
+static void
+panfrost_bind_tes_state(struct pipe_context *pctx, void *hwcso)
+{
+   panfrost_bind_tess_state(pctx, hwcso, MESA_SHADER_TESS_EVAL);
+}
+
 static unsigned
 glsl_type_size(const struct glsl_type *type, bool bindless)
 {
@@ -841,12 +895,13 @@ panfrost_default_shader_key(struct panfrost_uncompiled_shader *so)
 {
    struct panfrost_shader_key key = {0};
 
-   /* A vertex shader linked with a geometry shader runs as its compute
-    * variant. The linker may have narrowed its gl_Position write to the
-    * components the geometry shader reads, which hardware vertex shader
-    * lowering doesn't expect. */
+   /* A vertex shader linked with a geometry or tessellation control shader
+    * runs as its compute variant. The linker may have narrowed its
+    * gl_Position write to the components the next stage reads, which
+    * hardware vertex shader lowering doesn't expect. */
    if (so->nir->info.stage == MESA_SHADER_VERTEX &&
-       so->nir->info.next_stage == MESA_SHADER_GEOMETRY)
+       (so->nir->info.next_stage == MESA_SHADER_GEOMETRY ||
+        so->nir->info.next_stage == MESA_SHADER_TESS_CTRL))
       key.vs.compute = true;
 
    if (so->nir->info.stage == MESA_SHADER_FRAGMENT) {
@@ -1229,6 +1284,97 @@ panfrost_xfb_vs_variant(struct panfrost_uncompiled_shader *vs)
    return vs->xfb_vs ? util_dynarray_begin(&vs->xfb_vs->variants) : NULL;
 }
 
+/* A tessellation control shader runs as a compute job with one workgroup per
+ * patch and one invocation per output vertex, so barrier() has to hold back
+ * the whole workgroup. poly_nir_lower_tcs() narrows the barriers that only
+ * guard shader outputs to a subgroup, which is smaller than the biggest
+ * output patch here. */
+static bool
+widen_tcs_barrier(nir_builder *b, nir_intrinsic_instr *intr, void *data)
+{
+   if (intr->intrinsic != nir_intrinsic_barrier ||
+       nir_intrinsic_execution_scope(intr) != SCOPE_SUBGROUP)
+      return false;
+
+   nir_intrinsic_set_execution_scope(intr, SCOPE_WORKGROUP);
+   if (nir_intrinsic_memory_scope(intr) == SCOPE_SUBGROUP)
+      nir_intrinsic_set_memory_scope(intr, SCOPE_WORKGROUP);
+
+   return true;
+}
+
+/* Make the variant that emulates a tessellation shader, see pan_poly.h */
+static void
+panfrost_create_tess_variant(struct panfrost_context *ctx,
+                             struct panfrost_uncompiled_shader *so)
+{
+   struct panfrost_tess_shader *tess = rzalloc(so, struct panfrost_tess_shader);
+   nir_shader *nir = nir_shader_clone(NULL, so->nir);
+
+   /* The tessellation info aliases the compute info, which the variants
+    * overwrite: gather it first. */
+   tess->mode = nir->info.tess._primitive_mode;
+   tess->spacing = nir->info.tess.spacing;
+   tess->ccw = nir->info.tess.ccw;
+   tess->point_mode = nir->info.tess.point_mode;
+
+   if (nir->info.stage == MESA_SHADER_TESS_CTRL) {
+      tess->output_patch_size = nir->info.tess.tcs_vertices_out;
+      tess->nr_patch_outputs =
+         util_last_bit(nir->info.patch_outputs_written);
+      tess->output_stride = poly_tcs_output_stride(nir);
+      tess->per_vertex_outputs = poly_tcs_per_vertex_outputs(nir);
+
+      /* Inputs come from the buffer the compute variant of the vertex shader
+       * writes, outputs go to a buffer the draw allocates, and the patch and
+       * the invocation are taken from the workgroup and the thread. */
+      NIR_PASS(_, nir, poly_nir_lower_tcs, false);
+
+      /* The per-vertex variables of a tessellation control shader are not
+       * valid declarations in a compute shader, and nothing refers to them
+       * any more. */
+      NIR_PASS(_, nir, nir_remove_dead_variables,
+               nir_var_shader_in | nir_var_shader_out, NULL);
+      NIR_PASS(_, nir, nir_shader_intrinsics_pass, widen_tcs_barrier,
+               nir_metadata_control_flow, NULL);
+
+      make_compute_variant(nir);
+      nir->info.workgroup_size[0] = tess->output_patch_size;
+   } else {
+      assert(nir->info.stage == MESA_SHADER_TESS_EVAL);
+
+      /* Linked with a geometry shader, the outputs are those that shader
+       * reads, gl_Position included, and the draws are not supported (see
+       * panfrost_single_draw_tess()): there is no hardware variant. */
+      if (nir->info.next_stage == MESA_SHADER_GEOMETRY) {
+         ralloc_free(nir);
+         so->tess = tess;
+         return;
+      }
+
+      /* The variant is a vertex shader, where the per-vertex inputs of an
+       * evaluation shader are not valid declarations, and nothing refers to
+       * them any more. */
+      NIR_PASS(_, nir, nir_remove_dead_variables, nir_var_shader_in, NULL);
+
+      /* The evaluation shader becomes the vertex shader of an indexed draw
+       * the tessellator generates: the index names the patch and the vertex
+       * in the patch, which is where the tessellation coordinate and the
+       * outputs of the control shader are fetched from. */
+      NIR_PASS(_, nir, poly_nir_lower_tes, true);
+      assert(nir->info.stage == MESA_SHADER_VERTEX);
+
+      /* It feeds the rasterizer, whatever the program links it with. */
+      nir->info.next_stage = MESA_SHADER_FRAGMENT;
+
+      NIR_PASS(_, nir, nir_recompute_io_bases, nir_var_shader_out);
+      NIR_PASS(_, nir, nir_opt_constant_folding);
+   }
+
+   tess->variant = panfrost_create_emulation_shader(ctx, nir);
+   so->tess = tess;
+}
+
 static void *
 panfrost_create_shader_state(struct pipe_context *pctx,
                              const struct pipe_shader_state *cso)
@@ -1334,7 +1480,8 @@ panfrost_create_shader_state(struct pipe_context *pctx,
    }
 
    if (nir->info.stage == MESA_SHADER_VERTEX &&
-       nir->info.next_stage != MESA_SHADER_GEOMETRY) {
+       nir->info.next_stage != MESA_SHADER_GEOMETRY &&
+       nir->info.next_stage != MESA_SHADER_TESS_CTRL) {
       struct pan_varying_layout *varying_layout = &so->vs_varying_layout;
       pan_varying_collect_formats(varying_layout, nir, dev->arch, false);
       pan_build_varying_layout_compact(varying_layout, nir, dev->arch);
@@ -1346,6 +1493,14 @@ panfrost_create_shader_state(struct pipe_context *pctx,
     * emulate it are. Transform feedback is part of them. */
    if (nir->info.stage == MESA_SHADER_GEOMETRY) {
       panfrost_create_gs_variants(ctx, so);
+      return so;
+   }
+
+   /* Same for tessellation shaders. Transform feedback captures nothing from
+    * them. */
+   if (nir->info.stage == MESA_SHADER_TESS_CTRL ||
+       nir->info.stage == MESA_SHADER_TESS_EVAL) {
+      panfrost_create_tess_variant(ctx, so);
       return so;
    }
 
@@ -1423,6 +1578,9 @@ panfrost_delete_shader_state(struct pipe_context *pctx, void *so)
    struct panfrost_uncompiled_shader *cso =
       (struct panfrost_uncompiled_shader *)so;
 
+   if (cso->tess && cso->tess->variant)
+      panfrost_delete_shader_state(pctx, cso->tess->variant);
+
    if (cso->gs)
       panfrost_delete_gs_variants(pctx, cso->gs);
 
@@ -1457,6 +1615,7 @@ panfrost_link_shader(struct pipe_context *pctx, void** handles)
 {
    struct panfrost_context *ctx = pan_context(pctx);
    struct panfrost_uncompiled_shader *vs = handles[MESA_SHADER_VERTEX];
+   struct panfrost_uncompiled_shader *tes = handles[MESA_SHADER_TESS_EVAL];
    struct panfrost_uncompiled_shader *gs = handles[MESA_SHADER_GEOMETRY];
    struct panfrost_uncompiled_shader *fs = handles[MESA_SHADER_FRAGMENT];
 
@@ -1464,10 +1623,12 @@ panfrost_link_shader(struct pipe_context *pctx, void** handles)
       return;
 
    /* The fragment shader is linked with the hardware vertex stage: the
-    * vertex shader, or the rasterization variant of the geometry shader.
+    * vertex shader, the hardware variant of the tessellation evaluation
+    * shader, or the rasterization variant of the geometry shader.
     */
    for (unsigned i = 0; i < MESA_SHADER_MESH_STAGES; i++) {
-      if (i != MESA_SHADER_VERTEX && i != MESA_SHADER_GEOMETRY &&
+      if (i != MESA_SHADER_VERTEX && i != MESA_SHADER_TESS_CTRL &&
+          i != MESA_SHADER_TESS_EVAL && i != MESA_SHADER_GEOMETRY &&
           i != MESA_SHADER_FRAGMENT)
          assert(handles[i] == NULL);
    }
@@ -1477,6 +1638,8 @@ panfrost_link_shader(struct pipe_context *pctx, void** handles)
     */
    if (gs)
       fs->vs_varying_layout = gs->gs->rast->vs_varying_layout;
+   else if (tes && tes->tess->variant)
+      fs->vs_varying_layout = tes->tess->variant->vs_varying_layout;
    else if (vs)
       fs->vs_varying_layout = vs->vs_varying_layout;
 
@@ -1559,6 +1722,14 @@ panfrost_shader_context_init(struct pipe_context *pctx)
    pctx->create_gs_state = panfrost_create_shader_state;
    pctx->delete_gs_state = panfrost_delete_shader_state;
    pctx->bind_gs_state = panfrost_bind_gs_state;
+
+   pctx->create_tcs_state = panfrost_create_shader_state;
+   pctx->delete_tcs_state = panfrost_delete_shader_state;
+   pctx->bind_tcs_state = panfrost_bind_tcs_state;
+
+   pctx->create_tes_state = panfrost_create_shader_state;
+   pctx->delete_tes_state = panfrost_delete_shader_state;
+   pctx->bind_tes_state = panfrost_bind_tes_state;
 
    pctx->link_shader = panfrost_link_shader;
 

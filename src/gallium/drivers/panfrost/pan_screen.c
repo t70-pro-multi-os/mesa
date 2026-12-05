@@ -65,6 +65,7 @@ static const struct debug_named_value panfrost_debug_options[] = {
    {"cs",         PAN_DBG_CS,         "Enable extra checks in command stream"},
    {"gs",         PAN_DBG_GS,         "Expose geometry shaders on v9"},
    {"barrierflush", PAN_DBG_BARRIER_FLUSH, "Flush every batch at compute dispatches and memory barriers (job manager)"},
+   {"tess",       PAN_DBG_TESS,       "Expose tessellation shaders on v9, without transform feedback"},
    DEBUG_NAMED_VALUE_END
 };
 /* clang-format on */
@@ -554,6 +555,13 @@ panfrost_get_dmabuf_modifier_planes(struct pipe_screen *pscreen, uint64_t modifi
    return planes;
 }
 
+/* Tessellation is emulated the same way (pan_jm_tess.c) */
+static bool
+panfrost_has_tessellation(const struct panfrost_device *dev)
+{
+   return dev->arch == 9 && (dev->debug & PAN_DBG_TESS);
+}
+
 static void
 panfrost_init_shader_caps(struct panfrost_screen *screen)
 {
@@ -571,6 +579,11 @@ panfrost_init_shader_caps(struct panfrost_screen *screen)
          break;
       case MESA_SHADER_GEOMETRY:
          if (panfrost_has_geometry_shaders(dev))
+            break;
+         continue;
+      case MESA_SHADER_TESS_CTRL:
+      case MESA_SHADER_TESS_EVAL:
+         if (panfrost_has_tessellation(dev))
             break;
          continue;
       default:
@@ -939,6 +952,14 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
 
    caps->max_varyings = 32;
 
+   if (panfrost_has_tessellation(dev)) {
+      /* The outputs of the control shader go to memory, and the evaluation
+       * shader reads the tessellation levels like its other inputs
+       * (poly_nir_lower_tes()). 120 patch components, as in PanVK. */
+      caps->max_shader_patch_varyings = 30;
+      caps->glsl_tess_levels_as_inputs = true;
+   }
+
    /* Removed in v6 (Bifrost) */
    caps->gl_clamp =
    caps->texture_mirror_clamp =
@@ -999,8 +1020,14 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
                BITFIELD_BIT(MESA_PRIM_TRIANGLE_STRIP_ADJACENCY);
    }
 
-   caps->supported_prim_modes =
+   /* Patches only go through the emulation of tessellation shaders, and
+    * have no restart. */
    caps->supported_prim_modes_with_restart = modes;
+
+   if (panfrost_has_tessellation(dev))
+      modes |= BITFIELD_BIT(MESA_PRIM_PATCHES);
+
+   caps->supported_prim_modes = modes;
 
    caps->native_fence_fd = true;
 
