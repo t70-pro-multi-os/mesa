@@ -1189,7 +1189,7 @@ panfrost_upload_ssbo_sysval(struct panfrost_batch *batch,
 {
    struct panfrost_context *ctx = batch->ctx;
 
-   assert(ctx->ssbo_mask[st] & (1 << ssbo_id));
+   assert(ctx->ssbo_mask[st] & BITFIELD_BIT(ssbo_id));
    struct pipe_shader_buffer sb = ctx->ssbo[st][ssbo_id];
 
    /* Compute address */

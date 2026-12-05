@@ -621,7 +621,16 @@ panfrost_init_shader_caps(struct panfrost_screen *screen)
       STATIC_ASSERT(PIPE_MAX_SHADER_SAMPLER_VIEWS < 0x10000);
       caps->max_sampler_views = PIPE_MAX_SHADER_SAMPLER_VIEWS;
       caps->supported_irs = (1 << PIPE_SHADER_IR_NIR);
-      caps->max_shader_buffers = allow_side_effects ? 16 : 0;
+      /* Before Valhall, every SSBO takes a sysval for its address and size.
+       * On Valhall, SSBOs are BUFFER descriptors in their own resource table,
+       * so the count is only limited by the gallium binding arrays. The state
+       * tracker gives half of these to atomic counter buffers.
+       */
+      if (allow_side_effects)
+         caps->max_shader_buffers =
+            dev->arch >= 9 ? PIPE_MAX_SHADER_BUFFERS : 16;
+      else
+         caps->max_shader_buffers = 0;
       caps->max_shader_images = allow_side_effects ? PIPE_MAX_SHADER_IMAGES : 0;
    }
 }
@@ -898,6 +907,13 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
    caps->conditional_render_inverted = true;
 
    caps->shader_buffer_offset_alignment = 4;
+
+   /* The state tracker also uses this as the number of SSBO binding points.
+    * Without it, the sum it falls back to counts the stages the screen does
+    * not expose, so the result changes with the geometry shader option.
+    */
+   if (dev->arch >= 9)
+      caps->max_combined_shader_buffers = PIPE_MAX_SHADER_BUFFERS;
 
    caps->max_varyings = 32;
 
