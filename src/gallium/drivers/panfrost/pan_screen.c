@@ -829,6 +829,15 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
 
    caps->constant_buffer_offset_alignment = 16;
 
+   /* Before Valhall, UNIFORM_BUFFER descriptors count 16-byte entries in a
+    * 12-bit field, so UBOs keep the 64 KiB default. Valhall UBOs are BUFFER
+    * descriptors with a 32-bit byte size, read with 32-bit byte offsets.
+    * Stop at 2^27 bytes so that the maximum block count times the block size
+    * still fits in a signed 32-bit integer.
+    */
+   if (dev->arch >= 9)
+      caps->max_constant_buffer_size = 1 << 27;
+
    /* v7 (only) restricts component orders with AFBC. To workaround, we
     * compose format swizzles with texture swizzles. pan_texture.c motsly
     * handles this but we need to fix up the border colour.
