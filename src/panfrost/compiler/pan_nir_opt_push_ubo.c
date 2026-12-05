@@ -87,8 +87,17 @@ get_pushable_ubo_range(nir_intrinsic_instr *load,
    if ((offset % 4) != 0)
       return range;
 
-   range.word = offset / 4;
-   range.nr_words = DIV_ROUND_UP(bytes, 4);
+   /* Only the first MAX_UBO_WORDS words of a UBO are tracked. A load that
+    * reaches past them stays a UBO load: the default uniform block can be
+    * 64 KiB, so its words would otherwise index past the per-UBO arrays.
+    */
+   const uint32_t word = offset / 4;
+   const uint32_t nr_words = DIV_ROUND_UP(bytes, 4);
+   if (word + nr_words > MAX_UBO_WORDS)
+      return range;
+
+   range.word = word;
+   range.nr_words = nr_words;
 
    return range;
 }

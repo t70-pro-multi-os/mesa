@@ -601,7 +601,12 @@ panfrost_init_shader_caps(struct panfrost_screen *screen)
       caps->max_inputs = dev->arch >= 9 ? 32 : 16;
       caps->max_outputs = i == MESA_SHADER_FRAGMENT ? 8 : PIPE_MAX_ATTRIBS;
       caps->max_temps = 256; /* arbitrary */
-      caps->max_const_buffer0_size = 16 * 1024 * sizeof(float);
+      /* On Valhall, the default uniform block is a BUFFER descriptor like
+       * every other UBO, so it takes the same size limit. The state tracker
+       * clamps the uniform component count separately.
+       */
+      caps->max_const_buffer0_size =
+         dev->arch >= 9 ? 1 << 27 : 16 * 1024 * sizeof(float);
       STATIC_ASSERT(PAN_MAX_CONST_BUFFERS < 0x100);
       caps->max_const_buffers = PAN_MAX_CONST_BUFFERS;
       caps->indirect_temp_addr = dev->arch >= 6;
@@ -622,7 +627,16 @@ panfrost_init_shader_caps(struct panfrost_screen *screen)
       STATIC_ASSERT(PIPE_MAX_SHADER_SAMPLER_VIEWS < 0x10000);
       caps->max_sampler_views = PIPE_MAX_SHADER_SAMPLER_VIEWS;
       caps->supported_irs = (1 << PIPE_SHADER_IR_NIR);
-      caps->max_shader_buffers = allow_side_effects ? 16 : 0;
+      /* Before Valhall, every SSBO takes a sysval for its address and size.
+       * On Valhall, SSBOs are BUFFER descriptors in their own resource table,
+       * so the count is only limited by the gallium binding arrays. The state
+       * tracker gives half of these to atomic counter buffers.
+       */
+      if (allow_side_effects)
+         caps->max_shader_buffers =
+            dev->arch >= 9 ? PIPE_MAX_SHADER_BUFFERS : 16;
+      else
+         caps->max_shader_buffers = 0;
       caps->max_shader_images = allow_side_effects ? PIPE_MAX_SHADER_IMAGES : 0;
    }
 }
@@ -821,6 +835,15 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
 
    caps->constant_buffer_offset_alignment = 16;
 
+   /* Before Valhall, UNIFORM_BUFFER descriptors count 16-byte entries in a
+    * 12-bit field, so UBOs keep the 64 KiB default. Valhall UBOs are BUFFER
+    * descriptors with a 32-bit byte size, read with 32-bit byte offsets.
+    * Stop at 2^27 bytes so that the maximum block count times the block size
+    * still fits in a signed 32-bit integer.
+    */
+   if (dev->arch >= 9)
+      caps->max_constant_buffer_size = 1 << 27;
+
    /* v7 (only) restricts component orders with AFBC. To workaround, we
     * compose format swizzles with texture swizzles. pan_texture.c motsly
     * handles this but we need to fix up the border colour.
@@ -899,6 +922,20 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
    caps->conditional_render_inverted = true;
 
    caps->shader_buffer_offset_alignment = 4;
+
+   /* The state tracker also uses this as the number of SSBO binding points.
+    * Without it, the sum it falls back to counts the stages the screen does
+    * not expose, so the result changes with the geometry shader option.
+    */
+   if (dev->arch >= 9)
+      caps->max_combined_shader_buffers = PIPE_MAX_SHADER_BUFFERS;
+
+   /* Valhall SSBOs are BUFFER descriptors with a 32-bit byte size, accessed
+    * with 32-bit byte offsets. Stay below 2 GiB so that the limit reads the
+    * same through glGetIntegerv, and gallium buffer sizes are 32-bit anyway.
+    */
+   if (dev->arch >= 9)
+      caps->max_shader_buffer_size = ROUND_DOWN_TO(INT32_MAX, 4);
 
    caps->max_varyings = 32;
 
