@@ -92,6 +92,13 @@ struct panfrost_constant_buffer {
    uint32_t enabled_mask;
 };
 
+/* The resource of a PIPE_QUERY_PRIMITIVES_GENERATED query holds two
+ * counters the GPU adds to: a 32-bit one at offset 0 for the primitives
+ * geometry shaders emit, and a 64-bit one at this offset for the primitives
+ * the tessellator generates without a geometry shader behind it. */
+#define PAN_QUERY_TESS_PRIMS_OFFSET 8
+#define PAN_QUERY_PRIMS_GENERATED_SIZE 16
+
 struct panfrost_query {
    /* Passthrough from Gallium */
    unsigned type;
@@ -174,8 +181,10 @@ struct panfrost_context {
    struct panfrost_query *occlusion_query;
 
    /* PIPE_QUERY_PRIMITIVES_GENERATED query of vertex stream 0 that is
-    * running: the primitives a geometry shader emits are counted by the GPU
-    * in its resource, the others by the CPU in prims_generated. */
+    * running: the primitives a geometry shader emits and those the
+    * tessellator generates are counted by the GPU in its resource (see
+    * PAN_QUERY_TESS_PRIMS_OFFSET), the others by the CPU in prims_generated.
+    */
    struct panfrost_query *prims_generated_query;
 
    unsigned drawid;

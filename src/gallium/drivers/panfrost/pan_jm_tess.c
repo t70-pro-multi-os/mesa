@@ -30,6 +30,8 @@
  *                   heap and writes the draws, d1 = last tiler job
  *    tessellate     COMPUTE panlib_tess_<domain>(WITH_COUNTS), one workgroup
  *                   per patch: domain points (in the heap) and indices
+ *    [count prims]  COMPUTE panlib_tess_count_prims with a job barrier, while
+ *                   a PIPE_QUERY_PRIMITIVES_GENERATED query counts primitives
  *
  *    then for each draw the prefix sum wrote:
  *
@@ -135,6 +137,7 @@ GENX(jm_tess_prepare)(struct panfrost_batch *batch,
       .mode = MAX2(tcs->mode, tes->mode),
       .out_prim = panfrost_tess_output_prim(tcs, tes),
       .output_patch_size = tcs->output_patch_size,
+      .count_prims = ctx->active_queries && ctx->prims_generated_query,
    };
 
    /* Vertices that don't make a whole patch are dropped. */
@@ -279,6 +282,14 @@ GENX(jm_tess_prepare)(struct panfrost_batch *batch,
 
    /* The kernels write the heap and the tiler jobs read it. */
    panfrost_batch_write_bo(batch, heap);
+
+   if (td->count_prims) {
+      struct panfrost_resource *rsrc =
+         pan_resource(ctx->prims_generated_query->rsrc);
+
+      panfrost_batch_write_rsrc(batch, rsrc);
+      td->prims_generated = rsrc->plane.base + PAN_QUERY_TESS_PRIMS_OFFSET;
+   }
 
    ctx->poly.vertex_params = td->vp_addr;
    ctx->poly.tess_params = td->tp_addr;
@@ -509,6 +520,28 @@ GENX(jm_tess_launch)(struct panfrost_batch *batch,
 
       dep = pan_jc_add_job(jc, MALI_JOB_TYPE_COMPUTE, false, false, dep1, dep,
                            &jobs[i], false);
+   }
+
+   if (td->count_prims) {
+      const struct panlib_tess_count_prims_args count_args = {
+         .draws = td->out_draws,
+         .nr_draws = td->draw_count,
+         .verts_per_prim = mesa_vertices_per_prim(td->out_prim),
+         .prims_generated = td->prims_generated,
+      };
+
+      struct pan_ptr job = GENX(panfrost_prepare_precomp_job)(
+         batch, PANLIB_TESS_COUNT_PRIMS, &count_args, sizeof(count_args), once,
+         false);
+      if (!job.gpu) {
+         mesa_loge("jm_tess_launch: out of memory, draw skipped");
+         return;
+      }
+
+      /* The kernel adds to the counter without any protection: the job
+       * barrier keeps it apart from the other jobs that add to it. */
+      dep = pan_jc_add_job(jc, MALI_JOB_TYPE_COMPUTE, true, false, 0, dep, &job,
+                           false);
    }
 
    batch->jm.last_compute_job = dep;

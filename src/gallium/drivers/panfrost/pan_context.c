@@ -688,8 +688,9 @@ panfrost_create_query(struct pipe_context *pipe, unsigned type, unsigned index)
       size = sizeof(uint64_t) * 2;
       break;
    case PIPE_QUERY_PRIMITIVES_GENERATED:
-      /* What geometry shaders emit, counted by the GPU (pan_poly.h) */
-      size = sizeof(uint32_t);
+      /* What geometry shaders emit and what the tessellator generates,
+       * counted by the GPU (pan_poly.h) */
+      size = PAN_QUERY_PRIMS_GENERATED_SIZE;
       break;
    default:
       break;
@@ -787,8 +788,8 @@ panfrost_begin_query(struct pipe_context *pipe, struct pipe_query *q)
       query->start = ctx->prims_generated;
       ctx->prims_generated_queries++;
 
-      uint32_t zero = 0;
-      pipe_buffer_write(pipe, query->rsrc, 0, sizeof(zero), &zero);
+      const uint8_t zeroes[PAN_QUERY_PRIMS_GENERATED_SIZE] = {0};
+      pipe_buffer_write(pipe, query->rsrc, 0, sizeof(zeroes), zeroes);
 
       /* Only vertex stream 0 has primitives */
       if (query->index == 0)
@@ -919,8 +920,14 @@ panfrost_get_query_result(struct pipe_context *pipe, struct pipe_query *q,
       panfrost_flush_writer(ctx, rsrc, "Primitive count query");
       panfrost_resource_wait(rsrc, ctx, INT64_MAX, false);
 
-      const uint32_t *gpu_count = (const uint32_t *)rsrc->bo->ptr.cpu;
-      vresult->u64 = query->end - query->start + *gpu_count;
+      const uint8_t *counters = rsrc->bo->ptr.cpu;
+      uint32_t gs_count;
+      uint64_t tess_count;
+      memcpy(&gs_count, counters, sizeof(gs_count));
+      memcpy(&tess_count, counters + PAN_QUERY_TESS_PRIMS_OFFSET,
+             sizeof(tess_count));
+
+      vresult->u64 = query->end - query->start + gs_count + tess_count;
       break;
    }
 

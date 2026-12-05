@@ -142,8 +142,10 @@ struct panfrost_tess_draw {
    unsigned output_patch_size;
 
    /* The primitives the tessellator generates are counted for a
-    * PIPE_QUERY_PRIMITIVES_GENERATED query. */
+    * PIPE_QUERY_PRIMITIVES_GENERATED query, in its 64-bit counter at
+    * prims_generated. */
    bool count_prims;
+   uint64_t prims_generated;
 
    /* How many draws the tessellator generates, see panlib_tess_prefix_sum */
    uint32_t draw_count;
