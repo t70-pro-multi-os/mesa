@@ -454,16 +454,18 @@ panfrost_batch_get_scratchpad(struct panfrost_batch *batch,
    unsigned size = pan_get_total_stack_size(size_per_thread, thread_tls_alloc,
                                             core_id_range);
 
-   if (batch->scratchpad) {
-      assert(panfrost_bo_size(batch->scratchpad) >= size);
-   } else {
-      batch->scratchpad =
-         panfrost_batch_create_bo(batch, size, PAN_BO_INVISIBLE,
-                                  MESA_SHADER_VERTEX, "Thread local storage");
+   /* A batch with several dispatches can need more than the first one did.
+    * The jobs recorded before keep the BO they were given, which stays in
+    * the BO list of the batch until it is destroyed. */
+   if (batch->scratchpad && panfrost_bo_size(batch->scratchpad) >= size)
+      return batch->scratchpad;
 
-      if (batch->scratchpad)
-         panfrost_batch_add_bo(batch, batch->scratchpad);
-   }
+   batch->scratchpad =
+      panfrost_batch_create_bo(batch, size, PAN_BO_INVISIBLE,
+                               MESA_SHADER_VERTEX, "Thread local storage");
+
+   if (batch->scratchpad)
+      panfrost_batch_add_bo(batch, batch->scratchpad);
 
    return batch->scratchpad;
 }
@@ -472,13 +474,13 @@ struct panfrost_bo *
 panfrost_batch_get_shared_memory(struct panfrost_batch *batch, unsigned size,
                                  unsigned workgroup_count)
 {
-   if (batch->shared_memory) {
-      assert(panfrost_bo_size(batch->shared_memory) >= size);
-   } else {
-      batch->shared_memory = panfrost_batch_create_bo(
-         batch, size, PAN_BO_INVISIBLE, MESA_SHADER_VERTEX,
-         "Workgroup shared memory");
-   }
+   /* See panfrost_batch_get_scratchpad(). */
+   if (batch->shared_memory && panfrost_bo_size(batch->shared_memory) >= size)
+      return batch->shared_memory;
+
+   batch->shared_memory = panfrost_batch_create_bo(
+      batch, size, PAN_BO_INVISIBLE, MESA_SHADER_VERTEX,
+      "Workgroup shared memory");
 
    return batch->shared_memory;
 }
@@ -821,6 +823,64 @@ panfrost_flush_all_batches(struct panfrost_context *ctx, const char *reason)
 
    if (pan_device(ctx->base.screen)->arch >= 10)
       u_trace_context_process(&ctx->trace_context, false);
+}
+
+/* A memory barrier on v9 (job manager).
+ *
+ * The batches of a context run in the order they are submitted, and the
+ * kernel cleans and invalidates the GPU caches between two of them. The
+ * resource tracking of the batches already orders the accesses it sees (a
+ * read after a write flushes the writer, a write flushes the other users).
+ * What a barrier adds is about shader stores (SSBOs, images, atomics, global
+ * memory): what comes after the barrier must see them, and the stores that
+ * come after it must not affect what came before it, texture and vertex
+ * fetches included.
+ *
+ * A batch that may have stored something is submitted: what comes after the
+ * barrier goes to a later batch and sees its stores. The other batches stay
+ * open and get barrier_pending: a draw that may store does not join such a
+ * batch, the batch is submitted and the draw starts a new one (see
+ * prepare_draw()), so that its stores come after the accesses of the batch.
+ * Dispatches go to the compute batch, whose jobs wait for each other on the
+ * job manager.
+ */
+void
+panfrost_flush_batches_for_barrier(struct panfrost_context *ctx)
+{
+   PAN_TRACE_FUNC(PAN_TRACE_GL_JOB);
+
+   struct panfrost_batch *compute = ctx->batch[PANFROST_BATCH_COMPUTE];
+
+   if (compute && (compute->storage_writes || compute->xfb_writes)) {
+      perf_debug(ctx, "Flushing the compute batch due to: Memory barrier");
+      panfrost_batch_submit(ctx, compute);
+   }
+
+   for (unsigned i = 0; i < PAN_MAX_RENDER_BATCHES; i++) {
+      struct panfrost_batch *batch = &ctx->batches.slots[i];
+
+      if (!batch->seqnum)
+         continue;
+
+      if (batch->storage_writes || batch->xfb_writes) {
+         perf_debug(ctx, "Flushing a batch due to: Memory barrier");
+         panfrost_batch_submit(ctx, batch);
+      } else {
+         batch->barrier_pending = true;
+      }
+   }
+}
+
+/* Whether a render batch has transform feedback writes. */
+bool
+panfrost_any_batch_has_xfb_writes(struct panfrost_context *ctx)
+{
+   for (unsigned i = 0; i < PAN_MAX_RENDER_BATCHES; i++) {
+      if (ctx->batches.slots[i].seqnum && ctx->batches.slots[i].xfb_writes)
+         return true;
+   }
+
+   return false;
 }
 
 void

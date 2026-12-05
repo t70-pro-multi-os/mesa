@@ -1048,9 +1048,18 @@ panfrost_set_global_binding(struct pipe_context *pctx, unsigned first,
 static void
 panfrost_memory_barrier(struct pipe_context *pctx, unsigned flags)
 {
-   /* TODO: Be smart and only flush the minimum needed, maybe emitting a
-    * cache flush job if that would help */
-   panfrost_flush_all_batches(pan_context(pctx), "Memory barrier");
+   struct panfrost_context *ctx = pan_context(pctx);
+   struct panfrost_device *dev = pan_device(pctx->screen);
+
+   /* On v9, only the batches that may have stored something are
+    * submitted, see panfrost_flush_batches_for_barrier().
+    * PAN_MESA_DEBUG=barrierflush submits them all. */
+   if (dev->arch == 9 && !(dev->debug & PAN_DBG_BARRIER_FLUSH)) {
+      panfrost_flush_batches_for_barrier(ctx);
+      return;
+   }
+
+   panfrost_flush_all_batches(ctx, "Memory barrier");
 }
 
 static void

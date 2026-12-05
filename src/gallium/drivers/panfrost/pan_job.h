@@ -208,6 +208,16 @@ struct panfrost_batch {
    /* The batch contains a time query. */
    bool has_time_query;
 
+   /* What a memory barrier has to know about the batch on v9, see
+    * panfrost_flush_batches_for_barrier(). storage_writes: it has a
+    * draw or dispatch whose shaders may store to memory, or one with global
+    * buffers. xfb_writes: it has transform feedback writes. barrier_pending:
+    * a memory barrier came after its last draw, so a draw that may store
+    * must not join it. */
+   bool storage_writes;
+   bool xfb_writes;
+   bool barrier_pending;
+
    /* Job frontend specific fields. */
    union {
       struct panfrost_jm_batch jm;
@@ -260,6 +270,10 @@ void panfrost_flush_batches_accessing_rsrc(struct panfrost_context *ctx,
 
 void panfrost_flush_writer(struct panfrost_context *ctx,
                            struct panfrost_resource *rsrc, const char *reason);
+
+void panfrost_flush_batches_for_barrier(struct panfrost_context *ctx);
+
+bool panfrost_any_batch_has_xfb_writes(struct panfrost_context *ctx);
 
 void panfrost_batch_adjust_stack_size(struct panfrost_batch *batch);
 

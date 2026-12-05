@@ -3316,6 +3316,9 @@ panfrost_launch_xfb(struct panfrost_batch *batch,
 
    perf_debug(batch->ctx, "Emulating transform feedback");
 
+   /* See panfrost_launch_grid(). */
+   batch->xfb_writes = true;
+
    struct panfrost_uncompiled_shader *vs_uncompiled =
       ctx->uncompiled[MESA_SHADER_VERTEX];
    struct panfrost_compiled_shader *vs = ctx->prog[MESA_SHADER_VERTEX];
@@ -3647,6 +3650,47 @@ panfrost_compatible_batch_state(struct panfrost_batch *batch,
       return u_tristate_set(&batch->first_provoking_vertex, first);
 }
 
+#if PAN_ARCH == 9
+/* Whether the shaders of a draw may store to memory: SSBOs, images, atomics
+ * or global memory. */
+static bool
+panfrost_draw_may_store(const struct panfrost_context *ctx)
+{
+   for (unsigned st = MESA_SHADER_VERTEX; st <= MESA_SHADER_FRAGMENT; ++st) {
+      const struct panfrost_uncompiled_shader *so = ctx->uncompiled[st];
+
+      if (so && so->nir->info.writes_memory)
+         return true;
+   }
+
+   return false;
+}
+
+/* Whether compute work can go to the compute batch and leave the other
+ * batches open, see panfrost_launch_grid(). */
+static bool
+panfrost_compute_keeps_batches(struct panfrost_context *ctx)
+{
+   struct panfrost_device *dev = pan_device(ctx->base.screen);
+
+   return !(dev->debug & PAN_DBG_BARRIER_FLUSH) &&
+          !panfrost_any_batch_has_xfb_writes(ctx);
+}
+
+/* The compute batch, submitted first if it is about to run out of job
+ * indices. */
+static struct panfrost_batch *
+panfrost_get_compute_batch_with_room(struct panfrost_context *ctx)
+{
+   struct panfrost_batch *batch = ctx->batch[PANFROST_BATCH_COMPUTE];
+
+   if (batch && unlikely(batch->jm.jobs.vtc_jc.job_index > UINT16_MAX - 64))
+      panfrost_flush_batch(batch, "Too many jobs");
+
+   return panfrost_get_compute_batch(ctx);
+}
+#endif
+
 static struct panfrost_batch *
 prepare_draw(struct pipe_context *pipe, enum mesa_prim prim)
 {
@@ -3677,6 +3721,29 @@ prepare_draw(struct pipe_context *pipe, enum mesa_prim prim)
       batch = panfrost_get_fresh_render_batch(ctx, "Too many jobs");
       if (!batch)
          return NULL;
+   }
+#endif
+
+#if PAN_ARCH == 9
+   /* A memory barrier leaves open the batches that stored nothing, and the
+    * stores of the draws after it must come after what those batches read
+    * (panfrost_flush_batches_for_barrier()). */
+   if (panfrost_draw_may_store(ctx)) {
+      if (unlikely(batch->barrier_pending)) {
+         /* A batch without jobs read nothing and is kept. Jobs are counted
+          * too, as not all of them are draws. */
+         if (batch->draw_count + batch->compute_count > 0 ||
+             batch->jm.jobs.vtc_jc.job_index > 0) {
+            panfrost_flush_batch(batch, "Store after a memory barrier");
+            batch = panfrost_get_render_batch(ctx);
+            if (!batch)
+               return NULL;
+         }
+
+         batch->barrier_pending = false;
+      }
+
+      batch->storage_writes = true;
    }
 #endif
 
@@ -4114,6 +4181,39 @@ panfrost_launch_grid(struct pipe_context *pipe,
 {
    struct panfrost_context *ctx = pan_context(pipe);
 
+#if PAN_ARCH == 9
+   /* The dispatches go to the compute batch, and the other batches stay
+    * open. What a dispatch reads or writes is tracked like for a draw: a
+    * read flushes the batch that writes the resource, a write the batches
+    * that use it, and batches run in the order they are submitted. The
+    * stores of shaders are ordered by memory barriers
+    * (panfrost_flush_batches_for_barrier()). The compute jobs of a batch
+    * wait for each other (jm_launch_grid()), so a dispatch after a barrier
+    * does not store before the dispatches in front of it are done.
+    *
+    * Transform feedback writes still flush everything, as does
+    * PAN_MESA_DEBUG=barrierflush. */
+   if (panfrost_compute_keeps_batches(ctx)) {
+      struct panfrost_batch *batch = panfrost_get_compute_batch_with_room(ctx);
+      if (!batch) {
+         mesa_loge("panfrost_launch_grid failed");
+         return;
+      }
+
+      panfrost_launch_grid_on_batch(pipe, batch, info);
+
+      /* Compute kernels only keep their compiled variant. */
+      const struct panfrost_compiled_shader *cs =
+         ctx->prog[MESA_SHADER_COMPUTE];
+      if (!cs || cs->info.writes_global ||
+          util_dynarray_num_elements(&ctx->global_buffers,
+                                     struct pipe_resource *) > 0)
+         batch->storage_writes = true;
+
+      return;
+   }
+#endif
+
    /* XXX - shouldn't be necessary with working memory barriers. Affected
     * test: KHR-GLES31.core.compute_shader.pipeline-post-xfb */
    panfrost_flush_all_batches(ctx, "Launch grid pre-barrier");
@@ -4261,10 +4361,28 @@ panfrost_compute_copy_buffer(struct pipe_context *pctx,
    uint32_t wgs = DIV_ROUND_UP(chunks, PANLIB_COPY_MEM_WG_SIZE);
 
    /* Mirror panfrost_launch_grid's barrier semantics: flush pending work
-    * before and after so the copy is ordered against other batches. */
-   panfrost_flush_all_batches(ctx, "Compute buffer copy pre-barrier");
+    * before and after so the copy is ordered against other batches. On v9,
+    * the copy goes to the compute batch like a dispatch and the render
+    * batches stay open: the tracking of its source and destination orders
+    * it against them. The compute batch is submitted right after the copy,
+    * so that what comes after it sees the copied data without a memory
+    * barrier. */
+#if PAN_ARCH == 9
+   const bool keep_batches = panfrost_compute_keeps_batches(ctx);
+#else
+   const bool keep_batches = false;
+#endif
 
+   if (!keep_batches)
+      panfrost_flush_all_batches(ctx, "Compute buffer copy pre-barrier");
+
+#if PAN_ARCH == 9
+   struct panfrost_batch *batch =
+      keep_batches ? panfrost_get_compute_batch_with_room(ctx)
+                   : panfrost_get_compute_batch(ctx);
+#else
    struct panfrost_batch *batch = panfrost_get_compute_batch(ctx);
+#endif
    if (!batch) {
       mesa_loge("panfrost_compute_copy_buffer failed");
       return;
@@ -4276,8 +4394,8 @@ panfrost_compute_copy_buffer(struct pipe_context *pctx,
    /* PANLIB_BARRIER_JM_BARRIER only takes effect on the JM path (v6-v9);
     * panfrost_launch_precomp ignores the barrier argument on CSF (v10+).
     * Ordering against other batches is guaranteed on all archs by the
-    * panfrost_flush_all_batches() pre/post-barriers around this dispatch, so
-    * the copy is correct regardless of whether the flag is honored. */
+    * flushes around this dispatch, so the copy is correct regardless of
+    * whether the flag is honored. */
    panlib_copy_mem(batch, panlib_1d(wgs), PANLIB_BARRIER_JM_BARRIER, dst_addr,
                    src_addr, size);
 
@@ -4287,7 +4405,10 @@ panfrost_compute_copy_buffer(struct pipe_context *pctx,
     * panfrost_launch_grid_on_batch does). */
    batch->compute_count++;
 
-   panfrost_flush_all_batches(ctx, "Compute buffer copy post-barrier");
+   if (keep_batches)
+      panfrost_flush_batch(batch, "Compute buffer copy post-barrier");
+   else
+      panfrost_flush_all_batches(ctx, "Compute buffer copy post-barrier");
 }
 #endif
 
