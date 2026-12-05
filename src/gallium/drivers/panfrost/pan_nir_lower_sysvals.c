@@ -91,6 +91,9 @@ sysval_for_intrinsic(unsigned arch, nir_intrinsic_instr *intr, unsigned *offset)
    case nir_intrinsic_load_geometry_param_buffer_poly:
       return PAN_SYSVAL_POLY_GEOMETRY_PARAMS;
 
+   case nir_intrinsic_load_tess_param_buffer_poly:
+      return PAN_SYSVAL_POLY_TESS_PARAMS;
+
    case nir_intrinsic_load_provoking_last:
       return PAN_SYSVAL_PROVOKING_LAST;
 

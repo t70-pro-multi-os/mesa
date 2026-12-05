@@ -1435,6 +1435,9 @@ panfrost_upload_sysvals(struct panfrost_batch *batch, void *ptr_cpu,
       case PAN_SYSVAL_POLY_GEOMETRY_PARAMS:
          uniforms[i].du[0] = batch->ctx->poly.geometry_params;
          break;
+      case PAN_SYSVAL_POLY_TESS_PARAMS:
+         uniforms[i].du[0] = batch->ctx->poly.tess_params;
+         break;
       case PAN_SYSVAL_PROVOKING_LAST:
          uniforms[i].u[0] = !batch->ctx->rasterizer->base.flatshade_first;
          break;

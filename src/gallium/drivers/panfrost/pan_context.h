@@ -200,10 +200,25 @@ struct panfrost_context {
       uint64_t geometry_params;
       int32_t first_vertex;
 
+      /* GPU address of the struct poly_tess_params the tessellation stages
+       * of the draw being emitted read, see pan_jm_tess.c. */
+      uint64_t tess_params;
+
       /* 3D state that changed since a draw last emitted the state of the
        * geometry stage, which only draws with a geometry shader do. */
       enum pan_dirty_3d dirty_3d;
+
+      /* Same for the tessellation stages, which only tessellated draws
+       * emit. */
+      enum pan_dirty_3d tess_dirty_3d;
    } poly;
+
+   /* Tessellation state of the API */
+   struct {
+      uint8_t patch_vertices;
+      float default_outer_level[4];
+      float default_inner_level[2];
+   } tess;
 
    struct panfrost_constant_buffer constant_buffer[MESA_SHADER_STAGES];
    struct panfrost_rasterizer *rasterizer;
@@ -355,6 +370,7 @@ enum {
    PAN_SYSVAL_POLY_GEOMETRY_PARAMS = 22,
    PAN_SYSVAL_PROVOKING_LAST = 23,
    PAN_SYSVAL_FIRST_VERTEX = 24,
+   PAN_SYSVAL_POLY_TESS_PARAMS = 25,
 };
 
 #define PAN_TXS_SYSVAL_ID(texidx, dim, is_array)                               \
@@ -432,8 +448,8 @@ struct panfrost_vs_key {
     * feedback shader, else it is a regular vertex shader. */
    bool is_xfb;
 
-   /* The vertex shader feeds a geometry shader: it runs as a compute job
-    * that writes its outputs to memory (see pan_poly.h). */
+   /* The vertex shader feeds a geometry or tessellation shader: it runs as a
+    * compute job that writes its outputs to memory (see pan_poly.h). */
    bool compute;
 
    /* Bit mask of varyings in the linked FS that use noperspective
@@ -513,6 +529,10 @@ struct panfrost_uncompiled_shader {
 
    /* Geometry shaders: the variants that emulate the stage, see pan_poly.h */
    struct panfrost_gs_shader *gs;
+
+   /* Tessellation shaders: the variant that emulates the stage, and what the
+    * tessellator needs to know about the shader, see pan_poly.h */
+   struct panfrost_tess_shader *tess;
 
    /* On fragment shaders, the generic varying the linked geometry shader
     * writes gl_Layer to (panfrost_gs_shader::layer_varying). */
@@ -672,22 +692,30 @@ panfrost_clean_state_3d(struct panfrost_context *ctx)
     * panfrost_single_draw_poly()). Until then, what changed stays dirty for
     * it. */
    ctx->poly.dirty_3d |= ctx->dirty;
+   ctx->poly.tess_dirty_3d |= ctx->dirty;
    ctx->dirty = (enum pan_dirty_3d)0;
 
+   /* The same goes for the tessellation stages, see
+    * panfrost_single_draw_tess(). */
    for (unsigned i = 0; i < MESA_SHADER_STAGES; ++i) {
-      if (i != MESA_SHADER_COMPUTE && i != MESA_SHADER_GEOMETRY)
+      if (i != MESA_SHADER_COMPUTE && i != MESA_SHADER_GEOMETRY &&
+          i != MESA_SHADER_TESS_CTRL && i != MESA_SHADER_TESS_EVAL)
          ctx->dirty_shader[i] = (enum pan_dirty_shader)0;
    }
 }
 
 /* The stage whose compiled shader the hardware vertex stage runs: the
- * rasterization variant of the geometry shader if there is one (see
+ * rasterization variant of the geometry shader if there is one, else the
+ * hardware variant of the tessellation evaluation shader if there is one (see
  * pan_poly.h), else the vertex shader. */
 static inline mesa_shader_stage
 panfrost_hw_vs_stage(const struct panfrost_context *ctx)
 {
-   return ctx->uncompiled[MESA_SHADER_GEOMETRY] ? MESA_SHADER_GEOMETRY
-                                                : MESA_SHADER_VERTEX;
+   if (ctx->uncompiled[MESA_SHADER_GEOMETRY])
+      return MESA_SHADER_GEOMETRY;
+
+   return ctx->uncompiled[MESA_SHADER_TESS_EVAL] ? MESA_SHADER_TESS_EVAL
+                                                 : MESA_SHADER_VERTEX;
 }
 
 static inline bool

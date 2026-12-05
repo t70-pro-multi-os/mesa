@@ -67,6 +67,52 @@ struct panfrost_gs_shader {
    struct panfrost_uncompiled_shader *cs[PANFROST_GS_NUM_COMPUTE_VARIANTS];
 };
 
+/*
+ * Tessellation shaders
+ * ====================
+ *
+ * The hardware has no tessellator either. Tessellation is emulated with the
+ * same lowering, as PanVK does on v9:
+ *
+ *  - the vertex shader runs as its compute variant, as in front of a
+ *    geometry shader;
+ *  - the tessellation control shader runs as a compute job with one
+ *    workgroup per patch and instance, and one invocation per vertex of the
+ *    output patch (poly_nir_lower_tcs()), and writes its outputs to memory;
+ *  - the tessellator kernels of libpan (panlib_tess_*) turn the tessellation
+ *    levels into domain points and indices, in the poly heap of the context;
+ *  - the hardware variant of the tessellation evaluation shader is the
+ *    vertex shader of the indexed draws the tessellator generates
+ *    (poly_nir_lower_tes()): the index names the patch and the domain point,
+ *    which is where it fetches the tessellation coordinate and the outputs of
+ *    the control shader from.
+ *
+ * Each variant is a shader of its own, made when the CSO is created. The
+ * hardware variant of the evaluation shader is a vertex shader with its own
+ * varying layout, which the fragment shader is linked against. The control
+ * shader variant is compiled once.
+ */
+struct panfrost_tess_shader {
+   /* What the tessellator needs to know. In OpenGL, the evaluation shader
+    * gives the domain, the spacing, the winding and the point mode, the
+    * control shader the size of the output patch. */
+   enum tess_primitive_mode mode;
+   enum gl_tess_spacing spacing;
+   bool ccw;
+   bool point_mode;
+
+   /* Control shaders: the layout of the outputs, see struct
+    * poly_tess_params. */
+   unsigned output_patch_size;
+   unsigned nr_patch_outputs;
+   unsigned output_stride;
+   uint64_t per_vertex_outputs;
+
+   /* The compute variant of a control shader, the hardware variant (a
+    * vertex shader) of an evaluation shader. */
+   struct panfrost_uncompiled_shader *variant;
+};
+
 /* One draw of the application with a geometry shader bound, on its way
  * through the job chain (pan_jm_poly.c). */
 struct panfrost_poly_draw {
