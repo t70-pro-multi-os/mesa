@@ -274,6 +274,121 @@ lower_fs_layer_input(nir_builder *b, nir_intrinsic_instr *intr, void *data)
    return true;
 }
 
+/* The rasterization variant of a geometry shader that writes gl_Layer runs
+ * once per layer of a layered framebuffer, with the layer it runs for in the
+ * layer_id sysval (pan_jm_poly.c). As PanVK does for its draws replayed on
+ * each layer (lower_replay_filter_outputs()), the vertices of the other
+ * layers go to infinity, which takes their primitives out of the way. The
+ * vertices of a primitive are expected to agree on the layer.
+ *
+ * gl_Layer is still written: the fragment shader reads its copy in a generic
+ * varying (lower_fs_layer_input()). The position is stored to a local
+ * variable instead, and output once at the end of the shader. The sysval is
+ * read as the view index (see panfrost_nir_lower_sysvals()).
+ */
+struct layer_filter_state {
+   nir_variable *pos;
+   nir_variable *layer;
+
+   /* How the shader outputs the position */
+   nir_io_semantics pos_sem;
+   nir_alu_type pos_type;
+   unsigned pos_base;
+   unsigned pos_mask;
+};
+
+static bool
+store_layer_filter_output(nir_builder *b, nir_intrinsic_instr *intr,
+                          void *data)
+{
+   struct layer_filter_state *state = data;
+
+   if (intr->intrinsic != nir_intrinsic_store_output)
+      return false;
+
+   const nir_io_semantics sem = nir_intrinsic_io_semantics(intr);
+
+   if (sem.location != VARYING_SLOT_POS && sem.location != VARYING_SLOT_LAYER)
+      return false;
+
+   /* Neither output is an array, both are 32-bit */
+   nir_def *value = intr->src[0].ssa;
+   assert(nir_src_is_const(intr->src[1]) && nir_src_as_uint(intr->src[1]) == 0);
+   assert(value->bit_size == 32);
+
+   const unsigned component = nir_intrinsic_component(intr);
+   const unsigned mask = nir_intrinsic_write_mask(intr) << component;
+
+   b->cursor = nir_before_instr(&intr->instr);
+
+   if (sem.location == VARYING_SLOT_LAYER) {
+      if (mask & BITFIELD_BIT(0)) {
+         nir_store_var(b, state->layer, nir_channel(b, value, 0 - component),
+                       0x1);
+      }
+
+      return true;
+   }
+
+   nir_def *comps[4];
+   for (unsigned c = 0; c < 4; c++) {
+      comps[c] = (mask & BITFIELD_BIT(c)) ? nir_channel(b, value, c - component)
+                                          : nir_undef(b, 1, 32);
+   }
+
+   nir_store_var(b, state->pos, nir_vec(b, comps, 4), mask);
+
+   state->pos_sem = sem;
+   state->pos_type = nir_intrinsic_src_type(intr);
+   state->pos_base = nir_intrinsic_base(intr);
+   state->pos_mask |= mask;
+
+   nir_instr_remove(&intr->instr);
+   return true;
+}
+
+static bool
+lower_layer_filter(nir_shader *nir)
+{
+   nir_function_impl *impl = nir_shader_get_entrypoint(nir);
+
+   if (!(nir->info.outputs_written & VARYING_BIT_LAYER))
+      return nir_no_progress(impl);
+
+   nir_builder b = nir_builder_at(nir_before_impl(impl));
+   struct layer_filter_state state = {
+      .pos = nir_local_variable_create(impl, glsl_vec4_type(), "pos"),
+      .layer = nir_local_variable_create(impl, glsl_int_type(), "layer"),
+   };
+
+   /* An invocation that doesn't write gl_Layer goes to layer 0 */
+   nir_store_var(&b, state.layer, nir_imm_int(&b, 0), 0x1);
+
+   nir_shader_intrinsics_pass(nir, store_layer_filter_output,
+                              nir_metadata_control_flow, &state);
+
+   /* Without a position, nothing gets rasterized */
+   if (state.pos_mask) {
+      nir_foreach_pred(block, impl->end_block) {
+         b.cursor = nir_after_block_before_jump(block);
+
+         nir_def *reject =
+            nir_ine(&b, nir_load_var(&b, state.layer), nir_load_view_index(&b));
+         nir_def *inf_pos =
+            nir_imm_vec4(&b, INFINITY, INFINITY, INFINITY, 1.0f);
+         nir_def *pos =
+            nir_bcsel(&b, reject, inf_pos, nir_load_var(&b, state.pos));
+
+         nir_store_output(&b, pos, nir_imm_int(&b, 0), .base = state.pos_base,
+                          .write_mask = state.pos_mask,
+                          .src_type = state.pos_type,
+                          .io_semantics = state.pos_sem);
+      }
+   }
+
+   return nir_progress(true, impl, nir_metadata_control_flow);
+}
+
 static void
 panfrost_shader_compile(struct panfrost_screen *screen, const nir_shader *ir,
                         struct util_debug_callback *dbg,
@@ -299,6 +414,14 @@ panfrost_shader_compile(struct panfrost_screen *screen, const nir_shader *ir,
 
    if (s->info.stage == MESA_SHADER_VERTEX && key->vs.compute)
       panfrost_lower_compute_vs(s);
+
+   if (s->info.stage == MESA_SHADER_VERTEX && key->vs.layer_filter) {
+      bool progress = false;
+
+      NIR_PASS(progress, s, lower_layer_filter);
+      if (progress)
+         NIR_PASS(_, s, nir_lower_vars_to_ssa);
+   }
 
    NIR_PASS(_, s, nir_shader_intrinsics_pass, lower_poly_constants,
             nir_metadata_control_flow, NULL);

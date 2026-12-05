@@ -440,6 +440,12 @@ struct panfrost_vs_key {
     * that writes its outputs to memory (see pan_poly.h). */
    bool compute;
 
+   /* The rasterization variant of a geometry shader that writes gl_Layer,
+    * drawing to a layered framebuffer: its draws are queued once per layer,
+    * and it only keeps the primitives of the layer in the layer_id sysval
+    * (lower_layer_filter()). */
+   bool layer_filter;
+
    /* Bit mask of varyings in the linked FS that use noperspective
     * interpolation, starting at VARYING_SLOT_VAR0 */
    uint32_t noperspective_varyings;
