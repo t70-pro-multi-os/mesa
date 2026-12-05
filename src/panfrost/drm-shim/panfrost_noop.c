@@ -158,6 +158,14 @@ panfrost_ioctl_get_param(int fd, unsigned long request, void *arg)
    case DRM_PANFROST_PARAM_SYSTEM_TIMESTAMP_FREQUENCY:
       gp->value = 1000000000;
       return 0;
+   case DRM_PANFROST_PARAM_ALLOWED_JM_CTX_PRIORITIES:
+      if (panfrost_minor < 5)
+         break;
+      /* What the kernel gives a process that is neither DRM master nor
+       * CAP_SYS_NICE. */
+      gp->value = BITFIELD_BIT(PANFROST_JM_CTX_PRIORITY_LOW) |
+                  BITFIELD_BIT(PANFROST_JM_CTX_PRIORITY_MEDIUM);
+      return 0;
    case DRM_PANFROST_PARAM_SELECTED_COHERENCY:
       if (panfrost_minor < 6)
          break;
@@ -499,9 +507,10 @@ drm_shim_driver_init(void)
       /* 1.1 unless PAN_SHIM_DRIVER_MINOR asks for a later panfrost: 1.3 has
        * the GPU timestamp (the two SYSTEM_TIMESTAMP parameters and
        * PANFROST_JD_REQ_CYCLE_COUNT, which a submission that goes nowhere
-       * accepts as it is), 1.4 BO labels, 1.5 JM contexts and 1.6
-       * write-back mappings (WB_MMAP, SYNC_BO, QUERY_BO_INFO and the
-       * SELECTED_COHERENCY parameter). */
+       * accepts as it is), 1.4 BO labels, 1.5 JM contexts and their
+       * priorities (ALLOWED_JM_CTX_PRIORITIES) and 1.6 write-back mappings
+       * (WB_MMAP, SYNC_BO, QUERY_BO_INFO and the SELECTED_COHERENCY
+       * parameter). */
       panfrost_minor = debug_get_num_option("PAN_SHIM_DRIVER_MINOR", 1);
       shim_device.version_minor = panfrost_minor;
       shim_device.driver_ioctls = panfrost_driver_ioctls;
