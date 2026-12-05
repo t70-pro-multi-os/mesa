@@ -1,0 +1,26 @@
+[require]
+GLSL ES >= 1.00
+
+[vertex shader]
+attribute highp vec4 vertex;
+attribute highp vec2 texcoord;
+uniform highp mat4 matrix;
+varying highp vec2 v_uv;
+void main()
+{
+   v_uv = texcoord;
+   gl_Position = matrix * vertex;
+}
+
+[fragment shader]
+precision mediump float;
+varying highp vec2 v_uv;
+uniform sampler2D tex_y;
+uniform sampler2D tex_uv;
+uniform mat3 yuv_to_rgb;
+uniform vec3 yuv_offset;
+void main()
+{
+   vec3 yuv = vec3(texture2D(tex_y, v_uv).r, texture2D(tex_uv, v_uv).rg) - yuv_offset;
+   gl_FragColor = vec4(yuv_to_rgb * yuv, 1.0);
+}

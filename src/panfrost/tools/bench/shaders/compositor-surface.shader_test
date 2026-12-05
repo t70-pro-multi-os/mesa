@@ -1,0 +1,27 @@
+[require]
+GLSL ES >= 1.00
+
+[vertex shader]
+attribute highp vec4 vertex;
+attribute highp vec2 texcoord;
+uniform highp mat4 matrix;
+varying highp vec2 v_uv;
+void main()
+{
+   v_uv = texcoord;
+   gl_Position = matrix * vertex;
+}
+
+[fragment shader]
+precision mediump float;
+varying highp vec2 v_uv;
+uniform sampler2D tex;
+uniform float alpha;
+uniform bool opaque;
+void main()
+{
+   vec4 c = texture2D(tex, v_uv);
+   if (opaque)
+      c.a = 1.0;
+   gl_FragColor = c * alpha;
+}

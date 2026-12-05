@@ -251,9 +251,14 @@ jm_submit_jc(struct panfrost_batch *batch, uint64_t first_job_desc,
    if (ctx->in_sync_fd >= 0) {
       ret = pan_kmod_sync_import_file(dev->kmod.dev, ctx->in_sync_obj,
                                        ctx->in_sync_fd);
-      assert(!ret);
 
-      in_syncs[submit.in_sync_count++] = ctx->in_sync_obj;
+      /* Without the syncobj, the jobs can't wait for the fence on the GPU:
+       * wait for it on the CPU instead. */
+      if (ret)
+         sync_wait(ctx->in_sync_fd, -1);
+      else
+         in_syncs[submit.in_sync_count++] = ctx->in_sync_obj;
+
       close(ctx->in_sync_fd);
       ctx->in_sync_fd = -1;
    }

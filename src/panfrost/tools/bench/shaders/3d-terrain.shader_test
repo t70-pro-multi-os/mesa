@@ -1,0 +1,65 @@
+[require]
+GLSL ES >= 3.00
+
+[vertex shader]
+#version 300 es
+layout(location = 0) in vec2 grid;
+uniform sampler2D height_map;
+uniform mat4 view_projection;
+uniform vec2 offset;
+uniform float height_scale;
+out vec3 v_pos;
+out vec2 v_uv;
+out float v_fog;
+void main()
+{
+   v_uv = grid + offset;
+   float h = textureLod(height_map, v_uv, 0.0).r * height_scale;
+   v_pos = vec3(grid.x * 256.0, h, grid.y * 256.0);
+   vec4 p = view_projection * vec4(v_pos, 1.0);
+   v_fog = clamp(p.z / 200.0, 0.0, 1.0);
+   gl_Position = p;
+}
+
+[fragment shader]
+#version 300 es
+precision highp float;
+in vec3 v_pos;
+in vec2 v_uv;
+in float v_fog;
+uniform sampler2D height_map;
+uniform sampler2D detail;
+uniform vec3 light_dir;
+uniform vec3 fog_color;
+out vec4 o;
+float noise(vec2 p)
+{
+   vec2 i = floor(p), f = fract(p);
+   float a = fract(sin(dot(i, vec2(12.9898, 78.233))) * 43758.5453);
+   float b = fract(sin(dot(i + vec2(1, 0), vec2(12.9898, 78.233))) * 43758.5453);
+   float c = fract(sin(dot(i + vec2(0, 1), vec2(12.9898, 78.233))) * 43758.5453);
+   float d = fract(sin(dot(i + vec2(1, 1), vec2(12.9898, 78.233))) * 43758.5453);
+   vec2 u = f * f * (3.0 - 2.0 * f);
+   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+void main()
+{
+   vec2 t = 1.0 / vec2(textureSize(height_map, 0));
+   float hl = texture(height_map, v_uv - vec2(t.x, 0.0)).r;
+   float hr = texture(height_map, v_uv + vec2(t.x, 0.0)).r;
+   float hd = texture(height_map, v_uv - vec2(0.0, t.y)).r;
+   float hu = texture(height_map, v_uv + vec2(0.0, t.y)).r;
+   vec3 n = normalize(vec3(hl - hr, 2.0 * t.x * 256.0, hd - hu));
+   float f = 0.0, amp = 0.5;
+   vec2 p = v_pos.xz * 0.05;
+   for (int i = 0; i < 4; i++) {
+      f += noise(p) * amp;
+      p *= 2.0;
+      amp *= 0.5;
+   }
+   vec3 rock = vec3(0.5, 0.45, 0.4) * (0.7 + 0.3 * f);
+   vec3 grass = vec3(0.2, 0.5, 0.15) * texture(detail, v_pos.xz * 0.1).rgb;
+   vec3 albedo = mix(grass, rock, smoothstep(0.6, 0.9, 1.0 - n.y));
+   vec3 c = albedo * (0.3 + 0.7 * max(dot(n, light_dir), 0.0));
+   o = vec4(mix(c, fog_color, v_fog), 1.0);
+}

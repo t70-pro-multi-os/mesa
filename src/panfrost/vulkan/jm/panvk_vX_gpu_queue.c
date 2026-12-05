@@ -33,18 +33,20 @@
 
 #include "drm-uapi/panfrost_drm.h"
 
-/* Returns whether a job chain was submitted. */
-static bool
+/* Submits the job chains of a batch and sets *queued when at least one was
+ * submitted. A submission the kernel refuses loses the queue: everything
+ * queued after it would wait for a fence that never signals. */
+static VkResult
 panvk_queue_submit_batch(struct panvk_gpu_queue *queue,
                          struct panvk_cmd_buffer *cmdbuf,
                          struct panvk_batch *batch, uint32_t *bos,
                          unsigned nr_bos, uint32_t *in_fences,
-                         unsigned nr_in_fences)
+                         unsigned nr_in_fences, bool *queued)
 {
    struct panvk_device *dev = to_panvk_device(queue->vk.base.device);
    struct panvk_physical_device *phys_dev =
       to_panvk_physical_device(dev->vk.physical);
-   ASSERTED int ret;
+   int ret;
 
    /* Reset the batch if it's already been issued */
    if (batch->issued) {
@@ -84,12 +86,14 @@ panvk_queue_submit_batch(struct panvk_gpu_queue *queue,
       };
 
       ret = pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_PANFROST_SUBMIT, &submit);
-      assert(!ret);
+      if (ret)
+         return vk_queue_set_lost(&queue->vk, "SUBMIT: %m");
 
       if (PANVK_DEBUG(TRACE) || PANVK_DEBUG(SYNC)) {
          ret = pan_kmod_sync_wait(dev->kmod.dev, &submit.out_sync, 1,
                                   INT64_MAX, 0, NULL);
-         assert(!ret);
+         if (ret)
+            return vk_queue_set_lost(&queue->vk, "SYNCOBJ_WAIT: %m");
 
          /* If we want to read the descriptors back, we need to invalidate the
           * whole desc pool, otherwise we might end up with stale data. */
@@ -128,11 +132,14 @@ panvk_queue_submit_batch(struct panvk_gpu_queue *queue,
       }
 
       ret = pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_PANFROST_SUBMIT, &submit);
-      assert(!ret);
+      if (ret)
+         return vk_queue_set_lost(&queue->vk, "SUBMIT: %m");
+
       if (PANVK_DEBUG(TRACE) || PANVK_DEBUG(SYNC)) {
          ret = pan_kmod_sync_wait(dev->kmod.dev, &submit.out_sync, 1,
                                   INT64_MAX, 0, NULL);
-         assert(!ret);
+         if (ret)
+            return vk_queue_set_lost(&queue->vk, "SYNCOBJ_WAIT: %m");
 
          /* If we want to read the descriptors back, we need to invalidate the
           * whole desc pool, otherwise we might end up with stale data. */
@@ -156,15 +163,16 @@ panvk_queue_submit_batch(struct panvk_gpu_queue *queue,
       pandecode_next_frame(dev->debug.decode_ctx);
 
    batch->issued = true;
-   return batch->vtc_jc.first_job || batch->frag_jc.first_job;
+   *queued = batch->vtc_jc.first_job || batch->frag_jc.first_job;
+   return VK_SUCCESS;
 }
 
-/* The fence of the last job chain the queue was given, as a sync file. */
+/* The fence of the last job chain the queue was given, as a sync file, or -1
+ * if the kernel could not export it. */
 static int
 panvk_queue_export_sync_file(struct panvk_gpu_queue *queue)
 {
    struct panvk_device *dev = to_panvk_device(queue->vk.base.device);
-   ASSERTED int ret;
 
    struct drm_syncobj_handle handle = {
       .handle = queue->sync,
@@ -172,15 +180,16 @@ panvk_queue_export_sync_file(struct panvk_gpu_queue *queue)
       .fd = -1,
    };
 
-   ret = pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_SYNCOBJ_HANDLE_TO_FD, &handle);
-   assert(!ret);
-   assert(handle.fd >= 0);
+   int ret =
+      pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_SYNCOBJ_HANDLE_TO_FD, &handle);
+   if (ret || handle.fd < 0)
+      return -1;
 
    return handle.fd;
 }
 
 /* Replace the fence of syncobj by the one in a sync file. */
-static void
+static int
 panvk_queue_import_sync_file(struct panvk_gpu_queue *queue, uint32_t syncobj,
                              int sync_file)
 {
@@ -192,26 +201,34 @@ panvk_queue_import_sync_file(struct panvk_gpu_queue *queue, uint32_t syncobj,
       .fd = sync_file,
    };
 
-   ASSERTED int ret =
-      pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_SYNCOBJ_FD_TO_HANDLE, &handle);
-   assert(!ret);
+   return pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_SYNCOBJ_FD_TO_HANDLE,
+                         &handle);
 }
 
-static void
+/* Give syncobj the fence of the queue. If that fails, a later wait on
+ * syncobj would not wait for the queue, so the queue is lost. */
+static VkResult
 panvk_queue_transfer_sync(struct panvk_gpu_queue *queue, uint32_t syncobj)
 {
    int sync_file = panvk_queue_export_sync_file(queue);
+   if (sync_file < 0)
+      return vk_queue_set_lost(&queue->vk, "SYNCOBJ_HANDLE_TO_FD: %m");
 
-   panvk_queue_import_sync_file(queue, syncobj, sync_file);
+   VkResult result = VK_SUCCESS;
+   if (panvk_queue_import_sync_file(queue, syncobj, sync_file))
+      result = vk_queue_set_lost(&queue->vk, "SYNCOBJ_FD_TO_HANDLE: %m");
+
    close(sync_file);
+   return result;
 }
 
 /* Replace the fence of the queue sync object with one that signals when all
  * the fences of syncobjs[] have, syncobjs[0] being the queue sync object
  * itself. A submission that queues no job has its waits merged this way, so
  * that its signal operations and everything submitted after it on the queue
- * come after them. If the fences can't be merged, wait for them here. */
-static void
+ * come after them. If the fences can't be merged, wait for them here, and if
+ * even that fails, the queue is lost. */
+static VkResult
 panvk_queue_merge_waits(struct panvk_gpu_queue *queue, uint32_t *syncobjs,
                         unsigned count)
 {
@@ -253,8 +270,11 @@ panvk_queue_merge_waits(struct panvk_gpu_queue *queue, uint32_t *syncobjs,
    if (ret) {
       ret = pan_kmod_sync_wait(dev->kmod.dev, syncobjs, count, INT64_MAX,
                                DRM_SYNCOBJ_WAIT_FLAGS_WAIT_ALL, NULL);
-      assert(!ret);
+      if (ret)
+         return vk_queue_set_lost(&queue->vk, "SYNCOBJ_WAIT: %m");
    }
+
+   return VK_SUCCESS;
 }
 
 static void
@@ -278,7 +298,7 @@ panvk_add_wait_event_syncobjs(struct panvk_batch *batch, uint32_t *in_fences,
    }
 }
 
-static void
+static VkResult
 panvk_signal_event_syncobjs(struct panvk_gpu_queue *queue,
                             struct panvk_batch *batch)
 {
@@ -287,7 +307,9 @@ panvk_signal_event_syncobjs(struct panvk_gpu_queue *queue,
    util_dynarray_foreach(&batch->event_ops, struct panvk_cmd_event_op, op) {
       switch (op->type) {
       case PANVK_EVENT_OP_SET: {
-         panvk_queue_transfer_sync(queue, op->event->syncobj);
+         VkResult result = panvk_queue_transfer_sync(queue, op->event->syncobj);
+         if (result != VK_SUCCESS)
+            return result;
          break;
       }
       case PANVK_EVENT_OP_RESET: {
@@ -297,9 +319,9 @@ panvk_signal_event_syncobjs(struct panvk_gpu_queue *queue,
             .handles = (uint64_t)(uintptr_t)&event->syncobj,
             .count_handles = 1};
 
-         ASSERTED int ret = pan_kmod_ioctl(dev->drm_fd,
-                                  DRM_IOCTL_SYNCOBJ_RESET, &objs);
-         assert(!ret);
+         int ret = pan_kmod_ioctl(dev->drm_fd, DRM_IOCTL_SYNCOBJ_RESET, &objs);
+         if (ret)
+            return vk_queue_set_lost(&queue->vk, "SYNCOBJ_RESET: %m");
          break;
       }
       case PANVK_EVENT_OP_WAIT:
@@ -309,6 +331,8 @@ panvk_signal_event_syncobjs(struct panvk_gpu_queue *queue,
          UNREACHABLE("bad panvk_cmd_event_op type\n");
       }
    }
+
+   return VK_SUCCESS;
 }
 
 VkResult
@@ -412,37 +436,60 @@ panvk_per_arch(gpu_queue_submit)(struct vk_queue *vk_queue, struct vk_queue_subm
          /* The tiler heap is shared by the queues and filled again by each
           * batch: no tiler job of another queue may get between the
           * vertex/tiler/compute chain of a batch and its fragment job. */
+         bool queued = false;
          simple_mtx_lock(&dev->jm.submit_lock);
-         if (panvk_queue_submit_batch(queue, cmdbuf, batch, bos, nr_bos,
-                                      in_fences, nr_in_fences)) {
+         VkResult result =
+            panvk_queue_submit_batch(queue, cmdbuf, batch, bos, nr_bos,
+                                     in_fences, nr_in_fences, &queued);
+         simple_mtx_unlock(&dev->jm.submit_lock);
+         if (result != VK_SUCCESS)
+            return result;
+
+         if (queued) {
             queued_jobs = true;
             nr_waits = 1;
          }
-         simple_mtx_unlock(&dev->jm.submit_lock);
 
-         panvk_signal_event_syncobjs(queue, batch);
+         result = panvk_signal_event_syncobjs(queue, batch);
+         if (result != VK_SUCCESS)
+            return result;
       }
    }
 
    /* The waits of a submission that queued nothing must still come before
     * its signal operations, which take the queue sync object. */
-   if (!queued_jobs && submit->wait_count > 0)
-      panvk_queue_merge_waits(queue, semaphores, nr_semaphores);
+   if (!queued_jobs && submit->wait_count > 0) {
+      VkResult result =
+         panvk_queue_merge_waits(queue, semaphores, nr_semaphores);
+      if (result != VK_SUCCESS)
+         return result;
+   }
 
    /* Transfer the out fence to the semaphores and fences to signal. They all
-    * get the same fence, so it is exported once. */
+    * get the same fence, so it is exported once. A signal operation that
+    * does not get the fence would let its waiters run too early, so a
+    * failure loses the queue. */
    if (submit->signal_count > 0) {
       int sync_file = panvk_queue_export_sync_file(queue);
+      if (sync_file < 0)
+         return vk_queue_set_lost(&queue->vk, "SYNCOBJ_HANDLE_TO_FD: %m");
 
+      VkResult result = VK_SUCCESS;
       for (unsigned i = 0; i < submit->signal_count; i++) {
          assert(vk_sync_type_is_drm_syncobj(submit->signals[i].sync->type));
          struct vk_drm_syncobj *syncobj =
             vk_sync_as_drm_syncobj(submit->signals[i].sync);
 
-         panvk_queue_import_sync_file(queue, syncobj->syncobj, sync_file);
+         if (panvk_queue_import_sync_file(queue, syncobj->syncobj,
+                                          sync_file)) {
+            result =
+               vk_queue_set_lost(&queue->vk, "SYNCOBJ_FD_TO_HANDLE: %m");
+            break;
+         }
       }
 
       close(sync_file);
+      return result;
    }
 
    return VK_SUCCESS;
@@ -524,10 +571,10 @@ panvk_per_arch(QueueWaitIdle)(VkQueue _queue)
       return VK_ERROR_DEVICE_LOST;
    }
 
-   ASSERTED int ret = pan_kmod_sync_wait(dev->kmod.dev, &queue->sync, 1,
-                                         INT64_MAX,
-                                         DRM_SYNCOBJ_WAIT_FLAGS_WAIT_ALL, NULL);
-   assert(!ret);
+   int ret = pan_kmod_sync_wait(dev->kmod.dev, &queue->sync, 1, INT64_MAX,
+                                DRM_SYNCOBJ_WAIT_FLAGS_WAIT_ALL, NULL);
+   if (ret)
+      return vk_queue_set_lost(&queue->vk, "SYNCOBJ_WAIT: %m");
 
    return VK_SUCCESS;
 }
