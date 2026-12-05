@@ -1174,14 +1174,22 @@ panfrost_resource_create_with_modifiers(struct pipe_screen *screen,
                                         const struct pipe_resource *template,
                                         const uint64_t *modifiers, int count)
 {
+   struct panfrost_device *dev = pan_device(screen);
    PANFROST_EMULATED_MODIFIERS(emulated_mods);
-   PAN_SUPPORTED_MODIFIERS(native_mods);
 
-   for (unsigned i = 0; i < ARRAY_SIZE(native_mods); ++i) {
-      if (drm_find_modifier(native_mods[i], modifiers, count)) {
-         return panfrost_resource_create_with_modifier(screen, template,
-                                                       native_mods[i], 0);
-      }
+   /* The window buffers of a Wayland client get the compositor's list here.
+    * On v9 the first AFBC layouts of the preference order have superblocks
+    * wider than a tile, a render target that is not scanned out takes one
+    * that fits if the list has it.
+    */
+   uint64_t native_mod = pan_select_offered_modifier(
+      &dev->kmod.dev->props, template->format, modifiers, count,
+      template->bind & PIPE_BIND_RENDER_TARGET,
+      template->bind & PIPE_BIND_SCANOUT);
+
+   if (native_mod != DRM_FORMAT_MOD_INVALID) {
+      return panfrost_resource_create_with_modifier(screen, template,
+                                                    native_mod, 0);
    }
 
    for (unsigned i = 0; i < ARRAY_SIZE(emulated_mods); ++i) {

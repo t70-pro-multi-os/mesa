@@ -64,6 +64,7 @@ static const struct debug_named_value panfrost_debug_options[] = {
    {"forcepack",  PAN_DBG_FORCE_PACK, "Pack AFBC textures progressively in the background"},
    {"cs",         PAN_DBG_CS,         "Enable extra checks in command stream"},
    {"gs",         PAN_DBG_GS,         "Expose geometry shaders on v9, without layered rendering or transform feedback"},
+   {"barrierflush", PAN_DBG_BARRIER_FLUSH, "Flush every batch at compute dispatches and memory barriers (job manager)"},
    DEBUG_NAMED_VALUE_END
 };
 /* clang-format on */

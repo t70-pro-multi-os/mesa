@@ -141,8 +141,10 @@
  *    A patcher reads the predicate when it runs, which can be before the jobs
  *    queued ahead of it are done. That is enough: a write only has to be
  *    visible to conditional rendering after a pipeline barrier, an event or
- *    another submission, and each of those ends the batch, so the predicate
- *    is never written by a job of the chain that reads it. Two patchers of
+ *    another submission. Events and submissions end the batch, and a
+ *    pipeline barrier either ends it or queues a job that every later job,
+ *    the patcher included, waits for (rule 7), so the patcher never reads
+ *    the predicate before a write that a barrier orders. Two patchers of
  *    one conditional rendering block can read different values if the
  *    buffer is written between their batches, which the extension allows.
  *
@@ -153,6 +155,32 @@
  *
  *    The patchers of kind b take job indices (rule 1): count
  *    panvk_jm_predicate_patcher_count() in.
+ *
+ * 7. Pipeline barriers outside render passes (v9). The batch that is open
+ *    then only holds compute and write-value jobs (render passes close their
+ *    batch when they end), and a barrier doesn't end it: it queues one job
+ *    with the job barrier bit, which waits for every job queued before it.
+ *    If the barrier makes writes available (a source access mask with a
+ *    write, a layout transition, a queue family transfer), that job is a
+ *    CACHE_FLUSH job that cleans and invalidates the shader core, job
+ *    manager and L2 caches, which is what the kernel does between two job
+ *    chains; otherwise it is a Null job. Its index is batch->barrier_job.
+ *
+ *    The barrier bit is not known to hold back more than the job that has
+ *    it, so panvk_jm_add_job() makes every job queued after the barrier job
+ *    wait for it: a job that depends on nothing queued since gets it as a
+ *    dependency, in slot 1 if that is free, in slot 2 if the job doesn't
+ *    feed the tiler, and the barrier bit otherwise. A job that waits for a
+ *    job queued after the barrier job waits for it through that one. This
+ *    covers every job of the chain because they all go through
+ *    panvk_jm_add_job() (rule 2): the Bifrost draw path is the exception,
+ *    and it only queues jobs in render passes, which start a batch of their
+ *    own.
+ *
+ *    A barrier still ends the batch when that batch can't take the job
+ *    (rule 1), when it has writes deferred to its end, when it leaves the
+ *    ZERO_INITIALIZED layout (the decode runs in a batch of its own), in a
+ *    render pass, and with the jm_barrier_split debug switch.
  *
  * Debug switches
  * --------------
@@ -202,6 +230,12 @@
  *                    whose caller queues jobs of its own around them
  *                    (panvk_jm_draw::extra_jobs), and the indirect draws of
  *                    the Bifrost draw path.
+ *
+ *    jm_barrier_split
+ *                    Every pipeline barrier ends the batch, as rule 7 does
+ *                    in the cases it lists: the jobs after the barrier start
+ *                    a new chain, which only starts once the previous one is
+ *                    done and its writes are flushed by the kernel.
  *
  * panvk_jm_add_job() applies the first two, so they cover everything that
  * goes through it (rule 2). With jm_flush, a group of jobs takes up to
@@ -370,6 +404,19 @@ panvk_jm_add_job(struct panvk_batch *batch, enum mali_job_type type,
 {
    /* Rule 3 */
    assert(!job_uses_tiling(type) || dep2 == 0);
+
+   /* Rule 7 */
+   const unsigned barrier_job = batch->barrier_job;
+
+   if (barrier_job && !(flags & PANVK_JM_JOB_BARRIER) && dep1 < barrier_job &&
+       dep2 < barrier_job) {
+      if (!dep1)
+         dep1 = barrier_job;
+      else if (!dep2 && !job_uses_tiling(type))
+         dep2 = barrier_job;
+      else
+         flags |= PANVK_JM_JOB_BARRIER;
+   }
 
    if (PANVK_DEBUG(JM_NO_PREFETCH))
       flags |= PANVK_JM_JOB_SUPPRESS_PREFETCH;

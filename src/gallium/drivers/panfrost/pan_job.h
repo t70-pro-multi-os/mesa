@@ -202,11 +202,26 @@ struct panfrost_batch {
    /* Number of compute jobs in the batch. */
    uint32_t compute_count;
 
+   /* Invocations of the dispatches kept in the compute batch on v9, see
+    * panfrost_get_compute_batch_with_room().
+    */
+   uint64_t compute_invocations;
+
    /* Set when cycle count is required for this batch. */
    bool need_job_req_cycle_count;
 
    /* The batch contains a time query. */
    bool has_time_query;
+
+   /* What a memory barrier has to know about the batch on v9, see
+    * panfrost_flush_batches_for_barrier(). storage_writes: it has a
+    * draw or dispatch whose shaders may store to memory, or one with global
+    * buffers. xfb_writes: it has transform feedback writes. barrier_pending:
+    * a memory barrier came after its last draw, so a draw that may store
+    * must not join it. */
+   bool storage_writes;
+   bool xfb_writes;
+   bool barrier_pending;
 
    /* Job frontend specific fields. */
    union {
@@ -260,6 +275,13 @@ void panfrost_flush_batches_accessing_rsrc(struct panfrost_context *ctx,
 
 void panfrost_flush_writer(struct panfrost_context *ctx,
                            struct panfrost_resource *rsrc, const char *reason);
+
+void panfrost_flush_batches_for_barrier(struct panfrost_context *ctx);
+
+bool panfrost_any_batch_has_xfb_writes(struct panfrost_context *ctx);
+
+void panfrost_flush_time_query_batches(struct panfrost_context *ctx,
+                                       const char *reason);
 
 void panfrost_batch_adjust_stack_size(struct panfrost_batch *batch);
 

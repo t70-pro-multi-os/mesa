@@ -39,6 +39,7 @@
 #include "poly/geometry.h"
 #include "vk_descriptor_update_template.h"
 #include "vk_format.h"
+#include "vk_synchronization.h"
 
 static VkResult
 panvk_cmd_prepare_fragment_job(struct panvk_cmd_buffer *cmdbuf, uint64_t fbd,
@@ -499,20 +500,135 @@ panvk_per_arch(EndCommandBuffer)(VkCommandBuffer commandBuffer)
    return vk_command_buffer_end(&cmdbuf->vk);
 }
 
+#if PAN_ARCH == 9
+/* Whether a barrier makes writes available: a source access mask with a
+ * write, or an image layout transition or queue family ownership transfer,
+ * which may write the image. */
+static bool
+barrier_makes_writes_available(const VkDependencyInfo *info)
+{
+   for (uint32_t i = 0; i < info->memoryBarrierCount; i++) {
+      const VkMemoryBarrier2 *b = &info->pMemoryBarriers[i];
+
+      if (vk_filter_src_access_flags2(b->srcStageMask, b->srcAccessMask))
+         return true;
+   }
+
+   for (uint32_t i = 0; i < info->bufferMemoryBarrierCount; i++) {
+      const VkBufferMemoryBarrier2 *b = &info->pBufferMemoryBarriers[i];
+
+      if (vk_filter_src_access_flags2(b->srcStageMask, b->srcAccessMask) ||
+          b->srcQueueFamilyIndex != b->dstQueueFamilyIndex)
+         return true;
+   }
+
+   for (uint32_t i = 0; i < info->imageMemoryBarrierCount; i++) {
+      const VkImageMemoryBarrier2 *b = &info->pImageMemoryBarriers[i];
+
+      if (vk_filter_src_access_flags2(b->srcStageMask, b->srcAccessMask) ||
+          b->oldLayout != b->newLayout ||
+          b->srcQueueFamilyIndex != b->dstQueueFamilyIndex)
+         return true;
+   }
+
+   return false;
+}
+
+/* Record a pipeline barrier in the open batch instead of ending it, see rule
+ * 7 of panvk_cmd_jobs.h. Returns false if the batch must end instead. */
+static bool
+barrier_in_batch(struct panvk_cmd_buffer *cmdbuf,
+                 const VkDependencyInfo *info)
+{
+   struct panvk_batch *batch = cmdbuf->cur_batch;
+
+   if (PANVK_DEBUG(JM_BARRIER_SPLIT) || cmdbuf->state.gfx.render.active)
+      return false;
+
+   /* Render passes close their batch when they end, but don't count on it
+    * for anything that has a framebuffer or tiler jobs. */
+   if (batch->fb.desc.gpu || batch->vtc_jc.first_tiler ||
+       batch->frag_jc.first_job)
+      return false;
+
+   /* Those writes go after all the jobs of the batch: they would come after
+    * the jobs recorded after the barrier as well. */
+   if (util_dynarray_num_elements(&batch->deferred_writes,
+                                  struct panvk_jm_deferred_write) > 0)
+      return false;
+
+   /* Signal operations end the batch they are added to, only waits stay. */
+   util_dynarray_foreach(&batch->event_ops, struct panvk_cmd_event_op, op) {
+      if (op->type != PANVK_EVENT_OP_WAIT)
+         return false;
+   }
+
+   /* The decode jobs of that transition get a batch of their own. */
+   for (uint32_t i = 0; i < info->imageMemoryBarrierCount; i++) {
+      if (info->pImageMemoryBarriers[i].oldLayout ==
+          VK_IMAGE_LAYOUT_ZERO_INITIALIZED_EXT)
+         return false;
+   }
+
+   /* An empty chain only starts when the previous one is done. */
+   if (!batch->vtc_jc.job_index)
+      return true;
+
+   /* Rule 1: the barrier job takes an index (and a flush with jm_flush). */
+   if (batch->vtc_jc.job_index + panvk_jm_job_slots(1) >= UINT16_MAX)
+      return false;
+
+   const bool flush = barrier_makes_writes_available(info);
+   struct pan_ptr job = flush
+                           ? panvk_cmd_alloc_desc(cmdbuf, CACHE_FLUSH_JOB)
+                           : panvk_cmd_alloc_desc(cmdbuf, JOB_HEADER);
+
+   /* The error is recorded, the command buffer can't be submitted. */
+   if (!job.gpu)
+      return true;
+
+   /* What the kernel does between two job chains: what the jobs before the
+    * barrier wrote reaches memory, and nothing the jobs after it read comes
+    * from a stale cache line. The tiler caches stay: the batch has no tiler
+    * job. */
+   if (flush) {
+      pan_section_pack(job.cpu, CACHE_FLUSH_JOB, PAYLOAD, cfg) {
+         cfg.clean_shader_core_ls = true;
+         cfg.invalidate_shader_core_ls = true;
+         cfg.invalidate_shader_core_other = true;
+         cfg.job_manager_clean = true;
+         cfg.job_manager_invalidate = true;
+         cfg.l2_clean = true;
+         cfg.l2_invalidate = true;
+      }
+   }
+
+   batch->barrier_job =
+      panvk_jm_add_job(batch,
+                       flush ? MALI_JOB_TYPE_CACHE_FLUSH : MALI_JOB_TYPE_NULL,
+                       PANVK_JM_JOB_BARRIER, 0, 0, &job);
+   return true;
+}
+#endif
+
 VKAPI_ATTR void VKAPI_CALL
 panvk_per_arch(CmdPipelineBarrier2)(VkCommandBuffer commandBuffer,
                                     const VkDependencyInfo *pDependencyInfo)
 {
    VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
 
+#if PAN_ARCH == 9
+   if (cmdbuf->cur_batch && barrier_in_batch(cmdbuf, pDependencyInfo)) {
+      panvk_per_arch(jm_crc_invalidate_for_barriers)(cmdbuf, pDependencyInfo);
+      return;
+   }
+#endif
+
    bool had_batch = cmdbuf->cur_batch != NULL;
 
-   /* Caches are flushed/invalidated at batch boundaries for now, nothing to do
-    * for memory barriers assuming we implement barriers with the creation of a
-    * new batch.
-    * FIXME: We can probably do better with a CacheFlush job that has the
-    * barrier flag set to true.
-    */
+   /* The jobs recorded after the barrier start a new job chain: the kernel
+    * runs the chains of a queue one after the other, and cleans and
+    * invalidates the GPU caches between them. */
    if (had_batch)
       panvk_per_arch(cmd_close_batch)(cmdbuf);
 

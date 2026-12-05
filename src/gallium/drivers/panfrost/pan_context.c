@@ -714,6 +714,17 @@ panfrost_emit_write_timestamp(struct panfrost_context *ctx,
                               const char *reason)
 {
    struct panfrost_screen *screen = pan_screen(ctx->base.screen);
+
+   /* The timestamp goes to a render batch, and batches run in the order
+    * they are submitted. On v9 the compute batch can stay open across
+    * dispatches (panfrost_launch_grid()), so it is submitted first, and a
+    * dispatch submits the render batches that hold a timestamp before it
+    * joins the compute batch (panfrost_flush_time_query_batches()).
+    */
+   struct panfrost_batch *compute = ctx->batch[PANFROST_BATCH_COMPUTE];
+   if (compute && compute->compute_count > 0)
+      panfrost_flush_batch(compute, "Timestamp after compute work");
+
    struct panfrost_batch *batch =
       panfrost_get_fresh_render_batch(ctx, reason);
    if (!batch) {
@@ -1048,9 +1059,18 @@ panfrost_set_global_binding(struct pipe_context *pctx, unsigned first,
 static void
 panfrost_memory_barrier(struct pipe_context *pctx, unsigned flags)
 {
-   /* TODO: Be smart and only flush the minimum needed, maybe emitting a
-    * cache flush job if that would help */
-   panfrost_flush_all_batches(pan_context(pctx), "Memory barrier");
+   struct panfrost_context *ctx = pan_context(pctx);
+   struct panfrost_device *dev = pan_device(pctx->screen);
+
+   /* On v9, only the batches that may have stored something are
+    * submitted, see panfrost_flush_batches_for_barrier().
+    * PAN_MESA_DEBUG=barrierflush submits them all. */
+   if (dev->arch == 9 && !(dev->debug & PAN_DBG_BARRIER_FLUSH)) {
+      panfrost_flush_batches_for_barrier(ctx);
+      return;
+   }
+
+   panfrost_flush_all_batches(ctx, "Memory barrier");
 }
 
 static void

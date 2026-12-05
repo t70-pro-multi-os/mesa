@@ -534,25 +534,43 @@ fail:
    return result;
 }
 
+enum pan_kmod_group_allow_priority_flags
+panvk_get_gpu_queue_priorities(const struct panvk_physical_device *device)
+{
+   const unsigned arch = pan_arch(device->kmod.dev->props.gpu_id);
+   enum pan_kmod_group_allow_priority_flags mask =
+      device->kmod.dev->props.allowed_group_priorities_mask;
+
+   /* The job manager backend gives each queue a JM context of the requested
+    * priority (panfrost 1.5), among the ones the kernel lets this process
+    * use. Without JM contexts, or with PANVK_DEBUG=jm_default_ctx, the queues
+    * submit through the default JM context of the DRM file, which has the
+    * medium priority.
+    */
+   if (arch < 10) {
+      if (PANVK_DEBUG(JM_DEFAULT_CTX) ||
+          !pan_kmod_driver_version_at_least(&device->kmod.dev->driver, 1, 5))
+         mask &= PAN_KMOD_GROUP_ALLOW_PRIORITY_MEDIUM;
+      else
+         mask &= PAN_KMOD_GROUP_ALLOW_PRIORITY_LOW |
+                 PAN_KMOD_GROUP_ALLOW_PRIORITY_MEDIUM |
+                 PAN_KMOD_GROUP_ALLOW_PRIORITY_HIGH;
+   }
+
+   return mask;
+}
+
 static void
 panvk_fill_global_priority(const struct panvk_physical_device *physical_device,
                            uint32_t family_idx,
                            VkQueueFamilyGlobalPriorityPropertiesKHR *prio)
 {
-   const unsigned arch = pan_arch(physical_device->kmod.dev->props.gpu_id);
    uint32_t prio_idx = 0;
 
    switch (family_idx) {
    case PANVK_QUEUE_FAMILY_GPU: {
       enum pan_kmod_group_allow_priority_flags prio_mask =
-         physical_device->kmod.dev->props.allowed_group_priorities_mask;
-
-      /* Non-medium priority context is not hooked-up in the JM backend, even
-       * though the panfrost kmod advertize it. Manually filter non-medium
-       * priority for now.
-       */
-      if (arch < 10)
-         prio_mask &= PAN_KMOD_GROUP_ALLOW_PRIORITY_MEDIUM;
+         panvk_get_gpu_queue_priorities(physical_device);
 
       if (prio_mask & PAN_KMOD_GROUP_ALLOW_PRIORITY_LOW)
          prio->priorities[prio_idx++] = VK_QUEUE_GLOBAL_PRIORITY_LOW_KHR;
@@ -599,10 +617,11 @@ panvk_GetPhysicalDeviceQueueFamilyProperties2(
             On v9, the jobs of the queues of a device run in submission
             order: every job chain lists the device's sample position BO,
             and panfrost makes a job wait for all the earlier jobs that use
-            one of its BOs. The job chains of a batch are submitted under a
-            device lock, so that the batches of different queues use the
-            tiler heap they share one after the other. A submission that
-            queues no job merges its waits into the queue sync object. */
+            one of its BOs, whatever JM context the queues submit to. The
+            job chains of a batch are submitted under a device lock, so that
+            the batches of different queues use the tiler heap they share one
+            after the other. A submission that queues no job merges its waits
+            into the queue sync object. */
          .queueCount = arch >= 9 ? 2 : 1,
          .timestampValidBits =
             arch >= 9 &&
