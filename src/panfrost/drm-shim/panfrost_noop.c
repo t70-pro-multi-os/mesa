@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +21,30 @@
 
 /* Default GPU ID if PAN_GPU_ID is not set. This defaults to Mali-G52. */
 #define PAN_GPU_ID_DEFAULT (0x7212)
+
+/* Minor version of the panfrost uAPI the shim answers as. */
+static unsigned panfrost_minor;
+
+struct panfrost_shim_bo {
+   struct shim_bo base;
+
+   /* PANFROST_BO_* flags given to CREATE_BO. */
+   uint32_t flags;
+};
+
+static struct panfrost_shim_bo *
+panfrost_shim_bo(struct shim_bo *bo)
+{
+   return (struct panfrost_shim_bo *)bo;
+}
+
+/* Fail an ioctl the way the kernel does. */
+static int
+pan_ioctl_error(int err)
+{
+   errno = err;
+   return -1;
+}
 
 static uint64_t
 pan_get_gpu_id(void)
@@ -133,27 +158,63 @@ panfrost_ioctl_get_param(int fd, unsigned long request, void *arg)
    case DRM_PANFROST_PARAM_SYSTEM_TIMESTAMP_FREQUENCY:
       gp->value = 1000000000;
       return 0;
+   case DRM_PANFROST_PARAM_ALLOWED_JM_CTX_PRIORITIES:
+      if (panfrost_minor < 5)
+         break;
+      /* What the kernel gives a process that is neither DRM master nor
+       * CAP_SYS_NICE. */
+      gp->value = BITFIELD_BIT(PANFROST_JM_CTX_PRIORITY_LOW) |
+                  BITFIELD_BIT(PANFROST_JM_CTX_PRIORITY_MEDIUM);
+      return 0;
+   case DRM_PANFROST_PARAM_SELECTED_COHERENCY:
+      if (panfrost_minor < 6)
+         break;
+      /* Not IO-coherent, unless PAN_SHIM_SELECTED_COHERENCY gives another
+       * DRM_PANFROST_GPU_COHERENCY_* value. */
+      gp->value = debug_get_num_option("PAN_SHIM_SELECTED_COHERENCY",
+                                       DRM_PANFROST_GPU_COHERENCY_NONE);
+      return 0;
    default:
-      fprintf(stderr, "Unknown DRM_IOCTL_PANFROST_GET_PARAM %d\n", gp->param);
-      return -1;
+      break;
    }
+
+   fprintf(stderr, "Unknown DRM_IOCTL_PANFROST_GET_PARAM %d\n", gp->param);
+   return -1;
 }
 
 static int
 panfrost_ioctl_create_bo(int fd, unsigned long request, void *arg)
 {
    struct drm_panfrost_create_bo *create = arg;
+   uint32_t valid_flags = 0;
+
+   /* The flags the kernel of this version accepts: 1.1 added HEAP and
+    * NOEXEC, 1.6 WB_MMAP. */
+   if (panfrost_minor >= 1)
+      valid_flags |= PANFROST_BO_NOEXEC | PANFROST_BO_HEAP;
+   if (panfrost_minor >= 6)
+      valid_flags |= PANFROST_BO_WB_MMAP;
+
+   if (!create->size || create->pad || (create->flags & ~valid_flags))
+      return pan_ioctl_error(EINVAL);
+
+   /* A heap is neither executable nor mapped write-back. */
+   if ((create->flags & PANFROST_BO_HEAP) &&
+       (!(create->flags & PANFROST_BO_NOEXEC) ||
+        (create->flags & PANFROST_BO_WB_MMAP)))
+      return pan_ioctl_error(EINVAL);
 
    struct shim_fd *shim_fd = drm_shim_fd_lookup(fd);
-   struct shim_bo *bo = calloc(1, sizeof(*bo));
+   struct panfrost_shim_bo *bo = calloc(1, sizeof(*bo));
    size_t size = align_uintptr(create->size, 4096);
 
-   drm_shim_bo_init(bo, size);
+   drm_shim_bo_init(&bo->base, size);
+   bo->flags = create->flags;
 
-   create->handle = drm_shim_bo_get_handle(shim_fd, bo);
-   create->offset = bo->mem_addr;
+   create->handle = drm_shim_bo_get_handle(shim_fd, &bo->base);
+   create->offset = bo->base.mem_addr;
 
-   drm_shim_bo_put(bo);
+   drm_shim_bo_put(&bo->base);
 
    return 0;
 }
@@ -195,6 +256,65 @@ panfrost_ioctl_madvise(int fd, unsigned long request, void *arg)
    return 0;
 }
 
+/* 1.6: CPU cache maintenance of write-back mappings. Nothing is cached on
+ * the shim side, so only check the operations the way the kernel does. */
+static int
+panfrost_ioctl_sync_bo(int fd, unsigned long request, void *arg)
+{
+   struct drm_panfrost_sync_bo *sync = arg;
+   const struct drm_panfrost_bo_sync_op *ops =
+      (const struct drm_panfrost_bo_sync_op *)(uintptr_t)sync->ops;
+
+   if (panfrost_minor < 6 || sync->pad)
+      return pan_ioctl_error(EINVAL);
+
+   struct shim_fd *shim_fd = drm_shim_fd_lookup(fd);
+
+   for (uint32_t i = 0; i < sync->op_count; i++) {
+      struct shim_bo *bo = drm_shim_bo_lookup(shim_fd, ops[i].handle);
+      if (!bo)
+         return pan_ioctl_error(ENOENT);
+
+      uint64_t end = (uint64_t)ops[i].offset + ops[i].size;
+      bool valid =
+         end <= UINT32_MAX && end <= bo->size &&
+         (ops[i].type == PANFROST_BO_SYNC_CPU_CACHE_FLUSH ||
+          ops[i].type == PANFROST_BO_SYNC_CPU_CACHE_FLUSH_AND_INVALIDATE);
+
+      drm_shim_bo_put(bo);
+
+      if (!valid)
+         return pan_ioctl_error(EINVAL);
+   }
+
+   return 0;
+}
+
+/* 1.6: the flags a BO was created with. The shim cannot import BOs, so
+ * none of them is reported as imported. */
+static int
+panfrost_ioctl_query_bo_info(int fd, unsigned long request, void *arg)
+{
+   struct drm_panfrost_query_bo_info *info = arg;
+
+   if (panfrost_minor < 6)
+      return pan_ioctl_error(EINVAL);
+
+   struct shim_fd *shim_fd = drm_shim_fd_lookup(fd);
+   struct shim_bo *bo = drm_shim_bo_lookup(shim_fd, info->handle);
+
+   if (!bo)
+      return pan_ioctl_error(ENOENT);
+
+   info->create_flags = panfrost_shim_bo(bo)->flags;
+   info->extra_flags = 0;
+   info->pad = 0;
+
+   drm_shim_bo_put(bo);
+
+   return 0;
+}
+
 static ioctl_fn_t panfrost_driver_ioctls[] = {
    [DRM_PANFROST_SUBMIT] = pan_ioctl_noop,
    [DRM_PANFROST_WAIT_BO] = pan_ioctl_noop,
@@ -208,6 +328,8 @@ static ioctl_fn_t panfrost_driver_ioctls[] = {
    [DRM_PANFROST_SET_LABEL_BO] = pan_ioctl_noop,
    [DRM_PANFROST_JM_CTX_CREATE] = panfrost_ioctl_jm_ctx_create,
    [DRM_PANFROST_JM_CTX_DESTROY] = pan_ioctl_noop,
+   [DRM_PANFROST_SYNC_BO] = panfrost_ioctl_sync_bo,
+   [DRM_PANFROST_QUERY_BO_INFO] = panfrost_ioctl_query_bo_info,
 };
 
 static int
@@ -385,9 +507,12 @@ drm_shim_driver_init(void)
       /* 1.1 unless PAN_SHIM_DRIVER_MINOR asks for a later panfrost: 1.3 has
        * the GPU timestamp (the two SYSTEM_TIMESTAMP parameters and
        * PANFROST_JD_REQ_CYCLE_COUNT, which a submission that goes nowhere
-       * accepts as it is), 1.4 BO labels and 1.5 JM contexts. */
-      shim_device.version_minor =
-         debug_get_num_option("PAN_SHIM_DRIVER_MINOR", 1);
+       * accepts as it is), 1.4 BO labels, 1.5 JM contexts and their
+       * priorities (ALLOWED_JM_CTX_PRIORITIES) and 1.6 write-back mappings
+       * (WB_MMAP, SYNC_BO, QUERY_BO_INFO and the SELECTED_COHERENCY
+       * parameter). */
+      panfrost_minor = debug_get_num_option("PAN_SHIM_DRIVER_MINOR", 1);
+      shim_device.version_minor = panfrost_minor;
       shim_device.driver_ioctls = panfrost_driver_ioctls;
       shim_device.driver_ioctl_count = ARRAY_SIZE(panfrost_driver_ioctls);
 

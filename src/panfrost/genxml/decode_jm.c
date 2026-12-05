@@ -567,6 +567,62 @@ pandecode_malloc_vertex_job(struct pandecode_context *ctx, uint64_t job,
 }
 
 static void
+pandecode_indexed_vertex_job(struct pandecode_context *ctx,
+                             const struct MALI_JOB_HEADER *h, uint64_t job,
+                             uint64_t gpu_id)
+{
+   struct mali_indexed_vertex_job_packed *PANDECODE_PTR_VAR(ctx, p, job);
+
+   pandecode_primitive(ctx, pan_section_ptr(p, INDEXED_VERTEX_JOB, PRIMITIVE));
+   DUMP_SECTION(ctx, INDEXED_VERTEX_JOB, INSTANCE_COUNT, p,
+                "Instance count:\n");
+   DUMP_SECTION(ctx, INDEXED_VERTEX_JOB, VERTEX_COUNT, p, "Vertex count:\n");
+   DUMP_SECTION(ctx, INDEXED_VERTEX_JOB, TILER, p, "Tiler:\n");
+   DUMP_SECTION(ctx, INDEXED_VERTEX_JOB, SCISSOR, p, "Scissor:\n");
+   DUMP_SECTION(ctx, INDEXED_VERTEX_JOB, PRIMITIVE_SIZE, p,
+                "Primitive Size:\n");
+   DUMP_SECTION(ctx, INDEXED_VERTEX_JOB, INDICES, p, "Indices:\n");
+
+   /* Nothing is known about these words. Unpacking them reports non-zero
+    * bits on stderr; also show them in the dump so they can be read next
+    * to the rest of the job.
+    */
+   pan_section_unpack(p, INDEXED_VERTEX_JOB, RESERVED, reserved);
+   const uint32_t *words =
+      (const uint32_t *)pan_section_ptr(p, INDEXED_VERTEX_JOB, RESERVED);
+   for (unsigned i = 0; i < pan_size(INDEXED_VERTEX_JOB_RESERVED) / 4; ++i) {
+      if (words[i]) {
+         pandecode_log(ctx, "// warn: reserved word %u is 0x%08x\n",
+                       (unsigned)(pan_section_offset(INDEXED_VERTEX_JOB,
+                                                     RESERVED) / 4) + i,
+                       words[i]);
+      }
+   }
+
+   pan_section_unpack(p, INDEXED_VERTEX_JOB, TILER, tiler_ptr);
+   pandecode_log(ctx, "Tiler Job Payload:\n");
+   ctx->indent++;
+   if (tiler_ptr.address)
+      GENX(pandecode_tiler)(ctx, tiler_ptr.address);
+   else
+      pandecode_log(ctx, "<omitted>\n");
+   ctx->indent--;
+
+   pan_section_unpack(p, INDEXED_VERTEX_JOB, DRAW, dcd);
+   GENX(pandecode_dcd)(ctx, &dcd, h->type, gpu_id);
+
+   DUMP_SECTION(ctx, INDEXED_VERTEX_JOB, POSITION, p, "Position:\n");
+   pan_section_unpack(p, INDEXED_VERTEX_JOB, POSITION, position);
+   GENX(pandecode_shader_environment)(ctx, &position, gpu_id);
+
+   DUMP_SECTION(ctx, INDEXED_VERTEX_JOB, VARYING, p, "Varying:\n");
+   pan_section_unpack(p, INDEXED_VERTEX_JOB, VARYING, varying);
+   GENX(pandecode_shader_environment)(ctx, &varying, gpu_id);
+
+   pandecode_log(ctx, "\n");
+}
+
+static void
 pandecode_compute_job(struct pandecode_context *ctx, uint64_t job,
                       uint64_t gpu_id)
 {
@@ -641,6 +697,10 @@ GENX(pandecode_jc)(struct pandecode_context *ctx, uint64_t jc_gpu_va,
 
       case MALI_JOB_TYPE_MALLOC_VERTEX:
          pandecode_malloc_vertex_job(ctx, jc_gpu_va, gpu_id);
+         break;
+
+      case MALI_JOB_TYPE_INDEXED_VERTEX:
+         pandecode_indexed_vertex_job(ctx, &h, jc_gpu_va, gpu_id);
          break;
 #endif
 

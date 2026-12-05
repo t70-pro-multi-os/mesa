@@ -1670,6 +1670,29 @@
     <section name="Varying" offset="320" type="Shader Environment"/>
   </aggregate>
 
+  <!-- Words 16 to 25 of an Indexed vertex job, which are not described. -->
+  <struct name="Indexed Vertex Job Reserved" size="10">
+  </struct>
+
+  <!-- IDVS job that likely takes a varying buffer allocated by software,
+       pointed at by the vertex array of the draw descriptor, where a Malloc
+       vertex job gets it from the hardware. The layout follows the other
+       IDVS jobs and is not confirmed on hardware. -->
+  <aggregate name="Indexed Vertex Job" size="384" align="128">
+    <section name="Header" offset="0" type="Job Header"/>
+    <section name="Primitive" offset="32" type="Primitive"/>
+    <section name="Instance Count" offset="48" type="Count"/>
+    <section name="Vertex Count" offset="52" type="Count"/>
+    <section name="Tiler" offset="56" type="Tiler Pointer"/>
+    <section name="Reserved" offset="64" type="Indexed Vertex Job Reserved"/>
+    <section name="Scissor" offset="104" type="Scissor"/>
+    <section name="Primitive Size" offset="112" type="Primitive Size"/>
+    <section name="Indices" offset="120" type="Indices"/>
+    <section name="Draw" offset="128" type="Draw"/>
+    <section name="Position" offset="256" type="Shader Environment"/>
+    <section name="Varying" offset="320" type="Shader Environment"/>
+  </aggregate>
+
   <aggregate name="Fullscreen Job" size="128" align="128">
     <section name="Header" offset="0" type="Job Header"/>
     <section name="Primitive" offset="32" type="Primitive"/>
