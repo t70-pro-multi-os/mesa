@@ -273,6 +273,19 @@ panfrost_blitter_clear(struct pipe_context *pipe, unsigned buffers,
    if (panfrost_blitter_try_batch_clear(ctx, buffers, color, depth, stencil))
       return;
 
+   /* util_blitter_clear() can't draw on every layer without vs_layer_viewport.
+    * The clear goes to the tile buffers of all the layers of a new batch
+    * instead (see pan_jm.c). */
+   if (panfrost_fb_layer_count(pan_device(pipe->screen),
+                               &ctx->pipe_framebuffer) > 1) {
+      struct panfrost_batch *batch =
+         panfrost_get_fresh_render_batch(ctx, "Layered clear");
+
+      if (batch)
+         panfrost_batch_clear(batch, buffers, color, depth, stencil);
+      return;
+   }
+
    /* Framebuffer legalization is done at batch initialization. */
    perf_debug(ctx, "Clearing with quad");
    panfrost_blitter_save(ctx, states);
