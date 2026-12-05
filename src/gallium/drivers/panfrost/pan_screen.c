@@ -600,7 +600,12 @@ panfrost_init_shader_caps(struct panfrost_screen *screen)
       caps->max_inputs = dev->arch >= 9 ? 32 : 16;
       caps->max_outputs = i == MESA_SHADER_FRAGMENT ? 8 : PIPE_MAX_ATTRIBS;
       caps->max_temps = 256; /* arbitrary */
-      caps->max_const_buffer0_size = 16 * 1024 * sizeof(float);
+      /* On Valhall, the default uniform block is a BUFFER descriptor like
+       * every other UBO, so it takes the same size limit. The state tracker
+       * clamps the uniform component count separately.
+       */
+      caps->max_const_buffer0_size =
+         dev->arch >= 9 ? 1 << 27 : 16 * 1024 * sizeof(float);
       STATIC_ASSERT(PAN_MAX_CONST_BUFFERS < 0x100);
       caps->max_const_buffers = PAN_MAX_CONST_BUFFERS;
       caps->indirect_temp_addr = dev->arch >= 6;
