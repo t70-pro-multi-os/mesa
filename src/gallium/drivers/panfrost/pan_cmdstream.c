@@ -4191,9 +4191,16 @@ panfrost_launch_grid(struct pipe_context *pipe,
     * wait for each other (jm_launch_grid()), so a dispatch after a barrier
     * does not store before the dispatches in front of it are done.
     *
+    * Timestamps are written by render batches. The ones that hold a
+    * timestamp are submitted before the dispatch, and a timestamp submits
+    * the compute batch before it is written (panfrost_emit_write_timestamp()),
+    * so time queries keep bracketing the dispatches.
+    *
     * Transform feedback writes still flush everything, as does
     * PAN_MESA_DEBUG=barrierflush. */
    if (panfrost_compute_keeps_batches(ctx)) {
+      panfrost_flush_time_query_batches(ctx, "Dispatch after a timestamp");
+
       struct panfrost_batch *batch = panfrost_get_compute_batch_with_room(ctx);
       if (!batch) {
          mesa_loge("panfrost_launch_grid failed");
@@ -4366,14 +4373,17 @@ panfrost_compute_copy_buffer(struct pipe_context *pctx,
     * batches stay open: the tracking of its source and destination orders
     * it against them. The compute batch is submitted right after the copy,
     * so that what comes after it sees the copied data without a memory
-    * barrier. */
+    * barrier. The batches that hold a timestamp are submitted before the
+    * copy, as for a dispatch. */
 #if PAN_ARCH == 9
    const bool keep_batches = panfrost_compute_keeps_batches(ctx);
 #else
    const bool keep_batches = false;
 #endif
 
-   if (!keep_batches)
+   if (keep_batches)
+      panfrost_flush_time_query_batches(ctx, "Buffer copy after a timestamp");
+   else
       panfrost_flush_all_batches(ctx, "Compute buffer copy pre-barrier");
 
 #if PAN_ARCH == 9

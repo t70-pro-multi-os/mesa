@@ -883,6 +883,24 @@ panfrost_any_batch_has_xfb_writes(struct panfrost_context *ctx)
    return false;
 }
 
+/* Submit the render batches that hold a timestamp write. Compute work that
+ * leaves the render batches open (v9, panfrost_launch_grid()) calls this
+ * first, so that a timestamp written before the work runs before it.
+ */
+void
+panfrost_flush_time_query_batches(struct panfrost_context *ctx,
+                                  const char *reason)
+{
+   for (unsigned i = 0; i < PAN_MAX_RENDER_BATCHES; i++) {
+      struct panfrost_batch *batch = &ctx->batches.slots[i];
+
+      if (batch->seqnum && batch->has_time_query) {
+         perf_debug(ctx, "Flushing a batch due to: %s", reason);
+         panfrost_batch_submit(ctx, batch);
+      }
+   }
+}
+
 void
 panfrost_flush_writer(struct panfrost_context *ctx,
                       struct panfrost_resource *rsrc, const char *reason)

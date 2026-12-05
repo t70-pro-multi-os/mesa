@@ -275,6 +275,9 @@ void panfrost_flush_batches_for_barrier(struct panfrost_context *ctx);
 
 bool panfrost_any_batch_has_xfb_writes(struct panfrost_context *ctx);
 
+void panfrost_flush_time_query_batches(struct panfrost_context *ctx,
+                                       const char *reason);
+
 void panfrost_batch_adjust_stack_size(struct panfrost_batch *batch);
 
 struct panfrost_bo *panfrost_batch_get_scratchpad(struct panfrost_batch *batch,

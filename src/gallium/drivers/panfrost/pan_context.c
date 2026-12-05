@@ -714,6 +714,17 @@ panfrost_emit_write_timestamp(struct panfrost_context *ctx,
                               const char *reason)
 {
    struct panfrost_screen *screen = pan_screen(ctx->base.screen);
+
+   /* The timestamp goes to a render batch, and batches run in the order
+    * they are submitted. On v9 the compute batch can stay open across
+    * dispatches (panfrost_launch_grid()), so it is submitted first, and a
+    * dispatch submits the render batches that hold a timestamp before it
+    * joins the compute batch (panfrost_flush_time_query_batches()).
+    */
+   struct panfrost_batch *compute = ctx->batch[PANFROST_BATCH_COMPUTE];
+   if (compute && compute->compute_count > 0)
+      panfrost_flush_batch(compute, "Timestamp after compute work");
+
    struct panfrost_batch *batch =
       panfrost_get_fresh_render_batch(ctx, reason);
    if (!batch) {
