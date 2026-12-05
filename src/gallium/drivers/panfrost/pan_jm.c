@@ -48,6 +48,13 @@ GENX(jm_init_batch)(struct panfrost_batch *batch)
    if (!batch->framebuffer.gpu)
       return -1;
 
+#if PAN_ARCH == 9
+   batch->jm.layers.count = panfrost_fb_layer_count(
+      pan_device(batch->ctx->base.screen), &batch->key);
+#else
+   batch->jm.layers.count = 1;
+#endif
+
 #if PAN_ARCH >= 6
    batch->tls = pan_pool_alloc_desc(&batch->pool.base, LOCAL_STORAGE);
 #else
@@ -306,7 +313,7 @@ GENX(jm_submit_batch)(struct panfrost_batch *batch)
    struct panfrost_device *dev = pan_device(pscreen);
    bool has_draws = batch->jm.jobs.vtc_jc.first_job;
    bool has_tiler = batch->jm.jobs.vtc_jc.first_tiler;
-   bool has_frag = panfrost_has_fragment_job(batch);
+   bool has_frag = panfrost_has_fragment_job(batch) && batch->jm.jobs.frag;
    uint32_t out_sync = batch->ctx->syncobj;
    uint32_t bo_handle_count;
    int ret = 0;
@@ -360,6 +367,11 @@ GENX(jm_preload_fb)(struct panfrost_batch *batch, struct pan_fb_info *fb)
    struct panfrost_device *dev = pan_device(batch->ctx->base.screen);
    struct pan_ptr preload_jobs[2];
 
+   /* Each layer gets its frame shaders with its descriptor, see
+    * jm_emit_layered_fbds(). */
+   if (batch->jm.layers.count > 1)
+      return;
+
    unsigned preload_job_count =
       GENX(pan_preload_fb)(&dev->fb_preload_cache, &batch->pool.base, fb,
                            batch->tls.gpu, preload_jobs);
@@ -372,11 +384,174 @@ GENX(jm_preload_fb)(struct panfrost_batch *batch, struct pan_fb_info *fb)
    }
 }
 
+#if PAN_ARCH == 9
+/*
+ * Layered framebuffers
+ *
+ * A layered framebuffer is rendered one layer at a time, the way PanVK
+ * renders the layers of a render pass on JM: each layer has a tiler context
+ * (jm_emit_tiler_desc()), a framebuffer descriptor with its frame shaders,
+ * and a fragment job, the fragment jobs of the layers being chained. The
+ * draws go to the tiler context of the first layer, but those whose vertex
+ * stage writes gl_Layer, which are queued once per layer and filter the
+ * primitives of the layer they are queued for (pan_jm_poly.c).
+ *
+ * The descriptor of a layer is the descriptor of a framebuffer whose
+ * attachments are narrowed to that layer, so clears, frame shaders (which
+ * then read a single layer) and write-back work as they do for a single
+ * layer. Attachments can have fewer layers than the framebuffer, what goes
+ * past their last layer is undefined: such an attachment keeps its place
+ * in the tile buffer, but is neither loaded nor cleared nor written back.
+ *
+ * The tiler can also bin the primitives of several layers in one tiler
+ * context, selecting the layer from the vertex stage output, which this
+ * doesn't use.
+ */
+struct jm_layer_fb {
+   struct pan_fb_info fb;
+   struct pan_image_view rts[8];
+   struct pan_image_view zs, s;
+};
+
+/* Narrow the view to one of its layers. Returns false if it has no such
+ * layer, the view is then narrowed to its first one. */
+static bool
+jm_narrow_view(const struct pan_image_view *view, unsigned layer,
+               struct pan_image_view *out)
+{
+   const bool has_layer = layer < pan_image_view_layer_or_3d_slice_count(view);
+
+   *out = *view;
+   out->first_layer_or_z_slice += has_layer ? layer : 0;
+   out->last_layer_or_z_slice = out->first_layer_or_z_slice;
+   return has_layer;
+}
+
+static void
+jm_get_layer_fb(const struct pan_fb_info *fb, unsigned layer,
+                struct jm_layer_fb *out)
+{
+   out->fb = *fb;
+
+   for (unsigned i = 0; i < fb->rt_count; i++) {
+      struct pan_fb_color_attachment *rt = &out->fb.rts[i];
+
+      if (!rt->view)
+         continue;
+
+      if (!jm_narrow_view(rt->view, layer, &out->rts[i])) {
+         rt->crc_state = NULL;
+         rt->clear = false;
+         rt->preload = false;
+         rt->discard = true;
+      }
+
+      rt->view = &out->rts[i];
+   }
+
+   struct pan_fb_zs_attachment *zs = &out->fb.zs;
+   bool zs_has_layer = true;
+
+   if (fb->zs.view.zs) {
+      zs_has_layer &= jm_narrow_view(fb->zs.view.zs, layer, &out->zs);
+      zs->view.zs = &out->zs;
+   }
+
+   /* The stencil view is the depth view for a combined format */
+   if (fb->zs.view.s && fb->zs.view.s == fb->zs.view.zs) {
+      zs->view.s = &out->zs;
+   } else if (fb->zs.view.s) {
+      zs_has_layer &= jm_narrow_view(fb->zs.view.s, layer, &out->s);
+      zs->view.s = &out->s;
+   }
+
+   if (!zs_has_layer) {
+      zs->clear.z = zs->clear.s = false;
+      zs->preload.z = zs->preload.s = false;
+      zs->discard.z = zs->discard.s = true;
+   }
+}
+
+static void
+jm_emit_layered_fbds(struct panfrost_batch *batch, struct pan_fb_info *fb,
+                     struct pan_tls_info *tls)
+{
+   struct panfrost_device *dev = pan_device(batch->ctx->base.screen);
+   const unsigned count = batch->jm.layers.count;
+   const unsigned rt_descs = MAX2(batch->key.nr_cbufs, 1);
+   struct jm_layer_fb layer_fb;
+
+   /* The descriptors have the same layout, with a ZS/CRC extension if one of
+    * them needs it. */
+   bool has_zs_ext = fb->zs.view.zs || fb->zs.view.s;
+   for (unsigned l = 0; l < count && !has_zs_ext; l++) {
+      jm_get_layer_fb(fb, l, &layer_fb);
+      has_zs_ext = GENX(pan_select_crc_rt)(&layer_fb.fb, fb->tile_size) >= 0;
+   }
+
+   const unsigned stride = pan_size(FRAMEBUFFER) +
+                           (has_zs_ext ? pan_size(ZS_CRC_EXTENSION) : 0) +
+                           (rt_descs * pan_size(RENDER_TARGET));
+   STATIC_ASSERT(pan_size(ZS_CRC_EXTENSION) % pan_alignment(FRAMEBUFFER) == 0);
+   STATIC_ASSERT(pan_size(RENDER_TARGET) % pan_alignment(FRAMEBUFFER) == 0);
+
+   const struct pan_ptr descs = pan_pool_alloc_aligned(
+      &batch->pool.base, (size_t)count * stride, pan_alignment(FRAMEBUFFER));
+   if (!descs.cpu) {
+      mesa_loge("jm_emit_layered_fbds failed");
+      return;
+   }
+
+   const uint64_t tiler_ctxs = batch->tiler_ctx.valhall.desc;
+   uint64_t tag = 0;
+
+   for (unsigned l = 0; l < count; l++) {
+      jm_get_layer_fb(fb, l, &layer_fb);
+
+      struct pan_ptr preload_jobs[2];
+      ASSERTED unsigned preload_job_count =
+         GENX(pan_preload_fb)(&dev->fb_preload_cache, &batch->pool.base,
+                              &layer_fb.fb, batch->tls.gpu, preload_jobs);
+      assert(!preload_job_count);
+
+      /* A tiler context with a single layer, whose descriptor is the
+       * descriptor of layer 0 of the narrowed framebuffer. A batch without
+       * tiler jobs has no tiler context. */
+      const struct pan_tiler_context tiler_ctx = {
+         .valhall.desc = tiler_ctxs ? tiler_ctxs + ((uint64_t)l *
+                                                   pan_size(TILER_CONTEXT))
+                                    : 0,
+      };
+
+      uint8_t *fbd = (uint8_t *)descs.cpu + ((size_t)l * stride);
+      uint8_t *ext = fbd + pan_size(FRAMEBUFFER);
+      const struct pan_fbd_descs fb_descs = {
+         .fbd = (void *)fbd,
+         .zs_crc = has_zs_ext ? (void *)ext : NULL,
+         .rts = (void *)(ext + (has_zs_ext ? pan_size(ZS_CRC_EXTENSION) : 0)),
+      };
+
+      tag = GENX(pan_emit_fbd)(&layer_fb.fb, 0, tls, &tiler_ctx, &fb_descs);
+   }
+
+   batch->jm.layers.fbds = descs.gpu;
+   batch->jm.layers.fbd_stride = stride;
+   batch->jm.layers.fbd_tag = tag;
+}
+#endif
+
 void
 GENX(jm_emit_fbds)(struct panfrost_batch *batch, struct pan_fb_info *fb,
                    struct pan_tls_info *tls)
 {
    PAN_TRACE_FUNC(PAN_TRACE_GL_JM);
+
+#if PAN_ARCH == 9
+   if (batch->jm.layers.count > 1) {
+      jm_emit_layered_fbds(batch, fb, tls);
+      return;
+   }
+#endif
 
 #if PAN_ARCH >= 5
    const int crc_rt = GENX(pan_select_crc_rt)(fb, fb->tile_size);
@@ -402,6 +577,38 @@ GENX(jm_emit_fragment_job)(struct panfrost_batch *batch,
                            const struct pan_fb_info *pfb)
 {
    PAN_TRACE_FUNC(PAN_TRACE_GL_JM);
+
+#if PAN_ARCH == 9
+   /* One fragment job per layer, in a chain */
+   if (batch->jm.layers.count > 1) {
+      struct pan_jc frag_jc = {0};
+
+      if (!batch->jm.layers.fbds)
+         return;
+
+      for (unsigned l = 0; l < batch->jm.layers.count; l++) {
+         struct pan_ptr job =
+            pan_pool_alloc_desc(&batch->pool.base, FRAGMENT_JOB);
+         if (!job.cpu) {
+            mesa_loge("jm_emit_fragment_job failed");
+            break;
+         }
+
+         const uint64_t fbd =
+            batch->jm.layers.fbds +
+            ((uint64_t)l * batch->jm.layers.fbd_stride);
+
+         GENX(pan_emit_fragment_job_payload)
+         (pfb, fbd | batch->jm.layers.fbd_tag, job.cpu);
+
+         pan_jc_add_job(&frag_jc, MALI_JOB_TYPE_FRAGMENT, false, false, 0, 0,
+                        &job, false);
+      }
+
+      batch->jm.jobs.frag = frag_jc.first_job;
+      return;
+   }
+#endif
 
    struct pan_ptr transfer =
       pan_pool_alloc_desc(&batch->pool.base, FRAGMENT_JOB);
@@ -538,8 +745,14 @@ jm_emit_tiler_desc(struct panfrost_batch *batch)
    uint64_t tiler_desc = PAN_ARCH >= 9 ? batch->tiler_ctx.valhall.desc
                                        : batch->tiler_ctx.bifrost.desc;
 
+   /* Each layer has a tiler context, the one of layer N is the Nth of an
+    * array (see panfrost_jm_batch::layers). */
+   const uint64_t layer_offset =
+      (uint64_t)batch->jm.layers.current * pan_size(TILER_CONTEXT);
+   assert(batch->jm.layers.current < batch->jm.layers.count);
+
    if (tiler_desc)
-      return tiler_desc;
+      return tiler_desc + layer_offset;
 
    struct pan_ptr t = pan_pool_alloc_desc(&batch->pool.base, TILER_HEAP);
 
@@ -554,8 +767,15 @@ jm_emit_tiler_desc(struct panfrost_batch *batch)
    ASSERTED unsigned max_levels = dev->tiler_features.max_levels;
    assert(max_levels >= 2);
 
-   t = pan_pool_alloc_desc(&batch->pool.base, TILER_CONTEXT);
-   pan_cast_and_pack(t.cpu, TILER_CONTEXT, tiler) {
+   STATIC_ASSERT(pan_size(TILER_CONTEXT) % pan_alignment(TILER_CONTEXT) == 0);
+   t = pan_pool_alloc_desc_array(&batch->pool.base, batch->jm.layers.count,
+                                 TILER_CONTEXT);
+
+   /* The tiler contexts of the layers only differ by their primitive lists,
+    * which the tiler fills. The descriptors are written once in CPU memory
+    * and copied, the pool is write-combined. */
+   struct mali_tiler_context_packed tiler_tmpl;
+   pan_pack(&tiler_tmpl, TILER_CONTEXT, tiler) {
       /* On JM, we don't care of passing the tile_size as it only matters for v12+ */
       tiler.hierarchy_mask = GENX(pan_select_tiler_hierarchy_mask)(
          batch->key.width, batch->key.height, dev->tiler_features.max_levels, 0,
@@ -572,12 +792,17 @@ jm_emit_tiler_desc(struct panfrost_batch *batch)
 #endif
    }
 
+   for (unsigned i = 0; i < batch->jm.layers.count; i++) {
+      memcpy((uint8_t *)t.cpu + ((size_t)i * pan_size(TILER_CONTEXT)),
+             &tiler_tmpl, sizeof(tiler_tmpl));
+   }
+
    if (PAN_ARCH >= 9)
       batch->tiler_ctx.valhall.desc = t.gpu;
    else
       batch->tiler_ctx.bifrost.desc = t.gpu;
 
-   return t.gpu;
+   return t.gpu + layer_offset;
 }
 #endif
 

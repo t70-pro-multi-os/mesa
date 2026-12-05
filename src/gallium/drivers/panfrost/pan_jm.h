@@ -56,6 +56,27 @@ struct panfrost_jm_batch {
     * it, or the last compute job of a geometry shader chain, whichever came
     * last. Zero if there is none. */
    unsigned last_compute_job;
+
+   /* Layered rendering (v9, see jm_emit_layered_fbds()). Each layer of the
+    * framebuffer has a tiler context, a framebuffer descriptor and a
+    * fragment job of its own. */
+   struct {
+      /* Layers of the framebuffer, one if it isn't layered
+       * (panfrost_fb_layer_count()). */
+      unsigned count;
+
+      /* Layer whose tiler context the draws being queued go to, and the
+       * value of the layer_id sysval. Draws whose vertex stage writes
+       * gl_Layer are queued once per layer (pan_jm_poly.c), the others go
+       * to the first layer. */
+      unsigned current;
+
+      /* Framebuffer descriptors of the layers, stride bytes apart. All of
+       * them have the same layout, so the same tag. */
+      uint64_t fbds;
+      uint64_t fbd_tag;
+      unsigned fbd_stride;
+   } layers;
 };
 
 #if defined(PAN_ARCH) && PAN_ARCH < 10
