@@ -796,6 +796,14 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
       caps->max_geometry_output_vertices = 256;
       caps->max_geometry_total_output_components = 1024;
       caps->max_gs_invocations = 32;
+
+      /* Without vs_layer_viewport, the state tracker draws the scissored and
+       * masked clears of a layered framebuffer with a TGSI geometry shader,
+       * which tgsi_to_nir can't translate. The driver draws them instead
+       * (panfrost_blitter_clear()).
+       */
+      caps->clear_scissored = true;
+      caps->clear_masked = true;
    }
 
    caps->max_stream_output_buffers = PIPE_MAX_SO_BUFFERS;

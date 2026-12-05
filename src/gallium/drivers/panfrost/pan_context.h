@@ -238,6 +238,15 @@ struct panfrost_context {
    struct blitter_context *blitter;
    bool has_blit_loop;
 
+   /* Shaders and states of the scissored or masked clears drawn by
+    * panfrost_blitter_clear(), created when first used. */
+   struct {
+      void *vs;
+      void *fs;
+      void *velems;
+      void *rasterizer[2]; /* [multisample] */
+   } clear_quad;
+
    struct pan_mod_convert_shaders mod_convert_shaders;
 
    struct panfrost_blend_state *blend;
