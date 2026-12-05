@@ -1068,14 +1068,21 @@ panfrost_fence_server_sync(struct pipe_context *pctx,
 {
    struct panfrost_device *dev = pan_device(pctx->screen);
    struct panfrost_context *ctx = pan_context(pctx);
-   ASSERTED int ret;
    int fd = -1;
    assert(!value);
 
-   ret = pan_kmod_sync_export_file(dev->kmod.dev, f->syncobj, &fd);
-   assert(!ret);
+   /* The next submission waits for the fence through ctx->in_sync_fd. If the
+    * fence can't be added there, wait for it now, so that the work submitted
+    * after this call still runs after it. */
+   int ret = pan_kmod_sync_export_file(dev->kmod.dev, f->syncobj, &fd);
+   if (ret || fd < 0) {
+      pan_kmod_sync_wait(dev->kmod.dev, &f->syncobj, 1, INT64_MAX, 0, NULL);
+      return;
+   }
 
-   sync_accumulate("panfrost", &ctx->in_sync_fd, fd);
+   if (sync_accumulate("panfrost", &ctx->in_sync_fd, fd))
+      sync_wait(fd, -1);
+
    close(fd);
 }
 
