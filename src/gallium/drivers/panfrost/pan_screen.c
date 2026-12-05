@@ -63,7 +63,7 @@ static const struct debug_named_value panfrost_debug_options[] = {
    {"yuv",        PAN_DBG_YUV,        "Tint YUV textures with blue for 1-plane and green for 2-plane"},
    {"forcepack",  PAN_DBG_FORCE_PACK, "Pack AFBC textures progressively in the background"},
    {"cs",         PAN_DBG_CS,         "Enable extra checks in command stream"},
-   {"gs",         PAN_DBG_GS,         "Expose geometry shaders on v9, without layered rendering or transform feedback"},
+   {"gs",         PAN_DBG_GS,         "Expose geometry shaders on v9, without layered rendering"},
    DEBUG_NAMED_VALUE_END
 };
 /* clang-format on */
@@ -551,14 +551,6 @@ panfrost_get_dmabuf_modifier_planes(struct pipe_screen *pscreen, uint64_t modifi
    unsigned int planes = util_format_get_num_planes(format);
 
    return planes;
-}
-
-/* Geometry shaders are emulated with compute jobs in front of the draw (see
- * pan_poly.h), which is only wired up for the job chains of Valhall. */
-static bool
-panfrost_has_geometry_shaders(const struct panfrost_device *dev)
-{
-   return dev->arch == 9 && (dev->debug & PAN_DBG_GS);
 }
 
 static void

@@ -33,7 +33,12 @@ struct panfrost_uncompiled_shader;
  *    vertex, and only keeps the vertex it is invoked for.
  *
  * The count and pre-GS variants count what the geometry shader emits, for
- * transform feedback and queries.
+ * transform feedback and queries. The pre-GS variant also clamps what gets
+ * captured to the room left in the transform feedback buffers, and advances
+ * the offsets the GPU keeps in them (panfrost_streamout_target::offset_rsrc).
+ * The transform feedback variant then runs the geometry shader once more for
+ * each vertex of the rasterized draw, and stores what is captured of the
+ * vertices that fit.
  *
  * Each variant is a shader of its own (struct panfrost_uncompiled_shader),
  * made when the geometry shader CSO is created. The rasterization variant is
@@ -46,6 +51,7 @@ enum panfrost_gs_variant {
    PANFROST_GS_VARIANT_MAIN,
    PANFROST_GS_VARIANT_COUNT,
    PANFROST_GS_VARIANT_PRE,
+   PANFROST_GS_VARIANT_XFB,
    PANFROST_GS_NUM_COMPUTE_VARIANTS,
 };
 
@@ -88,9 +94,17 @@ struct panfrost_poly_draw {
    uint32_t heap_size;
 
    /* The primitives the geometry shader emits are counted for a
-    * PIPE_QUERY_PRIMITIVES_GENERATED query: the count and pre-GS variants
-    * run. */
+    * PIPE_QUERY_PRIMITIVES_GENERATED query. */
    bool count_prims;
+
+   /* What the geometry shader emits is captured to the stream output
+    * targets, and the primitives written are counted for a
+    * PIPE_QUERY_PRIMITIVES_EMITTED query when count_emitted is set. */
+   bool xfb;
+   bool count_emitted;
+
+   /* The count and pre-GS variants run, for count_prims or xfb */
+   bool pre_gs;
 
    /* Vertex and geometry parameters of the draw, and their GPU copies, which
     * the sysvals of the emulated stages point to. */

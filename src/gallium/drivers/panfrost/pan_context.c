@@ -670,6 +670,11 @@ panfrost_create_query(struct pipe_context *pipe, unsigned type, unsigned index)
       /* What geometry shaders emit, counted by the GPU (pan_poly.h) */
       size = sizeof(uint32_t);
       break;
+   case PIPE_QUERY_PRIMITIVES_EMITTED:
+      /* What the GPU captures, see panfrost_streamout_target::offset_rsrc */
+      if (panfrost_has_geometry_shaders(dev))
+         size = sizeof(uint32_t);
+      break;
    default:
       break;
    }
@@ -701,6 +706,9 @@ panfrost_destroy_query(struct pipe_context *pipe, struct pipe_query *q)
 
    if (ctx->prims_generated_query == query)
       ctx->prims_generated_query = NULL;
+
+   if (ctx->prims_emitted_query == query)
+      ctx->prims_emitted_query = NULL;
 
    if (query->rsrc)
       pipe_resource_reference(&query->rsrc, NULL);
@@ -776,6 +784,15 @@ panfrost_begin_query(struct pipe_context *pipe, struct pipe_query *q)
    }
    case PIPE_QUERY_PRIMITIVES_EMITTED:
       query->start = ctx->tf_prims_generated;
+
+      if (query->rsrc) {
+         uint32_t zero = 0;
+         pipe_buffer_write(pipe, query->rsrc, 0, sizeof(zero), &zero);
+
+         /* Only vertex stream 0 is captured */
+         if (query->index == 0)
+            ctx->prims_emitted_query = query;
+      }
       break;
 
    case PAN_QUERY_DRAW_CALLS:
@@ -826,6 +843,9 @@ panfrost_end_query(struct pipe_context *pipe, struct pipe_query *q)
       break;
    case PIPE_QUERY_PRIMITIVES_EMITTED:
       query->end = ctx->tf_prims_generated;
+
+      if (ctx->prims_emitted_query == query)
+         ctx->prims_emitted_query = NULL;
       break;
    case PAN_QUERY_DRAW_CALLS:
       query->end = ctx->draw_calls;
@@ -906,6 +926,11 @@ panfrost_get_query_result(struct pipe_context *pipe, struct pipe_query *q,
    case PIPE_QUERY_PRIMITIVES_EMITTED:
       panfrost_flush_all_batches(ctx, "Primitive count query");
       vresult->u64 = query->end - query->start;
+
+      if (rsrc) {
+         panfrost_resource_wait(rsrc, ctx, INT64_MAX, false);
+         vresult->u64 += *(const uint32_t *)rsrc->bo->ptr.cpu;
+      }
       break;
 
    case PAN_QUERY_DRAW_CALLS:
@@ -972,8 +997,50 @@ static void
 panfrost_stream_output_target_destroy(struct pipe_context *pctx,
                                       struct pipe_stream_output_target *target)
 {
+   pipe_resource_reference(&pan_so_target(target)->offset_rsrc, NULL);
    pipe_resource_reference(&target->buffer, NULL);
    ralloc_free(target);
+}
+
+/* Set the offset the GPU keeps for a stream output target. A resource that
+ * a batch may still read or write is not written in place, which would
+ * wait for the batch: a new one takes its place. */
+static void
+panfrost_streamout_reset_offset(struct panfrost_context *ctx,
+                                struct panfrost_streamout_target *target,
+                                uint32_t offset)
+{
+   if (target->offset_rsrc && !target->offset_rsrc_used) {
+      pipe_buffer_write(&ctx->base, target->offset_rsrc, 0, sizeof(offset),
+                        &offset);
+      return;
+   }
+
+   pipe_resource_reference(&target->offset_rsrc, NULL);
+   target->offset_rsrc = pipe_buffer_create_with_data(
+      &ctx->base, PIPE_BIND_CUSTOM, PIPE_USAGE_DEFAULT, sizeof(offset),
+      &offset);
+   target->offset_rsrc_used = false;
+}
+
+/* The resource holding the offset capture has reached in the buffer of a
+ * stream output target, for a batch that reads and advances it. NULL if it
+ * can't be allocated. */
+struct panfrost_resource *
+panfrost_streamout_offset(struct panfrost_context *ctx,
+                          struct pipe_stream_output_target *target)
+{
+   struct panfrost_streamout_target *so = pan_so_target(target);
+
+   /* Appending to a target that was never reset starts at its beginning */
+   if (!so->offset_rsrc)
+      panfrost_streamout_reset_offset(ctx, so, 0);
+
+   if (!so->offset_rsrc)
+      return NULL;
+
+   so->offset_rsrc_used = true;
+   return pan_resource(so->offset_rsrc);
 }
 
 static void
@@ -988,9 +1055,18 @@ panfrost_set_stream_output_targets(struct pipe_context *pctx,
 
    assert(num_targets <= ARRAY_SIZE(so->targets));
 
+   const bool gpu_offsets =
+      panfrost_has_geometry_shaders(pan_device(pctx->screen));
+
    for (unsigned i = 0; i < num_targets; i++) {
-      if (targets[i] && offsets[i] != -1)
+      if (targets[i] && offsets[i] != -1) {
          pan_so_target(targets[i])->offset = offsets[i];
+
+         if (gpu_offsets) {
+            panfrost_streamout_reset_offset(ctx, pan_so_target(targets[i]),
+                                            offsets[i]);
+         }
+      }
 
       pipe_so_target_reference(&so->targets[i], targets[i]);
    }

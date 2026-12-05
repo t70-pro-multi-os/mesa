@@ -740,25 +740,53 @@ panfrost_default_shader_key(struct panfrost_uncompiled_shader *so)
    return key;
 }
 
-/* Remove the outputs of a geometry shader that only transform feedback
- * reads, and the transform feedback information of the others. Outputs
- * that feed the rasterizer, such as gl_Layer, stay even when the fragment
+/* The outputs of a geometry shader that only transform feedback reads:
+ * every store to them is marked as no varying. Outputs that feed the
+ * rasterizer, such as gl_Layer, are never among them even when the fragment
  * shader doesn't read them. */
+struct gs_output_use {
+   uint64_t varying;
+   uint64_t xfb_only;
+};
+
 static bool
-remove_gs_xfb_output(nir_builder *b, nir_intrinsic_instr *intr, void *data)
+collect_gs_output_use(nir_builder *b, nir_intrinsic_instr *intr, void *data)
 {
+   struct gs_output_use *use = data;
+
    if (intr->intrinsic != nir_intrinsic_store_output)
       return false;
 
    const nir_io_semantics sem = nir_intrinsic_io_semantics(intr);
+   const uint64_t slots =
+      BITFIELD64_RANGE(sem.location, MAX2(sem.num_slots, 1));
 
    if (sem.no_varying &&
-       !nir_slot_is_sysval_output(sem.location, MESA_SHADER_FRAGMENT)) {
-      nir_instr_remove(&intr->instr);
-      return true;
-   }
+       !nir_slot_is_sysval_output(sem.location, MESA_SHADER_FRAGMENT))
+      use->xfb_only |= slots;
+   else
+      use->varying |= slots;
 
-   nir_intrinsic_set_io_xfb(intr, (nir_io_xfb){0});
+   return false;
+}
+
+/* Remove the outputs of the rasterization variant of a geometry shader that
+ * only transform feedback reads, which the transform feedback variant
+ * captures. */
+static bool
+remove_gs_xfb_only_output(nir_builder *b, nir_intrinsic_instr *intr,
+                          void *data)
+{
+   const uint64_t *xfb_only = data;
+
+   if (intr->intrinsic != nir_intrinsic_store_output)
+      return false;
+
+   const nir_io_semantics sem = nir_intrinsic_io_semantics(intr);
+   if (!(*xfb_only & BITFIELD64_BIT(sem.location)))
+      return false;
+
+   nir_instr_remove(&intr->instr);
    return true;
 }
 
@@ -814,29 +842,24 @@ panfrost_create_gs_variants(struct panfrost_context *ctx,
 {
    struct panfrost_gs_shader *gs = rzalloc(so, struct panfrost_gs_shader);
    nir_shader *main = nir_shader_clone(NULL, so->nir);
-   nir_shader *count = NULL, *rast = NULL, *pre = NULL;
+   nir_shader *count = NULL, *rast = NULL, *xfb = NULL, *pre = NULL;
 
-   /* Transform feedback captures nothing from geometry shaders. Without
-    * transform feedback information, poly_nir_lower_gs() generates neither
-    * the stores of the captured vertices nor the counts and buffer offsets
-    * they need. */
-   if (main->info.has_transform_feedback_varyings || main->xfb_info) {
-      NIR_PASS(_, main, nir_shader_intrinsics_pass, remove_gs_xfb_output,
-               nir_metadata_control_flow, NULL);
-      nir_shader_gather_info(main, nir_shader_get_entrypoint(main));
-      main->info.has_transform_feedback_varyings = false;
-      ralloc_free(main->xfb_info);
-      main->xfb_info = NULL;
-      memset(main->info.xfb_stride, 0, sizeof(main->info.xfb_stride));
-   }
+   struct gs_output_use use = {0};
+   nir_shader_intrinsics_pass(main, collect_gs_output_use, nir_metadata_all,
+                              &use);
+   uint64_t xfb_only = use.xfb_only & ~use.varying;
 
-   NIR_PASS(_, main, poly_nir_lower_gs, &count, &rast, &pre, &gs->info);
-   assert(!gs->info.xfb && !gs->info.prefix_sum);
+   /* Transform feedback is captured by a variant of its own, which the
+    * driver runs while capturing, and the rasterization variant captures
+    * nothing. */
+   NIR_PASS(_, main, poly_nir_lower_gs_xfb_cs, &count, &rast, &xfb, &pre,
+            &gs->info);
 
    nir_shader *cs[PANFROST_GS_NUM_COMPUTE_VARIANTS] = {
       [PANFROST_GS_VARIANT_MAIN] = main,
       [PANFROST_GS_VARIANT_COUNT] = count,
       [PANFROST_GS_VARIANT_PRE] = pre,
+      [PANFROST_GS_VARIANT_XFB] = xfb,
    };
 
    for (unsigned i = 0; i < ARRAY_SIZE(cs); i++) {
@@ -848,6 +871,12 @@ panfrost_create_gs_variants(struct panfrost_context *ctx,
    }
 
    assert(rast->info.stage == MESA_SHADER_VERTEX);
+
+   if (xfb_only) {
+      NIR_PASS(_, rast, nir_shader_intrinsics_pass, remove_gs_xfb_only_output,
+               nir_metadata_control_flow, &xfb_only);
+      NIR_PASS(_, rast, nir_opt_dce);
+   }
 
    /* gl_Layer also goes to the first generic varying the rasterization
     * variant doesn't write, for fragment shaders (lower_fs_layer_input()).

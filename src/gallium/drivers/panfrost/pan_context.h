@@ -113,6 +113,15 @@ struct panfrost_query {
 struct panfrost_streamout_target {
    struct pipe_stream_output_target base;
    uint32_t offset;
+
+   /* With geometry shaders exposed (panfrost_has_geometry_shaders()), the
+    * offset capture has reached in the buffer lives on the GPU: a 32-bit
+    * byte offset from buffer_offset, which the jobs that capture read and
+    * advance (pan_jm_poly.c). Created on first use, replaced when the
+    * offset is reset after a batch used it, see
+    * panfrost_streamout_offset(). */
+   struct pipe_resource *offset_rsrc;
+   bool offset_rsrc_used;
 };
 
 struct panfrost_streamout {
@@ -177,6 +186,12 @@ struct panfrost_context {
     * running: the primitives a geometry shader emits are counted by the GPU
     * in its resource, the others by the CPU in prims_generated. */
    struct panfrost_query *prims_generated_query;
+
+   /* PIPE_QUERY_PRIMITIVES_EMITTED query of vertex stream 0 that is running
+    * with geometry shaders exposed: the primitives the GPU captures are
+    * counted in its resource, the others by the CPU in tf_prims_generated.
+    */
+   struct panfrost_query *prims_emitted_query;
 
    unsigned drawid;
    unsigned vertex_count;
@@ -618,6 +633,10 @@ pan_so_target(struct pipe_stream_output_target *target)
 {
    return (struct panfrost_streamout_target *)target;
 }
+
+struct panfrost_resource *
+panfrost_streamout_offset(struct panfrost_context *ctx,
+                          struct pipe_stream_output_target *target);
 
 struct pipe_context *panfrost_create_context(struct pipe_screen *screen,
                                              void *priv, unsigned flags);
