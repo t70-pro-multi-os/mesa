@@ -60,4 +60,17 @@ if with_tests
     suite: ['panfrost'],
     protocol: 'gtest',
   )
+
+  test('pandecode_v9_indexed_vertex',
+    executable(
+      'pandecode_v9_indexed_vertex',
+      ['test/decode_v9_indexed_vertex.c'],
+      c_args : ['-DPAN_ARCH=9'],
+      gnu_symbol_visibility : 'hidden',
+      include_directories: [inc_include, inc_src, inc_panfrost],
+      dependencies: [idep_pan_packers, idep_mesautil],
+      link_with: [libpanfrost_decode],
+    ),
+    suite: ['panfrost'],
+  )
 endif
