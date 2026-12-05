@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -81,6 +82,18 @@ pan_ioctl_noop(int fd, unsigned long request, void *arg)
    return 0;
 }
 
+/* The JM context priorities a process may use (panfrost 1.5). The kernel
+ * adds HIGH for a process with CAP_SYS_NICE or one that holds a DRM master,
+ * PAN_SHIM_JM_CTX_PRIORITIES sets the mask to report.
+ */
+static uint64_t
+pan_get_allowed_jm_ctx_priorities(void)
+{
+   return debug_get_num_option("PAN_SHIM_JM_CTX_PRIORITIES",
+                               BITFIELD_BIT(PANFROST_JM_CTX_PRIORITY_LOW) |
+                                  BITFIELD_BIT(PANFROST_JM_CTX_PRIORITY_MEDIUM));
+}
+
 static int
 panfrost_ioctl_get_param(int fd, unsigned long request, void *arg)
 {
@@ -133,7 +146,14 @@ panfrost_ioctl_get_param(int fd, unsigned long request, void *arg)
    case DRM_PANFROST_PARAM_SYSTEM_TIMESTAMP_FREQUENCY:
       gp->value = 1000000000;
       return 0;
+   case DRM_PANFROST_PARAM_ALLOWED_JM_CTX_PRIORITIES:
+      if (shim_device.version_minor < 5)
+         goto unknown;
+
+      gp->value = pan_get_allowed_jm_ctx_priorities();
+      return 0;
    default:
+   unknown:
       fprintf(stderr, "Unknown DRM_IOCTL_PANFROST_GET_PARAM %d\n", gp->param);
       return -1;
    }
@@ -178,6 +198,17 @@ panfrost_ioctl_jm_ctx_create(int fd, unsigned long request, void *arg)
 {
    struct drm_panfrost_jm_ctx_create *create = arg;
    static uint32_t next_handle = 1;
+
+   if (create->priority > PANFROST_JM_CTX_PRIORITY_HIGH) {
+      errno = EINVAL;
+      return -1;
+   }
+
+   if (!(pan_get_allowed_jm_ctx_priorities() &
+         BITFIELD_BIT(create->priority))) {
+      errno = EACCES;
+      return -1;
+   }
 
    /* Handle 0 is the context every file gets by default. */
    create->handle = next_handle++;
