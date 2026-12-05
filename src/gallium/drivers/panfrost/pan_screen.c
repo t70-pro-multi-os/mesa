@@ -63,7 +63,7 @@ static const struct debug_named_value panfrost_debug_options[] = {
    {"yuv",        PAN_DBG_YUV,        "Tint YUV textures with blue for 1-plane and green for 2-plane"},
    {"forcepack",  PAN_DBG_FORCE_PACK, "Pack AFBC textures progressively in the background"},
    {"cs",         PAN_DBG_CS,         "Enable extra checks in command stream"},
-   {"gs",         PAN_DBG_GS,         "Expose geometry shaders on v9, without layered rendering"},
+   {"gs",         PAN_DBG_GS,         "Expose geometry shaders on v9"},
    {"barrierflush", PAN_DBG_BARRIER_FLUSH, "Flush every batch at compute dispatches and memory barriers (job manager)"},
    DEBUG_NAMED_VALUE_END
 };
@@ -803,6 +803,14 @@ panfrost_init_screen_caps(struct panfrost_screen *screen)
       caps->max_geometry_output_vertices = 256;
       caps->max_geometry_total_output_components = 1024;
       caps->max_gs_invocations = 32;
+
+      /* Without vs_layer_viewport, the state tracker draws the scissored and
+       * masked clears of a layered framebuffer with a TGSI geometry shader,
+       * which tgsi_to_nir can't translate. The driver draws them instead
+       * (panfrost_blitter_clear()).
+       */
+      caps->clear_scissored = true;
+      caps->clear_masked = true;
    }
 
    caps->max_stream_output_buffers = PIPE_MAX_SO_BUFFERS;

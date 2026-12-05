@@ -322,6 +322,11 @@ void GENX(panfrost_emit_variant_env)(struct panfrost_batch *batch,
                                      mesa_shader_stage stage,
                                      struct panfrost_compiled_shader *variant,
                                      struct panfrost_variant_env *env);
+
+/* Emit the constant buffers and FAUs of a stage again, for the sysvals that
+ * change from one job of a draw to the next (PAN_SYSVAL_LAYER_ID). */
+void GENX(panfrost_emit_stage_consts)(struct panfrost_batch *batch,
+                                      mesa_shader_stage stage);
 #endif /* PAN_ARCH >= 9 */
 
 static inline bool

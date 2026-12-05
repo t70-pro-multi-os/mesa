@@ -94,6 +94,14 @@ sysval_for_intrinsic(unsigned arch, nir_intrinsic_instr *intr, unsigned *offset)
    case nir_intrinsic_load_provoking_last:
       return PAN_SYSVAL_PROVOKING_LAST;
 
+   /* Without multiview, the view index of a vertex stage is free to hold
+    * the layer its draw is queued for (see lower_layer_filter()). The view
+    * index is accepted in vertex stages, where the layer ID is not, and
+    * PanVK replays its views on v9 with the view index in a layer_id
+    * sysval too. */
+   case nir_intrinsic_load_view_index:
+      return PAN_SYSVAL_LAYER_ID;
+
    case nir_intrinsic_load_multisampled_pan:
       return PAN_SYSVAL_MULTISAMPLED;
 

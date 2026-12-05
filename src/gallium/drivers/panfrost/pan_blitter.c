@@ -7,6 +7,7 @@
 
 #include "util/format/u_format.h"
 #include "util/u_gen_mipmap.h"
+#include "util/u_simple_shaders.h"
 #include "util/u_surface.h"
 #include "pan_blitter.h"
 #include "pan_context.h"
@@ -136,6 +137,24 @@ panfrost_blitter_create(struct pipe_context *pipe)
    return blitter;
 }
 
+void
+panfrost_blitter_destroy(struct panfrost_context *ctx)
+{
+   struct pipe_context *pipe = &ctx->base;
+
+   if (ctx->clear_quad.vs) {
+      pipe->delete_vs_state(pipe, ctx->clear_quad.vs);
+      pipe->delete_fs_state(pipe, ctx->clear_quad.fs);
+      pipe->delete_vertex_elements_state(pipe, ctx->clear_quad.velems);
+
+      for (unsigned i = 0; i < ARRAY_SIZE(ctx->clear_quad.rasterizer); i++)
+         pipe->delete_rasterizer_state(pipe, ctx->clear_quad.rasterizer[i]);
+   }
+
+   if (ctx->blitter)
+      util_blitter_destroy(ctx->blitter);
+}
+
 static void
 panfrost_blitter_save(struct panfrost_context *ctx,
                       const enum pan_save_state states)
@@ -253,6 +272,256 @@ panfrost_blitter_try_batch_clear(struct panfrost_context *ctx,
    return false;
 }
 
+/*
+ * Scissored and masked clears
+ *
+ * With the geometry shaders of v9, the screen asks for the clears that leave
+ * some pixels or channels of the buffers alone (clear_scissored and
+ * clear_masked, pan_screen.c). Without them, the state tracker would draw
+ * such clears itself, and on a layered framebuffer it would draw them with a
+ * TGSI geometry shader that writes gl_Layer, which tgsi_to_nir can't
+ * translate.
+ *
+ * They are drawn as a rectangle over the scissor, whose blend and
+ * depth/stencil states carry the color and stencil write masks. A layered
+ * framebuffer gets a rectangle per layer, with that layer bound alone (the
+ * attachments without that layer left out): each layer is then rendered
+ * like any framebuffer of a single layer, at the cost of a render pass per
+ * layer.
+ */
+
+/* Whether the clear leaves some pixels or channels of its buffers alone. The
+ * scissor and the masks are only taken into account when the screen asks
+ * for them. */
+static bool
+panfrost_clear_is_partial(const struct pipe_screen *screen,
+                          const struct pipe_framebuffer_state *fb,
+                          unsigned buffers, uint32_t color_clear_mask,
+                          uint8_t stencil_clear_mask,
+                          const struct pipe_scissor_state *scissor_state)
+{
+   if (screen->caps.clear_scissored && scissor_state)
+      return true;
+
+   if (!screen->caps.clear_masked)
+      return false;
+
+   if ((buffers & PIPE_CLEAR_STENCIL) && stencil_clear_mask != 0xff)
+      return true;
+
+   for (unsigned i = 0; i < fb->nr_cbufs; i++) {
+      if (!(buffers & (PIPE_CLEAR_COLOR0 << i)) || !fb->cbufs[i].texture)
+         continue;
+
+      const unsigned channels =
+         util_format_colormask(util_format_description(fb->cbufs[i].format));
+      const unsigned mask = (color_clear_mask >> (4 * i)) & PIPE_MASK_RGBA;
+
+      if ((mask & channels) != channels)
+         return true;
+   }
+
+   return false;
+}
+
+static void *
+panfrost_clear_quad_get_vs(struct blitter_context *blitter)
+{
+   return pan_context(blitter->pipe)->clear_quad.vs;
+}
+
+static void
+panfrost_clear_quad_init(struct panfrost_context *ctx)
+{
+   struct pipe_context *pipe = &ctx->base;
+
+   if (ctx->clear_quad.vs)
+      return;
+
+   /* The rectangles of u_blitter have a position and a generic attribute per
+    * vertex. The vertex shader only reads the position, the fragment shader
+    * writes the clear color of a constant buffer to every color buffer. */
+   const enum tgsi_semantic semantic = TGSI_SEMANTIC_POSITION;
+   const unsigned semantic_index = 0;
+   const struct pipe_vertex_element velem = {
+      .src_offset = 0,
+      .src_stride = 8 * sizeof(float),
+      .src_format = PIPE_FORMAT_R32G32B32A32_FLOAT,
+      .vertex_buffer_index = 0,
+   };
+
+   ctx->clear_quad.vs = util_make_vertex_passthrough_shader(
+      pipe, 1, &semantic, &semantic_index, false);
+   ctx->clear_quad.fs = util_make_fs_clear_color(pipe, true, true);
+   ctx->clear_quad.velems = pipe->create_vertex_elements_state(pipe, 1, &velem);
+
+   for (unsigned i = 0; i < ARRAY_SIZE(ctx->clear_quad.rasterizer); i++) {
+      const struct pipe_rasterizer_state rast = {
+         .cull_face = PIPE_FACE_NONE,
+         .half_pixel_center = true,
+         .bottom_edge_rule = true,
+         .flatshade = true,
+         .depth_clip_near = true,
+         .depth_clip_far = true,
+         .multisample = i,
+      };
+
+      ctx->clear_quad.rasterizer[i] =
+         pipe->create_rasterizer_state(pipe, &rast);
+   }
+}
+
+/* A surface narrowed to one of its layers, no surface if it has no such
+ * layer. */
+static void
+panfrost_surface_get_layer(const struct pipe_surface *surf, unsigned layer,
+                           struct pipe_surface *out)
+{
+   if (!surf->texture || layer > surf->last_layer - surf->first_layer) {
+      memset(out, 0, sizeof(*out));
+      return;
+   }
+
+   *out = *surf;
+   out->first_layer = out->last_layer = surf->first_layer + layer;
+}
+
+static void
+panfrost_fb_get_layer(const struct pipe_framebuffer_state *fb, unsigned layer,
+                      struct pipe_framebuffer_state *out)
+{
+   *out = *fb;
+   out->layers = 1;
+
+   for (unsigned i = 0; i < fb->nr_cbufs; i++)
+      panfrost_surface_get_layer(&fb->cbufs[i], layer, &out->cbufs[i]);
+
+   panfrost_surface_get_layer(&fb->zsbuf, layer, &out->zsbuf);
+}
+
+static void
+panfrost_blitter_clear_partial(struct panfrost_context *ctx, unsigned buffers,
+                               uint32_t color_clear_mask,
+                               uint8_t stencil_clear_mask,
+                               const struct pipe_scissor_state *scissor_state,
+                               const union pipe_color_union *color,
+                               double depth, unsigned stencil)
+{
+   struct pipe_context *pipe = &ctx->base;
+   struct blitter_context *blitter = ctx->blitter;
+   const struct pipe_framebuffer_state *fb = &ctx->pipe_framebuffer;
+   const unsigned width = fb->width;
+   const unsigned height = fb->height;
+   const unsigned layers =
+      panfrost_fb_layer_count(pan_device(pipe->screen), fb);
+   const bool msaa = util_framebuffer_get_num_samples(fb) > 1;
+
+   unsigned minx = 0, miny = 0, maxx = width, maxy = height;
+   if (scissor_state) {
+      minx = scissor_state->minx;
+      miny = scissor_state->miny;
+      maxx = MIN2(scissor_state->maxx, width);
+      maxy = MIN2(scissor_state->maxy, height);
+   }
+
+   if (minx >= maxx || miny >= maxy)
+      return;
+
+   perf_debug(ctx, "Clearing with quads, scissored or masked, %u layer(s)",
+              layers);
+   panfrost_clear_quad_init(ctx);
+
+   struct pipe_blend_state blend = {
+      .independent_blend_enable = true,
+   };
+   for (unsigned i = 0; i < PIPE_MAX_COLOR_BUFS; i++) {
+      if (buffers & (PIPE_CLEAR_COLOR0 << i)) {
+         blend.rt[i].colormask = (color_clear_mask >> (4 * i)) & PIPE_MASK_RGBA;
+         blend.max_rt = i;
+      }
+   }
+
+   struct pipe_depth_stencil_alpha_state zsa = {0};
+   if (buffers & PIPE_CLEAR_DEPTH) {
+      zsa.depth_enabled = true;
+      zsa.depth_writemask = true;
+      zsa.depth_func = PIPE_FUNC_ALWAYS;
+   }
+   if (buffers & PIPE_CLEAR_STENCIL) {
+      zsa.stencil[0].enabled = true;
+      zsa.stencil[0].func = PIPE_FUNC_ALWAYS;
+      zsa.stencil[0].fail_op = PIPE_STENCIL_OP_REPLACE;
+      zsa.stencil[0].zpass_op = PIPE_STENCIL_OP_REPLACE;
+      zsa.stencil[0].zfail_op = PIPE_STENCIL_OP_REPLACE;
+      zsa.stencil[0].valuemask = 0xff;
+      zsa.stencil[0].writemask = stencil_clear_mask;
+   }
+
+   void *blend_cso = pipe->create_blend_state(pipe, &blend);
+   void *zsa_cso = pipe->create_depth_stencil_alpha_state(pipe, &zsa);
+
+   panfrost_blitter_save(ctx, PAN_SAVE_FRAGMENT_STATE |
+                                 PAN_SAVE_FRAGMENT_CONSTANT |
+                                 PAN_SAVE_RENDER_COND |
+                                 (layers > 1 ? PAN_SAVE_FRAMEBUFFER : 0));
+
+   /* The state tracker kept the stream output targets across the clears it
+    * drew itself, which the other operations of the blitter don't: keep
+    * them too. */
+   util_blitter_save_so_targets(blitter, ctx->streamout.num_targets,
+                                ctx->streamout.targets, MESA_PRIM_POINTS);
+
+   util_blitter_common_clear_setup(blitter, width, height, buffers, blend_cso,
+                                   zsa_cso);
+
+   const struct pipe_stencil_ref stencil_ref = {
+      .ref_value = {stencil & 0xff},
+   };
+   pipe->set_stencil_ref(pipe, stencil_ref);
+
+   const struct pipe_constant_buffer cb = {
+      .user_buffer = color->f,
+      .buffer_size = 4 * sizeof(float),
+   };
+   pipe->set_constant_buffer(pipe, MESA_SHADER_FRAGMENT, blitter->cb_slot,
+                             &cb);
+   pipe->bind_fs_state(pipe, ctx->clear_quad.fs);
+
+   pipe->bind_rasterizer_state(pipe, ctx->clear_quad.rasterizer[msaa]);
+   if (pipe->screen->shader_caps[MESA_SHADER_GEOMETRY].max_instructions)
+      pipe->bind_gs_state(pipe, NULL);
+   pipe->set_stream_output_targets(pipe, 0, NULL, NULL, MESA_PRIM_POINTS);
+
+   /* The depth is only written when the depth buffer is cleared. Without it,
+    * a depth of 0 lets panfrost_blitter_draw_rectangle() draw a fullscreen
+    * job. */
+   const float z = (buffers & PIPE_CLEAR_DEPTH) ? depth : 0.0f;
+
+   for (unsigned l = 0; l < layers; l++) {
+      if (layers > 1) {
+         struct pipe_framebuffer_state layer_fb;
+
+         panfrost_fb_get_layer(&blitter->saved_fb_state, l, &layer_fb);
+         pipe->set_framebuffer_state(pipe, &layer_fb);
+      }
+
+      blitter->draw_rectangle(blitter, ctx->clear_quad.velems,
+                              panfrost_clear_quad_get_vs, minx, miny, maxx,
+                              maxy, z, 1, UTIL_BLITTER_ATTRIB_NONE, NULL);
+   }
+
+   util_blitter_restore_vertex_states(blitter);
+   util_blitter_restore_fragment_states(blitter);
+   util_blitter_restore_constant_buffer_state(blitter);
+   if (layers > 1)
+      util_blitter_restore_fb_state(blitter);
+   util_blitter_restore_render_cond(blitter);
+   util_blitter_unset_running_flag(blitter);
+
+   pipe->delete_blend_state(pipe, blend_cso);
+   pipe->delete_depth_stencil_alpha_state(pipe, zsa_cso);
+}
+
 void
 panfrost_blitter_clear(struct pipe_context *pipe, unsigned buffers,
                        uint32_t color_clear_mask, uint8_t stencil_clear_mask,
@@ -270,8 +539,30 @@ panfrost_blitter_clear(struct pipe_context *pipe, unsigned buffers,
    if (!panfrost_render_condition_check(ctx))
       return;
 
+   if (panfrost_clear_is_partial(pipe->screen, &ctx->pipe_framebuffer,
+                                 buffers, color_clear_mask,
+                                 stencil_clear_mask, scissor_state)) {
+      panfrost_blitter_clear_partial(ctx, buffers, color_clear_mask,
+                                     stencil_clear_mask, scissor_state, color,
+                                     depth, stencil);
+      return;
+   }
+
    if (panfrost_blitter_try_batch_clear(ctx, buffers, color, depth, stencil))
       return;
+
+   /* util_blitter_clear() can't draw on every layer without vs_layer_viewport.
+    * The clear goes to the tile buffers of all the layers of a new batch
+    * instead (see pan_jm.c). */
+   if (panfrost_fb_layer_count(pan_device(pipe->screen),
+                               &ctx->pipe_framebuffer) > 1) {
+      struct panfrost_batch *batch =
+         panfrost_get_fresh_render_batch(ctx, "Layered clear");
+
+      if (batch)
+         panfrost_batch_clear(batch, buffers, color, depth, stencil);
+      return;
+   }
 
    /* Framebuffer legalization is done at batch initialization. */
    perf_debug(ctx, "Clearing with quad");

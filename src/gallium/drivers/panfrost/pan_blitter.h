@@ -10,6 +10,9 @@
 
 struct blitter_context *panfrost_blitter_create(struct pipe_context *pipe);
 
+/* Destroys ctx->blitter and the states of the clears drawn without it */
+void panfrost_blitter_destroy(struct panfrost_context *ctx);
+
 /* Callers should ensure that all AFBC/AFRC resources that will be used in the
  * blit operation are legalized before calling blitter operations, otherwise
  * we may trigger a recursive blit */

@@ -1441,6 +1441,13 @@ panfrost_upload_sysvals(struct panfrost_batch *batch, void *ptr_cpu,
       case PAN_SYSVAL_FIRST_VERTEX:
          uniforms[i].i[0] = batch->ctx->poly.first_vertex;
          break;
+      case PAN_SYSVAL_LAYER_ID:
+#if PAN_ARCH <= 9
+         uniforms[i].u[0] = batch->jm.layers.current;
+#else
+         uniforms[i].u[0] = 0;
+#endif
+         break;
       default:
          assert(0);
       }
@@ -3499,6 +3506,17 @@ panfrost_captures_vs_xfb(const struct panfrost_context *ctx,
 #endif
 }
 
+#if PAN_ARCH == 9
+void
+GENX(panfrost_emit_stage_consts)(struct panfrost_batch *batch,
+                                 mesa_shader_stage stage)
+{
+   batch->uniform_buffers[stage] = panfrost_emit_const_buf(
+      batch, stage, &batch->nr_uniform_buffers[stage],
+      &batch->push_uniforms[stage], &batch->nr_push_uniforms[stage]);
+}
+#endif
+
 /* The primitive type the rasterizer gets for a draw of this mode */
 static enum mesa_prim
 panfrost_rast_prim(const struct panfrost_context *ctx, enum mesa_prim mode)
@@ -3520,6 +3538,16 @@ panfrost_single_draw_poly(struct panfrost_batch *batch,
    struct panfrost_context *ctx = batch->ctx;
 
    panfrost_update_active_prim(ctx, panfrost_rast_prim(ctx, info->mode));
+
+   /* Whether the rasterization variant filters the primitives of a layer
+    * depends on the framebuffer, which binding a framebuffer doesn't look
+    * at. */
+   if (ctx->prog[MESA_SHADER_GEOMETRY]->key.vs.layer_filter !=
+       panfrost_gs_layer_filter(ctx)) {
+      panfrost_update_shader_variant(ctx, MESA_SHADER_GEOMETRY);
+      ctx->dirty_shader[MESA_SHADER_GEOMETRY] |= PAN_DIRTY_STAGE_SHADER;
+      ctx->dirty_shader[MESA_SHADER_FRAGMENT] |= PAN_DIRTY_STAGE_SHADER;
+   }
 
    ctx->vertex_count = draw->count;
    ctx->instance_count = info->instance_count;
@@ -3815,8 +3843,10 @@ prepare_draw(struct pipe_context *pipe, enum mesa_prim prim)
 
 #if PAN_ARCH <= 9
    /* Jobs are numbered with 16 bits. A draw with a geometry shader queues a
-    * chain of jobs (pan_jm_poly.c), which draw_count doesn't see. */
-   if (unlikely(batch->jm.jobs.vtc_jc.job_index > UINT16_MAX - 64)) {
+    * chain of jobs (pan_jm_poly.c), which draw_count doesn't see, with a
+    * draw per layer of a layered framebuffer. */
+   if (unlikely(batch->jm.jobs.vtc_jc.job_index >
+                UINT16_MAX - 64 - (batch->jm.layers.count - 1))) {
       batch = panfrost_get_fresh_render_batch(ctx, "Too many jobs");
       if (!batch)
          return NULL;

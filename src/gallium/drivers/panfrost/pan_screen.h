@@ -17,6 +17,7 @@
 #include "util/set.h"
 #include "util/u_blitter.h"
 #include "util/u_dynarray.h"
+#include "util/u_framebuffer.h"
 
 #include "pan_device.h"
 #include "pan_mempool.h"
@@ -179,6 +180,21 @@ static inline struct panfrost_device *
 pan_device(struct pipe_screen *p)
 {
    return &(pan_screen(p)->dev);
+}
+
+/* Number of layers of a framebuffer that draws can reach. The JM backend of
+ * v9 renders each layer of a layered framebuffer (pan_jm.c) for the geometry
+ * shaders, which it only exposes with PAN_DBG_GS. Otherwise only the first
+ * layer is rendered.
+ */
+static inline unsigned
+panfrost_fb_layer_count(const struct panfrost_device *dev,
+                        const struct pipe_framebuffer_state *fb)
+{
+   if (dev->arch != 9 || !(dev->debug & PAN_DBG_GS))
+      return 1;
+
+   return MAX2(util_framebuffer_get_num_layers(fb), 1);
 }
 
 int panfrost_get_driver_query_info(struct pipe_screen *pscreen, unsigned index,

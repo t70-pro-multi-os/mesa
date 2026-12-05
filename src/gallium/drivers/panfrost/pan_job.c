@@ -732,8 +732,19 @@ panfrost_batch_submit(struct panfrost_context *ctx,
       struct pipe_surface *surf = &batch->key.zsbuf;
       struct panfrost_resource *z_rsrc = pan_resource(surf->texture);
 
-      /* if there are multiple levels or layers, we optimize only the first */
-      if (surf->level == 0 && surf->first_layer == 0) {
+      /* The stencil value is only known for the first layer of the first
+       * level. A batch that renders every layer of a layered framebuffer
+       * (pan_jm.c) clears that layer with the others, but the other layers
+       * keep their own values: only a batch that renders the first layer
+       * alone can clear it to the known value instead of loading it.
+       */
+      const bool renders_first_layer =
+         surf->level == 0 && surf->first_layer == 0;
+      const bool renders_one_layer =
+         surf->first_layer == surf->last_layer ||
+         panfrost_fb_layer_count(pan_device(pscreen), &batch->key) == 1;
+
+      if (renders_first_layer) {
          /* Shared depth/stencil resources are not supported, and would
           * break this optimisation. */
          assert(!(z_rsrc->base.bind & PAN_BIND_SHARED_MASK));
@@ -741,7 +752,7 @@ panfrost_batch_submit(struct panfrost_context *ctx,
          if (batch->clear & PIPE_CLEAR_STENCIL) {
             z_rsrc->stencil_value = batch->clear_stencil;
             z_rsrc->constant_stencil = true;
-         } else if (z_rsrc->constant_stencil) {
+         } else if (z_rsrc->constant_stencil && renders_one_layer) {
             batch->clear_stencil = z_rsrc->stencil_value;
             batch->clear |= PIPE_CLEAR_STENCIL;
          }
@@ -1036,6 +1047,9 @@ panfrost_batch_union_scissor(struct panfrost_batch *batch, unsigned minx,
  *
  * As a special case, if there is no vertex shader, no primitives are generated,
  * meaning the whole pipeline (including rasterization) should be skipped.
+ * With a geometry shader, the shader of the hardware vertex stage is the
+ * rasterization variant of the geometry shader: the vertex shader runs as a
+ * compute job, which can be empty when the geometry shader reads nothing.
  */
 bool
 panfrost_batch_skip_rasterization(struct panfrost_batch *batch)
@@ -1044,5 +1058,5 @@ panfrost_batch_skip_rasterization(struct panfrost_batch *batch)
    struct pipe_rasterizer_state *rast = (void *)ctx->rasterizer;
 
    return (rast->rasterizer_discard || batch->scissor_culls_everything ||
-           !batch->rsd[MESA_SHADER_VERTEX]);
+           !batch->rsd[panfrost_hw_vs_stage(ctx)]);
 }

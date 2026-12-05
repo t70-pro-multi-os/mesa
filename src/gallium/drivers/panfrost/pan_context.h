@@ -253,6 +253,15 @@ struct panfrost_context {
    struct blitter_context *blitter;
    bool has_blit_loop;
 
+   /* Shaders and states of the scissored or masked clears drawn by
+    * panfrost_blitter_clear(), created when first used. */
+   struct {
+      void *vs;
+      void *fs;
+      void *velems;
+      void *rasterizer[2]; /* [multisample] */
+   } clear_quad;
+
    struct pan_mod_convert_shaders mod_convert_shaders;
 
    struct panfrost_blend_state *blend;
@@ -371,6 +380,10 @@ enum {
    PAN_SYSVAL_POLY_GEOMETRY_PARAMS = 22,
    PAN_SYSVAL_PROVOKING_LAST = 23,
    PAN_SYSVAL_FIRST_VERTEX = 24,
+
+   /* Layer of a layered framebuffer a draw is queued for (see
+    * panfrost_jm_batch::layers), 0 when the framebuffer isn't layered */
+   PAN_SYSVAL_LAYER_ID = 25,
 };
 
 #define PAN_TXS_SYSVAL_ID(texidx, dim, is_array)                               \
@@ -451,6 +464,12 @@ struct panfrost_vs_key {
    /* The vertex shader feeds a geometry shader: it runs as a compute job
     * that writes its outputs to memory (see pan_poly.h). */
    bool compute;
+
+   /* The rasterization variant of a geometry shader that writes gl_Layer,
+    * drawing to a layered framebuffer: its draws are queued once per layer,
+    * and it only keeps the primitives of the layer in the layer_id sysval
+    * (lower_layer_filter()). */
+   bool layer_filter;
 
    /* Bit mask of varyings in the linked FS that use noperspective
     * interpolation, starting at VARYING_SLOT_VAR0 */

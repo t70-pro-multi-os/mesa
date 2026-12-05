@@ -615,8 +615,7 @@ panfrost_destroy(struct pipe_context *pipe)
    if (panfrost->writers)
       _mesa_hash_table_destroy(panfrost->writers, NULL);
 
-   if (panfrost->blitter)
-      util_blitter_destroy(panfrost->blitter);
+   panfrost_blitter_destroy(panfrost);
 
    util_unreference_framebuffer_state(&panfrost->pipe_framebuffer);
    if (pipe->stream_uploader)
