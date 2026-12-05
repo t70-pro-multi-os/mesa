@@ -235,6 +235,12 @@ pan_get_max_texel_buffer_elements(unsigned arch)
       /* TODO 1<<27 can be made larger for v11+ with a refactor of the buffer
        * path away from using image logic. */
       return 1 << 27;
+   else if (arch >= 9)
+      /* Texel buffers are BUFFER descriptors with a 32-bit byte size. The
+       * element count is clamped to the size of the view, which is a 32-bit
+       * byte count too, so the byte size always fits whatever the format.
+       */
+      return 1 << 28;
    else if (arch >= 6)
       return 1 << 27;
    else
