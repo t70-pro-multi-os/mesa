@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +21,24 @@
 
 /* Default GPU ID if PAN_GPU_ID is not set. This defaults to Mali-G52. */
 #define PAN_GPU_ID_DEFAULT (0x7212)
+
+/* Minor version of the panfrost uAPI the shim answers as. */
+static unsigned panfrost_minor;
+
+struct panfrost_shim_bo {
+   struct shim_bo base;
+
+   /* PANFROST_BO_* flags given to CREATE_BO. */
+   uint32_t flags;
+};
+
+/* Fail an ioctl the way the kernel does. */
+static int
+pan_ioctl_error(int err)
+{
+   errno = err;
+   return -1;
+}
 
 static uint64_t
 pan_get_gpu_id(void)
@@ -143,17 +162,35 @@ static int
 panfrost_ioctl_create_bo(int fd, unsigned long request, void *arg)
 {
    struct drm_panfrost_create_bo *create = arg;
+   uint32_t valid_flags = 0;
+
+   /* The flags the kernel of this version accepts: 1.1 added HEAP and
+    * NOEXEC, 1.6 WB_MMAP. */
+   if (panfrost_minor >= 1)
+      valid_flags |= PANFROST_BO_NOEXEC | PANFROST_BO_HEAP;
+   if (panfrost_minor >= 6)
+      valid_flags |= PANFROST_BO_WB_MMAP;
+
+   if (!create->size || create->pad || (create->flags & ~valid_flags))
+      return pan_ioctl_error(EINVAL);
+
+   /* A heap is neither executable nor mapped write-back. */
+   if ((create->flags & PANFROST_BO_HEAP) &&
+       (!(create->flags & PANFROST_BO_NOEXEC) ||
+        (create->flags & PANFROST_BO_WB_MMAP)))
+      return pan_ioctl_error(EINVAL);
 
    struct shim_fd *shim_fd = drm_shim_fd_lookup(fd);
-   struct shim_bo *bo = calloc(1, sizeof(*bo));
+   struct panfrost_shim_bo *bo = calloc(1, sizeof(*bo));
    size_t size = align_uintptr(create->size, 4096);
 
-   drm_shim_bo_init(bo, size);
+   drm_shim_bo_init(&bo->base, size);
+   bo->flags = create->flags;
 
-   create->handle = drm_shim_bo_get_handle(shim_fd, bo);
-   create->offset = bo->mem_addr;
+   create->handle = drm_shim_bo_get_handle(shim_fd, &bo->base);
+   create->offset = bo->base.mem_addr;
 
-   drm_shim_bo_put(bo);
+   drm_shim_bo_put(&bo->base);
 
    return 0;
 }
@@ -386,8 +423,8 @@ drm_shim_driver_init(void)
        * the GPU timestamp (the two SYSTEM_TIMESTAMP parameters and
        * PANFROST_JD_REQ_CYCLE_COUNT, which a submission that goes nowhere
        * accepts as it is), 1.4 BO labels and 1.5 JM contexts. */
-      shim_device.version_minor =
-         debug_get_num_option("PAN_SHIM_DRIVER_MINOR", 1);
+      panfrost_minor = debug_get_num_option("PAN_SHIM_DRIVER_MINOR", 1);
+      shim_device.version_minor = panfrost_minor;
       shim_device.driver_ioctls = panfrost_driver_ioctls;
       shim_device.driver_ioctl_count = ARRAY_SIZE(panfrost_driver_ioctls);
 
