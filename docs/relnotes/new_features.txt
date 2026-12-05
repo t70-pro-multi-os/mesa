@@ -55,3 +55,4 @@ Vulkan 1.4 on panvk/v9
 12-bit YCbCr formats on panvk
 alphaToOne on panvk
 shaderClipDistance on panvk/v9
+VK_EXT_shader_viewport_index_layer on panvk/v9

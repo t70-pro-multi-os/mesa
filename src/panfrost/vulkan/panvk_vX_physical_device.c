@@ -53,6 +53,17 @@ has_multi_viewport(const struct panvk_instance *instance)
    return PAN_ARCH == 9 && instance->drirc.misc.enable_gs_xfb;
 }
 
+/* Writing gl_ViewportIndex doesn't need several viewports. A v9 draw is only
+ * issued once per viewport when more than one is set, which only
+ * multiViewport allows. With a single viewport, the vertex stage keeps the
+ * primitives that go to viewport 0, the only index the spec defines then, and
+ * fragment shaders read zero (panvk_vX_shader.c). */
+static bool
+has_shader_output_viewport_index(void)
+{
+   return PAN_ARCH == 9;
+}
+
 /* Transform feedback is captured by the geometry shader stage, which only
  * the v9 draw path gives it (jm/panvk_vX_cmd_xfb.c): it comes with geometry
  * shaders, behind the same option. Primitives generated queries count what
@@ -262,7 +273,7 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_shader_subgroup_vote = true,
       .EXT_shader_tile_image = PAN_ARCH >= 9,
       .EXT_shader_uniform_buffer_unsized_array = true,
-      .EXT_shader_viewport_index_layer = has_multi_viewport(instance),
+      .EXT_shader_viewport_index_layer = has_shader_output_viewport_index(),
       .EXT_subgroup_size_control = true,
       .EXT_subpass_merge_feedback = true,
 #ifdef PANVK_USE_WSI_PLATFORM
@@ -485,7 +496,7 @@ panvk_per_arch(get_physical_device_features)(
       .vulkanMemoryModel = true,
       .vulkanMemoryModelDeviceScope = true,
       .vulkanMemoryModelAvailabilityVisibilityChains = true,
-      .shaderOutputViewportIndex = has_multi_viewport(instance),
+      .shaderOutputViewportIndex = has_shader_output_viewport_index(),
       .shaderOutputLayer = PAN_ARCH >= 9,
       .subgroupBroadcastDynamicId = true,
 
