@@ -32,6 +32,12 @@ struct panfrost_shim_bo {
    uint32_t flags;
 };
 
+static struct panfrost_shim_bo *
+panfrost_shim_bo(struct shim_bo *bo)
+{
+   return (struct panfrost_shim_bo *)bo;
+}
+
 /* Fail an ioctl the way the kernel does. */
 static int
 pan_ioctl_error(int err)
@@ -152,10 +158,20 @@ panfrost_ioctl_get_param(int fd, unsigned long request, void *arg)
    case DRM_PANFROST_PARAM_SYSTEM_TIMESTAMP_FREQUENCY:
       gp->value = 1000000000;
       return 0;
+   case DRM_PANFROST_PARAM_SELECTED_COHERENCY:
+      if (panfrost_minor < 6)
+         break;
+      /* Not IO-coherent, unless PAN_SHIM_SELECTED_COHERENCY gives another
+       * DRM_PANFROST_GPU_COHERENCY_* value. */
+      gp->value = debug_get_num_option("PAN_SHIM_SELECTED_COHERENCY",
+                                       DRM_PANFROST_GPU_COHERENCY_NONE);
+      return 0;
    default:
-      fprintf(stderr, "Unknown DRM_IOCTL_PANFROST_GET_PARAM %d\n", gp->param);
-      return -1;
+      break;
    }
+
+   fprintf(stderr, "Unknown DRM_IOCTL_PANFROST_GET_PARAM %d\n", gp->param);
+   return -1;
 }
 
 static int
@@ -232,6 +248,65 @@ panfrost_ioctl_madvise(int fd, unsigned long request, void *arg)
    return 0;
 }
 
+/* 1.6: CPU cache maintenance of write-back mappings. Nothing is cached on
+ * the shim side, so only check the operations the way the kernel does. */
+static int
+panfrost_ioctl_sync_bo(int fd, unsigned long request, void *arg)
+{
+   struct drm_panfrost_sync_bo *sync = arg;
+   const struct drm_panfrost_bo_sync_op *ops =
+      (const struct drm_panfrost_bo_sync_op *)(uintptr_t)sync->ops;
+
+   if (panfrost_minor < 6 || sync->pad)
+      return pan_ioctl_error(EINVAL);
+
+   struct shim_fd *shim_fd = drm_shim_fd_lookup(fd);
+
+   for (uint32_t i = 0; i < sync->op_count; i++) {
+      struct shim_bo *bo = drm_shim_bo_lookup(shim_fd, ops[i].handle);
+      if (!bo)
+         return pan_ioctl_error(ENOENT);
+
+      uint64_t end = (uint64_t)ops[i].offset + ops[i].size;
+      bool valid =
+         end <= UINT32_MAX && end <= bo->size &&
+         (ops[i].type == PANFROST_BO_SYNC_CPU_CACHE_FLUSH ||
+          ops[i].type == PANFROST_BO_SYNC_CPU_CACHE_FLUSH_AND_INVALIDATE);
+
+      drm_shim_bo_put(bo);
+
+      if (!valid)
+         return pan_ioctl_error(EINVAL);
+   }
+
+   return 0;
+}
+
+/* 1.6: the flags a BO was created with. The shim cannot import BOs, so
+ * none of them is reported as imported. */
+static int
+panfrost_ioctl_query_bo_info(int fd, unsigned long request, void *arg)
+{
+   struct drm_panfrost_query_bo_info *info = arg;
+
+   if (panfrost_minor < 6)
+      return pan_ioctl_error(EINVAL);
+
+   struct shim_fd *shim_fd = drm_shim_fd_lookup(fd);
+   struct shim_bo *bo = drm_shim_bo_lookup(shim_fd, info->handle);
+
+   if (!bo)
+      return pan_ioctl_error(ENOENT);
+
+   info->create_flags = panfrost_shim_bo(bo)->flags;
+   info->extra_flags = 0;
+   info->pad = 0;
+
+   drm_shim_bo_put(bo);
+
+   return 0;
+}
+
 static ioctl_fn_t panfrost_driver_ioctls[] = {
    [DRM_PANFROST_SUBMIT] = pan_ioctl_noop,
    [DRM_PANFROST_WAIT_BO] = pan_ioctl_noop,
@@ -245,6 +320,8 @@ static ioctl_fn_t panfrost_driver_ioctls[] = {
    [DRM_PANFROST_SET_LABEL_BO] = pan_ioctl_noop,
    [DRM_PANFROST_JM_CTX_CREATE] = panfrost_ioctl_jm_ctx_create,
    [DRM_PANFROST_JM_CTX_DESTROY] = pan_ioctl_noop,
+   [DRM_PANFROST_SYNC_BO] = panfrost_ioctl_sync_bo,
+   [DRM_PANFROST_QUERY_BO_INFO] = panfrost_ioctl_query_bo_info,
 };
 
 static int
@@ -422,7 +499,9 @@ drm_shim_driver_init(void)
       /* 1.1 unless PAN_SHIM_DRIVER_MINOR asks for a later panfrost: 1.3 has
        * the GPU timestamp (the two SYSTEM_TIMESTAMP parameters and
        * PANFROST_JD_REQ_CYCLE_COUNT, which a submission that goes nowhere
-       * accepts as it is), 1.4 BO labels and 1.5 JM contexts. */
+       * accepts as it is), 1.4 BO labels, 1.5 JM contexts and 1.6
+       * write-back mappings (WB_MMAP, SYNC_BO, QUERY_BO_INFO and the
+       * SELECTED_COHERENCY parameter). */
       panfrost_minor = debug_get_num_option("PAN_SHIM_DRIVER_MINOR", 1);
       shim_device.version_minor = panfrost_minor;
       shim_device.driver_ioctls = panfrost_driver_ioctls;
