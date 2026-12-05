@@ -315,6 +315,7 @@ struct panfrost_context {
 
 struct panfrost_rasterizer;
 struct panfrost_gs_shader;
+struct poly_passthrough_gs_key;
 
 /* Linked varyings */
 struct pan_linkage {
@@ -528,6 +529,19 @@ struct panfrost_uncompiled_shader {
 
    /* Geometry shaders: the variants that emulate the stage, see pan_poly.h */
    struct panfrost_gs_shader *gs;
+
+   /* With geometry shaders exposed, a vertex shader that captures transform
+    * feedback captures it like a geometry shader would, see
+    * panfrost_xfb_gs() in pan_poly.h: the key of the geometry shader that
+    * passes its outputs through (struct poly_passthrough_gs_key, of
+    * xfb_gs_key_size bytes, without the primitive type), its compute
+    * variant, which writes every output transform feedback reads, and the
+    * geometry shaders made from the key for each decomposed primitive
+    * type. */
+   struct poly_passthrough_gs_key *xfb_gs_key;
+   size_t xfb_gs_key_size;
+   struct panfrost_uncompiled_shader *xfb_vs;
+   struct panfrost_gs_shader *xfb_gs[MESA_PRIM_COUNT];
 
    /* On fragment shaders, the generic varying the linked geometry shader
     * writes gl_Layer to (panfrost_gs_shader::layer_varying). */

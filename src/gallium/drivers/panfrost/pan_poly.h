@@ -45,6 +45,20 @@ struct panfrost_uncompiled_shader;
  * a vertex shader with its own varying layout, which the fragment shader is
  * linked against; it has variants keyed like any vertex shader. The compute
  * variants are compiled once.
+ *
+ * Transform feedback of a vertex shader
+ * =====================================
+ *
+ * While geometry shaders are exposed, the offsets in the transform feedback
+ * buffers live on the GPU, and the vertex shader captures through the same
+ * machinery, as PanVK does on v9: a geometry shader that passes the outputs
+ * of the vertex shader through (poly_nir_passthrough_gs()) is made for each
+ * decomposed primitive type the vertex shader is drawn with, and only its
+ * pre-GS and transform feedback variants run, after a compute variant of
+ * the vertex shader that writes the outputs transform feedback reads. That
+ * handles indexed draws, strips and primitive restart, and stops at the end
+ * of the buffers. The draw itself is the usual hardware draw of the vertex
+ * shader.
  */
 
 enum panfrost_gs_variant {
@@ -81,6 +95,17 @@ struct panfrost_poly_draw {
    const struct pipe_draw_start_count_bias *draw;
 
    const struct panfrost_gs_shader *gs;
+
+   /* The stage whose resources the compute variants of the geometry shader
+    * use: the geometry stage, or the vertex stage for the geometry shader
+    * that captures the transform feedback of a vertex shader, which uses
+    * none. */
+   mesa_shader_stage gs_stage;
+
+   /* For the transform feedback of a vertex shader, its compute variant.
+    * Otherwise the compute variant of the vertex shader is the vertex
+    * stage of the draw. */
+   struct panfrost_compiled_shader *capture_vs;
 
    /* The GPU fills the vertex and geometry parameters and sizes the jobs of
     * the draw: primitive restart is unrolled first. */
@@ -129,5 +154,17 @@ struct panfrost_poly_draw {
 struct panfrost_compiled_shader *
 panfrost_gs_compute_variant(const struct panfrost_gs_shader *gs,
                             enum panfrost_gs_variant variant);
+
+/* For a vertex shader that captures transform feedback, the geometry shader
+ * that captures it for draws whose primitive type decomposes into prim,
+ * made on first use, and the compute variant of the vertex shader that runs
+ * in front of it. NULL if the vertex shader doesn't capture that way, or
+ * if the geometry shader can't be made. */
+const struct panfrost_gs_shader *
+panfrost_xfb_gs(struct panfrost_context *ctx,
+                struct panfrost_uncompiled_shader *vs, enum mesa_prim prim);
+
+struct panfrost_compiled_shader *
+panfrost_xfb_vs_variant(struct panfrost_uncompiled_shader *vs);
 
 #endif
