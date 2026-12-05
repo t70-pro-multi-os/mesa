@@ -34,6 +34,7 @@
 #define PAN_DBG_FORCE_PACK 0x40000
 #define PAN_DBG_CS         0x80000
 #define PAN_DBG_GS         0x100000
+#define PAN_DBG_TESS       0x200000
 
 struct pan_blendable_format;
 
