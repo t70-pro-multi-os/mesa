@@ -243,6 +243,7 @@ panvk_per_arch(get_physical_device_extensions)(
       .EXT_memory_budget = true,
       .EXT_non_seamless_cube_map = true,
       .EXT_mutable_descriptor_type = PAN_ARCH >= 9,
+      .EXT_multi_draw = PAN_ARCH == 9,
       .EXT_multisampled_render_to_single_sampled = true,
       .EXT_physical_device_drm = true,
       .EXT_pipeline_creation_cache_control = true,
@@ -864,6 +865,9 @@ panvk_per_arch(get_physical_device_features)(
       .swapchainMaintenance1 = true,
 #endif
 
+      /* VK_EXT_multi_draw */
+      .multiDraw = PAN_ARCH == 9,
+
       /* VK_EXT_multisampled_render_to_single_sampled */
       .multisampledRenderToSingleSampled = true,
 
@@ -1442,6 +1446,10 @@ panvk_per_arch(get_physical_device_properties)(
 
       /* VK_EXT_map_memory_placed */
       .minPlacedMemoryMapAlignment = os_page_size,
+
+      /* VK_EXT_multi_draw: each draw is queued like a vkCmdDraw*() call, so
+       * nothing bounds their number. */
+      .maxMultiDrawCount = 2048,
 
       /* VK_EXT_transform_feedback */
       .maxTransformFeedbackStreams = 1,
