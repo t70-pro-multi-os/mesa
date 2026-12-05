@@ -31,8 +31,8 @@ panlib_indirect_dispatch(constant VkDispatchIndirectCommand *cmd,
     * that the type is compute. The type is rewritten, not merged in: the job
     * may have been patched already if its batch is submitted again.
     *
-    * Each count is tested on its own: the 32-bit product of three counts
-    * within the 65535 limit can wrap around to zero (32768 x 32768 x 4). */
+    * Each count is tested on its own: the 32-bit product of three non-zero
+    * counts can wrap around to zero (32768 x 32768 x 4). */
    const bool is_no_op = num_x == 0 || num_y == 0 || num_z == 0 ||
                          !panlib_jm_predicate_pass(pred_addr, pred_inverted);
 

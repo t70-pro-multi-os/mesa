@@ -113,7 +113,13 @@ panvk_per_arch(calculate_task_axis_and_increment)(
                                    shader->cs.local_size.y *
                                    shader->cs.local_size.z;
    const unsigned wg_count[3] = {wg_dim->x, wg_dim->y, wg_dim->z};
-   const unsigned total_wgs = wg_dim->x * wg_dim->y * wg_dim->z;
+   /* The product of three 32-bit counts can wrap around in 32 bits, and so
+    * can the rounding of a total close to 2^32 below, which would leave zero
+    * workgroups per core. Compute in 64 bits and saturate the total to
+    * UINT32_MAX: that many workgroups are far more than one task takes, so
+    * the split doesn't depend on how much larger the real total is. */
+   uint64_t total_wgs = MIN2((uint64_t)wg_dim->x * wg_dim->y, UINT32_MAX);
+   total_wgs = MIN2(total_wgs * wg_dim->z, UINT32_MAX);
    const unsigned total_cores = util_bitcount64(phys_dev->compute_core_mask);
    /* Split workgroups among cores evenly. */
    const unsigned wgs_per_core = DIV_ROUND_UP(total_wgs, total_cores);

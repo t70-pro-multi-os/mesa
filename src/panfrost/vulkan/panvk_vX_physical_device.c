@@ -959,6 +959,8 @@ panvk_per_arch(get_physical_device_properties)(
    const float lineWidthGranularity =
       PAN_ARCH == 9 ? (1.0 / 16.0) : (1.0 / 128.0);
 
+   const uint32_t max_wg_count = PAN_ARCH == 9 ? UINT32_MAX : 65535;
+
    *properties = (struct vk_properties){
       .apiVersion = get_api_version(device),
       .driverVersion = vk_get_driver_version(),
@@ -1074,8 +1076,12 @@ panvk_per_arch(get_physical_device_properties)(
       .maxComputeSharedMemorySize = 32768,
       /* Software limit to meet Vulkan 1.0 requirements. We split the
        * dispatch in several jobs if it's too big.
+       *
+       * On v9, the workgroup counts of a COMPUTE job payload are 32-bit
+       * fields, and so are the workgroup IDs the shaders get preloaded and
+       * the num_work_groups sysvals.
        */
-      .maxComputeWorkGroupCount = {65535, 65535, 65535},
+      .maxComputeWorkGroupCount = {max_wg_count, max_wg_count, max_wg_count},
       /* We could also split into serveral jobs but this has many limitations.
        * As such we limit to the max threads per workgroup supported by the GPU.
        */
