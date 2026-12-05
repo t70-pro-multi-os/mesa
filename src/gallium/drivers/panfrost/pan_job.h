@@ -202,6 +202,11 @@ struct panfrost_batch {
    /* Number of compute jobs in the batch. */
    uint32_t compute_count;
 
+   /* Invocations of the dispatches kept in the compute batch on v9, see
+    * panfrost_get_compute_batch_with_room().
+    */
+   uint64_t compute_invocations;
+
    /* Set when cycle count is required for this batch. */
    bool need_job_req_cycle_count;
 

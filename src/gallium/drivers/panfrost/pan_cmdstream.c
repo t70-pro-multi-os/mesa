@@ -3677,17 +3677,74 @@ panfrost_compute_keeps_batches(struct panfrost_context *ctx)
           !panfrost_any_batch_has_xfb_writes(ctx);
 }
 
-/* The compute batch, submitted first if it is about to run out of job
- * indices. */
+/* Bounds on the compute work kept in one compute batch, see
+ * panfrost_get_compute_batch_with_room(). */
+#define PAN_KEPT_COMPUTE_MAX_DISPATCHES  64
+#define PAN_KEPT_COMPUTE_MAX_INVOCATIONS (UINT64_C(1) << 20)
+
+/* Invocations of a dispatch, for the bound on the compute batch, saturated
+ * past the bound. The size of an indirect dispatch is not known here, so it
+ * counts as more than the bound. */
+static uint64_t
+panfrost_dispatch_invocations(const struct pipe_grid_info *info)
+{
+   const uint64_t over = PAN_KEPT_COMPUTE_MAX_INVOCATIONS + 1;
+
+   if (info->indirect)
+      return over;
+
+   uint64_t n = 1;
+   for (unsigned i = 0; i < 3; i++) {
+      n = MIN2(n * info->grid[i], over);
+      n = MIN2(n * info->block[i], over);
+   }
+
+   return n;
+}
+
+/* The compute batch that compute work of the given number of invocations
+ * joins.
+ *
+ * The compute jobs of a batch are one job chain and wait for each other, so
+ * the chain runs as long as all its work put together, and the kernel gives
+ * a job chain a fixed time before it resets the GPU. Before dispatches were
+ * kept, each of them was a job chain of its own. The compute batch is
+ * therefore submitted before new work joins it once it holds
+ * PAN_KEPT_COMPUTE_MAX_DISPATCHES dispatches, or when the new work would take
+ * it past PAN_KEPT_COMPUTE_MAX_INVOCATIONS invocations. Work larger than that
+ * on its own, and any indirect dispatch, gets a job chain of its own, as
+ * before. The bounds are arbitrary, like the draw limit of render batches:
+ * past about a million invocations, a dispatch likely takes much longer than
+ * its submission, so batching larger work would gain little, while many
+ * small dispatches still share one submission. What a shader costs per
+ * invocation is not known here, so this bounds the work of a chain, not its
+ * time.
+ *
+ * The batch is also submitted before it runs out of job indices.
+ */
 static struct panfrost_batch *
-panfrost_get_compute_batch_with_room(struct panfrost_context *ctx)
+panfrost_get_compute_batch_with_room(struct panfrost_context *ctx,
+                                     uint64_t invocations)
 {
    struct panfrost_batch *batch = ctx->batch[PANFROST_BATCH_COMPUTE];
 
-   if (batch && unlikely(batch->jm.jobs.vtc_jc.job_index > UINT16_MAX - 64))
+   if (batch && batch->compute_count > 0 &&
+       (batch->compute_count >= PAN_KEPT_COMPUTE_MAX_DISPATCHES ||
+        batch->compute_invocations + invocations >
+           PAN_KEPT_COMPUTE_MAX_INVOCATIONS))
+      panfrost_flush_batch(batch, "Compute batch is full");
+   else if (batch &&
+            unlikely(batch->jm.jobs.vtc_jc.job_index > UINT16_MAX - 64))
       panfrost_flush_batch(batch, "Too many jobs");
 
-   return panfrost_get_compute_batch(ctx);
+   batch = panfrost_get_compute_batch(ctx);
+   if (batch) {
+      batch->compute_invocations =
+         MIN2(batch->compute_invocations + invocations,
+              PAN_KEPT_COMPUTE_MAX_INVOCATIONS + 1);
+   }
+
+   return batch;
 }
 #endif
 
@@ -4194,14 +4251,16 @@ panfrost_launch_grid(struct pipe_context *pipe,
     * Timestamps are written by render batches. The ones that hold a
     * timestamp are submitted before the dispatch, and a timestamp submits
     * the compute batch before it is written (panfrost_emit_write_timestamp()),
-    * so time queries keep bracketing the dispatches.
+    * so time queries keep bracketing the dispatches. How much work the
+    * compute batch keeps is bounded (panfrost_get_compute_batch_with_room()).
     *
     * Transform feedback writes still flush everything, as does
     * PAN_MESA_DEBUG=barrierflush. */
    if (panfrost_compute_keeps_batches(ctx)) {
       panfrost_flush_time_query_batches(ctx, "Dispatch after a timestamp");
 
-      struct panfrost_batch *batch = panfrost_get_compute_batch_with_room(ctx);
+      struct panfrost_batch *batch = panfrost_get_compute_batch_with_room(
+         ctx, panfrost_dispatch_invocations(info));
       if (!batch) {
          mesa_loge("panfrost_launch_grid failed");
          return;
@@ -4387,8 +4446,10 @@ panfrost_compute_copy_buffer(struct pipe_context *pctx,
       panfrost_flush_all_batches(ctx, "Compute buffer copy pre-barrier");
 
 #if PAN_ARCH == 9
+   /* One invocation per thread of the copy kernel. */
    struct panfrost_batch *batch =
-      keep_batches ? panfrost_get_compute_batch_with_room(ctx)
+      keep_batches ? panfrost_get_compute_batch_with_room(
+                        ctx, (uint64_t)wgs * PANLIB_COPY_MEM_WG_SIZE)
                    : panfrost_get_compute_batch(ctx);
 #else
    struct panfrost_batch *batch = panfrost_get_compute_batch(ctx);
