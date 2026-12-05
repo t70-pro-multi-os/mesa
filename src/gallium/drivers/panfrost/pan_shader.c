@@ -659,6 +659,12 @@ panfrost_update_shader_variant(struct panfrost_context *ctx,
       uncompiled = uncompiled->gs->rast;
    else if (type == MESA_SHADER_TESS_EVAL)
       uncompiled = uncompiled->tess->variant;
+
+   if (!uncompiled) {
+      ctx->prog[type] = NULL;
+      return;
+   }
+
    struct panfrost_compiled_shader *compiled = NULL;
 
    simple_mtx_lock(&uncompiled->lock);
@@ -989,6 +995,15 @@ panfrost_create_tess_variant(struct panfrost_context *ctx,
    } else {
       assert(nir->info.stage == MESA_SHADER_TESS_EVAL);
 
+      /* Linked with a geometry shader, the outputs are those that shader
+       * reads, gl_Position included, and the draws are not supported (see
+       * panfrost_single_draw_tess()): there is no hardware variant. */
+      if (nir->info.next_stage == MESA_SHADER_GEOMETRY) {
+         ralloc_free(nir);
+         so->tess = tess;
+         return;
+      }
+
       /* The variant is a vertex shader, where the per-vertex inputs of an
        * evaluation shader are not valid declarations, and nothing refers to
        * them any more. */
@@ -1188,7 +1203,7 @@ panfrost_delete_shader_state(struct pipe_context *pctx, void *so)
    struct panfrost_uncompiled_shader *cso =
       (struct panfrost_uncompiled_shader *)so;
 
-   if (cso->tess)
+   if (cso->tess && cso->tess->variant)
       panfrost_delete_shader_state(pctx, cso->tess->variant);
 
    if (cso->gs) {
@@ -1246,7 +1261,7 @@ panfrost_link_shader(struct pipe_context *pctx, void** handles)
     */
    if (gs)
       fs->vs_varying_layout = gs->gs->rast->vs_varying_layout;
-   else if (tes)
+   else if (tes && tes->tess->variant)
       fs->vs_varying_layout = tes->tess->variant->vs_varying_layout;
    else if (vs)
       fs->vs_varying_layout = vs->vs_varying_layout;

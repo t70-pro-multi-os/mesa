@@ -110,7 +110,8 @@ struct panfrost_tess_shader {
    uint64_t per_vertex_outputs;
 
    /* The compute variant of a control shader, the hardware variant (a
-    * vertex shader) of an evaluation shader. */
+    * vertex shader) of an evaluation shader. An evaluation shader linked
+    * with a geometry shader has none. */
    struct panfrost_uncompiled_shader *variant;
 };
 

@@ -3583,7 +3583,8 @@ panfrost_single_draw_tess(struct panfrost_batch *batch,
 {
    struct panfrost_context *ctx = batch->ctx;
 
-   if (unlikely(ctx->uncompiled[MESA_SHADER_GEOMETRY])) {
+   if (unlikely(ctx->uncompiled[MESA_SHADER_GEOMETRY] ||
+                !ctx->uncompiled[MESA_SHADER_TESS_EVAL]->tess->variant)) {
       mesa_loge("tessellated draw with a geometry shader, skipped");
       return;
    }
