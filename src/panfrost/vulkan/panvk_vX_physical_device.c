@@ -976,7 +976,15 @@ panvk_per_arch(get_physical_device_properties)(
       .maxImageDimension3D = (1 << 16),
       .maxImageDimensionCube = (1 << 16),
       .maxImageArrayLayers = (1 << 16),
-      .maxTexelBufferElements = UINT64_C(1) << (util_logbase2(panvk_get_max_buffer_size(device) / 16)),
+      /* A v9 texel buffer view is a Buffer descriptor with a 32-bit size in
+       * bytes. Buffers are smaller than 4 GiB (panvk_get_max_buffer_size()),
+       * so any view of up to 2^28 texels, or 2^28 - 1 texels of 16 bytes,
+       * fits in that field.
+       */
+      .maxTexelBufferElements =
+         PAN_ARCH == 9
+            ? (1u << 28)
+            : UINT64_C(1) << (util_logbase2(panvk_get_max_buffer_size(device) / 16)),
       /* PAN_ARCH < 9:
        *   Each uniform entry is 16-byte and the number of entries is encoded in a
        *   12-bit field, with the minus(1) modifier, which gives 2^16.
