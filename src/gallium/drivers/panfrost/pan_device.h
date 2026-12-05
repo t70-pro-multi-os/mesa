@@ -222,6 +222,16 @@ pan_is_bifrost(const struct panfrost_device *dev)
    return dev->arch >= 6 && dev->arch <= 7;
 }
 
+/* Geometry shaders are emulated with compute jobs in front of the draw (see
+ * pan_poly.h), which is only wired up for the job chains of Valhall. With
+ * them, transform feedback is captured by the GPU, which keeps the offsets
+ * in the buffers and counts the primitives written. */
+static inline bool
+panfrost_has_geometry_shaders(const struct panfrost_device *dev)
+{
+   return dev->arch == 9 && (dev->debug & PAN_DBG_GS);
+}
+
 static inline uint64_t
 pan_gpu_time_to_ns(struct panfrost_device *dev, uint64_t gpu_time)
 {

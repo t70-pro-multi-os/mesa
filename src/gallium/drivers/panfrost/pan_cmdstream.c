@@ -3065,12 +3065,14 @@ emit_fragment_job(struct panfrost_batch *batch, const struct pan_fb_info *pfb)
 }
 
 /* Count generated primitives (when there is no geom/tess shaders) for
- * transform feedback */
+ * transform feedback. The GPU counts the primitives captured through the
+ * emulation of geometry shaders (gpu_xfb). */
 
 static void
 panfrost_statistics_record(struct panfrost_context *ctx,
                            const struct pipe_draw_info *info,
-                           const struct pipe_draw_start_count_bias *draw)
+                           const struct pipe_draw_start_count_bias *draw,
+                           bool gpu_xfb)
 {
    if (!ctx->active_queries)
       return;
@@ -3078,7 +3080,7 @@ panfrost_statistics_record(struct panfrost_context *ctx,
    uint32_t prims = u_prims_for_vertices(info->mode, draw->count);
    ctx->prims_generated += prims;
 
-   if (!ctx->streamout.num_targets)
+   if (!ctx->streamout.num_targets || gpu_xfb)
       return;
 
    ctx->tf_prims_generated += prims;
@@ -3482,6 +3484,21 @@ GENX(panfrost_emit_variant_env)(struct panfrost_batch *batch,
 }
 #endif
 
+/* Whether a draw of this mode without a geometry shader captures transform
+ * feedback through the emulation of geometry shaders (pan_poly.h) */
+static bool
+panfrost_captures_vs_xfb(const struct panfrost_context *ctx,
+                         enum mesa_prim mode)
+{
+#if PAN_ARCH == 9
+   return ctx->streamout.num_targets &&
+          ctx->uncompiled[MESA_SHADER_VERTEX]->xfb_gs_key &&
+          mode < MESA_PRIM_QUADS && !mesa_prim_has_adjacency(mode);
+#else
+   return false;
+#endif
+}
+
 /* The primitive type the rasterizer gets for a draw of this mode */
 static enum mesa_prim
 panfrost_rast_prim(const struct panfrost_context *ctx, enum mesa_prim mode)
@@ -3538,16 +3555,35 @@ panfrost_single_draw_poly(struct panfrost_batch *batch,
    ctx->poly.dirty_3d = 0;
    ctx->dirty_shader[MESA_SHADER_GEOMETRY] = 0;
 
-   /* Counting primitives is the only effect of the stages in front of the
-    * rasterizer. */
+   /* Counting and capturing primitives are the only effects of the stages
+    * in front of the rasterizer. */
    const bool rasterize = !panfrost_batch_skip_rasterization(batch);
-   if (!rasterize && !pd.count_prims)
+   if (!rasterize && !pd.pre_gs)
       return;
 
    GENX(jm_poly_launch)(batch, &pd, rasterize);
 
    if (rasterize)
       batch->draw_count++;
+}
+
+/* Capture the transform feedback of the vertex shader of a draw without a
+ * geometry shader, in front of its hardware draw (pan_poly.h). The state of
+ * the vertex stage is up to date. */
+static void
+panfrost_capture_vs_xfb(struct panfrost_batch *batch,
+                        const struct pipe_draw_info *info,
+                        const struct pipe_draw_start_count_bias *draw)
+{
+   struct panfrost_context *ctx = batch->ctx;
+
+   ctx->poly.first_vertex = info->index_size ? draw->index_bias : draw->start;
+
+   struct panfrost_poly_draw pd;
+   if (!GENX(jm_poly_prepare_xfb)(batch, info, draw, &pd))
+      return;
+
+   GENX(jm_poly_launch)(batch, &pd, false);
 }
 #endif
 
@@ -3585,14 +3621,20 @@ panfrost_single_draw_direct(struct panfrost_batch *batch,
    unsigned vertex_count =
       panfrost_draw_get_vertex_count(batch, info, draw, idvs);
 
-   panfrost_statistics_record(ctx, info, draw);
+   const bool capture_xfb = panfrost_captures_vs_xfb(ctx, info->mode);
+
+   panfrost_statistics_record(ctx, info, draw, capture_xfb);
 
    panfrost_update_state_3d(batch);
    panfrost_update_shader_state(batch, MESA_SHADER_VERTEX);
    panfrost_update_shader_state(batch, MESA_SHADER_FRAGMENT);
    panfrost_clean_state_3d(ctx);
 
-   if (ctx->uncompiled[MESA_SHADER_VERTEX]->xfb) {
+   if (capture_xfb) {
+#if PAN_ARCH == 9
+      panfrost_capture_vs_xfb(batch, info, draw);
+#endif
+   } else if (ctx->uncompiled[MESA_SHADER_VERTEX]->xfb) {
       panfrost_launch_xfb(batch, info, draw->count);
    }
 
@@ -4032,8 +4074,10 @@ panfrost_multi_draw_direct(struct pipe_context *pipe,
    unsigned drawid = drawid_offset;
 
    for (unsigned i = 0; i < num_draws; i++) {
-      /* Each draw with a geometry shader may need a new batch */
-      if (i > 0 && ctx->uncompiled[MESA_SHADER_GEOMETRY]) {
+      /* Each draw with a geometry shader, or whose transform feedback is
+       * captured like one does, may need a new batch */
+      if (i > 0 && (ctx->uncompiled[MESA_SHADER_GEOMETRY] ||
+                    panfrost_captures_vs_xfb(ctx, info->mode))) {
          batch = prepare_draw(pipe, panfrost_rast_prim(ctx, info->mode));
          if (!batch) {
             mesa_loge("prepare_draw failed");

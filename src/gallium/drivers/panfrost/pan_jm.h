@@ -134,6 +134,11 @@ bool GENX(jm_poly_prepare)(struct panfrost_batch *batch,
                            const struct pipe_draw_start_count_bias *draw,
                            struct panfrost_poly_draw *pd);
 
+bool GENX(jm_poly_prepare_xfb)(struct panfrost_batch *batch,
+                               const struct pipe_draw_info *info,
+                               const struct pipe_draw_start_count_bias *draw,
+                               struct panfrost_poly_draw *pd);
+
 void GENX(jm_poly_launch)(struct panfrost_batch *batch,
                           struct panfrost_poly_draw *pd, bool rasterize);
 #endif

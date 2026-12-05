@@ -113,6 +113,15 @@ struct panfrost_query {
 struct panfrost_streamout_target {
    struct pipe_stream_output_target base;
    uint32_t offset;
+
+   /* With geometry shaders exposed (panfrost_has_geometry_shaders()), the
+    * offset capture has reached in the buffer lives on the GPU: a 32-bit
+    * byte offset from buffer_offset, which the jobs that capture read and
+    * advance (pan_jm_poly.c). Created on first use, replaced when the
+    * offset is reset after a batch used it, see
+    * panfrost_streamout_offset(). */
+   struct pipe_resource *offset_rsrc;
+   bool offset_rsrc_used;
 };
 
 struct panfrost_streamout {
@@ -177,6 +186,12 @@ struct panfrost_context {
     * running: the primitives a geometry shader emits are counted by the GPU
     * in its resource, the others by the CPU in prims_generated. */
    struct panfrost_query *prims_generated_query;
+
+   /* PIPE_QUERY_PRIMITIVES_EMITTED query of vertex stream 0 that is running
+    * with geometry shaders exposed: the primitives the GPU captures are
+    * counted in its resource, the others by the CPU in tf_prims_generated.
+    */
+   struct panfrost_query *prims_emitted_query;
 
    unsigned drawid;
    unsigned vertex_count;
@@ -300,6 +315,7 @@ struct panfrost_context {
 
 struct panfrost_rasterizer;
 struct panfrost_gs_shader;
+struct poly_passthrough_gs_key;
 
 /* Linked varyings */
 struct pan_linkage {
@@ -514,6 +530,19 @@ struct panfrost_uncompiled_shader {
    /* Geometry shaders: the variants that emulate the stage, see pan_poly.h */
    struct panfrost_gs_shader *gs;
 
+   /* With geometry shaders exposed, a vertex shader that captures transform
+    * feedback captures it like a geometry shader would, see
+    * panfrost_xfb_gs() in pan_poly.h: the key of the geometry shader that
+    * passes its outputs through (struct poly_passthrough_gs_key, of
+    * xfb_gs_key_size bytes, without the primitive type), its compute
+    * variant, which writes every output transform feedback reads, and the
+    * geometry shaders made from the key for each decomposed primitive
+    * type. */
+   struct poly_passthrough_gs_key *xfb_gs_key;
+   size_t xfb_gs_key_size;
+   struct panfrost_uncompiled_shader *xfb_vs;
+   struct panfrost_gs_shader *xfb_gs[MESA_PRIM_COUNT];
+
    /* On fragment shaders, the generic varying the linked geometry shader
     * writes gl_Layer to (panfrost_gs_shader::layer_varying). */
    uint8_t vs_layer_varying;
@@ -618,6 +647,10 @@ pan_so_target(struct pipe_stream_output_target *target)
 {
    return (struct panfrost_streamout_target *)target;
 }
+
+struct panfrost_resource *
+panfrost_streamout_offset(struct panfrost_context *ctx,
+                          struct pipe_stream_output_target *target);
 
 struct pipe_context *panfrost_create_context(struct pipe_screen *screen,
                                              void *priv, unsigned flags);
