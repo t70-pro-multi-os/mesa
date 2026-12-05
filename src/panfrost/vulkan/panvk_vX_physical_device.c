@@ -951,6 +951,14 @@ panvk_per_arch(get_physical_device_properties)(
       pointSizeRangeMax = 4095.9375;
    }
 
+   /* On v9, the line width is the float of the PRIMITIVE_SIZE section of
+    * the MALLOC_VERTEX job, which also carries the fixed point size: lines
+    * get the 1/16 steps up to 4095.9375 of points, which is also what the
+    * panfrost gallium driver reports for lines on the same hardware. */
+   const float lineWidthRangeMax = PAN_ARCH == 9 ? 4095.9375 : 7.9921875;
+   const float lineWidthGranularity =
+      PAN_ARCH == 9 ? (1.0 / 16.0) : (1.0 / 128.0);
+
    *properties = (struct vk_properties){
       .apiVersion = get_api_version(device),
       .driverVersion = vk_get_driver_version(),
@@ -1134,9 +1142,9 @@ panvk_per_arch(get_physical_device_properties)(
       .maxCombinedClipAndCullDistances = PAN_ARCH == 9 ? 8 : 0,
       .discreteQueuePriorities = 2,
       .pointSizeRange = {pointSizeRangeMin, pointSizeRangeMax},
-      .lineWidthRange = {0.0, 7.9921875},
+      .lineWidthRange = {0.0, lineWidthRangeMax},
       .pointSizeGranularity = (1.0 / 16.0),
-      .lineWidthGranularity = (1.0 / 128.0),
+      .lineWidthGranularity = lineWidthGranularity,
       .strictLines = true,
       .standardSampleLocations = true,
       .optimalBufferCopyOffsetAlignment = 64,
