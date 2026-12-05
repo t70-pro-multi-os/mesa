@@ -58,6 +58,7 @@ static const struct debug_control panvk_debug_options[] = {
    {"jm_flush", PANVK_DEBUG_JM_FLUSH},
    {"jm_split", PANVK_DEBUG_JM_SPLIT},
    {"jm_default_ctx", PANVK_DEBUG_JM_DEFAULT_CTX},
+   {"jm_barrier_split", PANVK_DEBUG_JM_BARRIER_SPLIT},
    {NULL, 0},
 };
 

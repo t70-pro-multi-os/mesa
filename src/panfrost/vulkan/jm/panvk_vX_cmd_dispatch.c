@@ -129,7 +129,9 @@ cmd_dispatch(struct panvk_cmd_buffer *cmdbuf, struct panvk_dispatch_info *info)
     * passes close their batch when they end, and no action command can sit
     * between a suspended render pass and its resumption. A dispatch only has
     * to be ordered against what came before it if a barrier separates them,
-    * and CmdPipelineBarrier2() closes the batch. What the driver prepares for
+    * and CmdPipelineBarrier2() then either closes the batch or queues a job
+    * that every job queued after it waits for (rule 7 of
+    * jm/panvk_cmd_jobs.h). What the driver prepares for
     * a dispatch (driver set, resource table, FAUs) is written by the CPU, or
     * by the indirect dispatch kernel it depends on, so it doesn't have to
     * wait for any other job of the chain either.

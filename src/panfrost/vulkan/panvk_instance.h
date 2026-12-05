@@ -42,6 +42,7 @@ enum panvk_debug_flags {
    PANVK_DEBUG_JM_FLUSH = 1 << 21,
    PANVK_DEBUG_JM_SPLIT = 1 << 22,
    PANVK_DEBUG_JM_DEFAULT_CTX = 1 << 23,
+   PANVK_DEBUG_JM_BARRIER_SPLIT = 1 << 24,
 };
 
 extern uint64_t panvk_debug;

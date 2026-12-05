@@ -89,6 +89,11 @@ struct panvk_batch {
       bool tiler;
    } debug_flush;
 
+   /* Index of the job of the last pipeline barrier that was recorded in the
+    * batch instead of ending it, zero if there is none. Every job queued
+    * after it waits for it, see rule 7 of panvk_cmd_jobs.h. */
+   unsigned barrier_job;
+
    struct {
       struct pan_ptr desc;
       uint32_t desc_stride;
