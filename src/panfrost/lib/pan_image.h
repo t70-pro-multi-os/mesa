@@ -13,6 +13,9 @@
 
 #include <stdbool.h>
 #include "util/format/u_format.h"
+#include "util/u_drm.h"
+#include "util/u_math.h"
+#include "pan_afbc.h"
 #include "pan_format.h"
 #include "pan_layout.h"
 #include "pan_mod.h"
@@ -414,6 +417,81 @@ pan_image_test_modifier_with_format(const struct pan_kmod_dev_props *dprops,
       return false;
 
    return handler->get_format_caps(dprops, format, modifier) != 0;
+}
+
+static inline struct pan_image_block_size
+pan_effective_tile_block_size(unsigned tile_size)
+{
+   /* Tile is either a square or a rect whose width is twice the height. */
+   unsigned shift_h = util_logbase2(tile_size);
+   unsigned shift_w = shift_h + 1;
+   unsigned h = 1 << (shift_h >> 1);
+   unsigned w = 1 << (shift_w >> 1);
+
+   return (struct pan_image_block_size){w, h};
+}
+
+/* Whether the superblocks of an AFBC layout fit in the largest tile the
+ * architecture renders, pan_max_effective_tile_size() pixels. When they don't,
+ * a render target in that layout spans tiles with each superblock: it gets no
+ * CRC, the fragment job writes all of its tiles back, and a preload covers the
+ * whole render area (see pan_afbc_superblock_exceeds_tile_size() in
+ * pan_desc.c). A 32x8 superblock does not fit in the 16x16 tiles of v9 and
+ * earlier.
+ */
+static inline bool
+pan_afbc_superblock_fits_max_tile(unsigned arch, uint64_t modifier)
+{
+   const struct pan_image_block_size tile_px =
+      pan_effective_tile_block_size(pan_max_effective_tile_size(arch));
+   const struct pan_image_block_size superblock_px =
+      pan_afbc_superblock_size(modifier);
+
+   return superblock_px.width <= tile_px.width &&
+          superblock_px.height <= tile_px.height;
+}
+
+/* The modifier of a shared image created from a list of modifiers that its
+ * consumer accepts: the first entry of PAN_SUPPORTED_MODIFIERS that is in the
+ * list, or DRM_FORMAT_MOD_INVALID if none is.
+ *
+ * Unless the image is scanned out, a render target doesn't take an AFBC layout
+ * whose superblocks span tiles (pan_afbc_superblock_fits_max_tile()) when the
+ * list also has an AFBC layout whose superblocks fit and that the format can
+ * use: the first such entry of PAN_SUPPORTED_MODIFIERS is taken instead. An
+ * image that is scanned out keeps the order of PAN_SUPPORTED_MODIFIERS, the
+ * display controller may need the wider superblocks.
+ */
+static inline uint64_t
+pan_select_offered_modifier(const struct pan_kmod_dev_props *dprops,
+                            enum pipe_format format, const uint64_t *offered,
+                            unsigned offered_count, bool render_target,
+                            bool scanout)
+{
+   PAN_SUPPORTED_MODIFIERS(supported);
+   const unsigned arch = pan_arch(dprops->gpu_id);
+   uint64_t first = DRM_FORMAT_MOD_INVALID;
+
+   for (unsigned i = 0; i < ARRAY_SIZE(supported); i++) {
+      if (drm_find_modifier(supported[i], offered, offered_count)) {
+         first = supported[i];
+         break;
+      }
+   }
+
+   if (!render_target || scanout || !drm_is_afbc(first) ||
+       pan_afbc_superblock_fits_max_tile(arch, first))
+      return first;
+
+   for (unsigned i = 0; i < ARRAY_SIZE(supported); i++) {
+      if (drm_is_afbc(supported[i]) &&
+          pan_afbc_superblock_fits_max_tile(arch, supported[i]) &&
+          drm_find_modifier(supported[i], offered, offered_count) &&
+          pan_image_test_modifier_with_format(dprops, supported[i], format))
+         return supported[i];
+   }
+
+   return first;
 }
 
 #ifdef __cplusplus

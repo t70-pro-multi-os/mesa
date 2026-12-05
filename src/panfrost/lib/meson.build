@@ -122,6 +122,7 @@ if with_tests
         'tests/test-bc-decode.cpp',
         'tests/test-earlyzs.cpp',
         'tests/test-layout.cpp',
+        'tests/test-modifier.cpp',
       ),
       cpp_args : cpp_msvc_compat_args,
       gnu_symbol_visibility : 'hidden',
