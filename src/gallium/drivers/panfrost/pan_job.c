@@ -454,17 +454,20 @@ panfrost_batch_get_scratchpad(struct panfrost_batch *batch,
    unsigned size = pan_get_total_stack_size(size_per_thread, thread_tls_alloc,
                                             core_id_range);
 
-   if (batch->scratchpad) {
-      assert(panfrost_bo_size(batch->scratchpad) >= size);
-   } else {
-      batch->scratchpad =
-         panfrost_batch_create_bo(batch, size, PAN_BO_INVISIBLE,
-                                  MESA_SHADER_VERTEX, "Thread local storage");
+   if (batch->scratchpad && panfrost_bo_size(batch->scratchpad) >= size)
+      return batch->scratchpad;
 
-      if (batch->scratchpad)
-         panfrost_batch_add_bo(batch, batch->scratchpad);
-   }
+   /* A job may need more stack than the jobs that came before it, such as a
+    * precompiled kernel queued after a smaller one: it gets a larger
+    * scratchpad, and the descriptors that point to the previous one keep it,
+    * since the batch holds on to its BOs until it is done. */
+   struct panfrost_bo *bo =
+      panfrost_batch_create_bo(batch, size, PAN_BO_INVISIBLE,
+                               MESA_SHADER_VERTEX, "Thread local storage");
+   if (!bo)
+      return NULL;
 
+   batch->scratchpad = bo;
    return batch->scratchpad;
 }
 
