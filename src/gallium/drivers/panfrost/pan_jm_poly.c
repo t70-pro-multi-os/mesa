@@ -50,6 +50,12 @@
  *                      poly_geometry_params::draw
  *       draw           MALLOC_VERTEX, d1 = helper
  *
+ * When the geometry shader writes gl_Layer and the framebuffer is layered,
+ * the draw is one MALLOC_VERTEX job per layer, all depending on the job the
+ * draw depends on, each going to the tiler context of its layer and keeping
+ * the primitives of that layer (panfrost_vs_key::layer_filter). The helper
+ * completes all of them, and all but the last have SP.
+ *
  * A job patched by an earlier one comes right after its patcher, or after
  * jobs that have Suppress Prefetch set, and depends on the patcher: the job
  * manager must not read a job descriptor before it is patched (the same
@@ -694,17 +700,18 @@ poly_setup(struct panfrost_batch *batch, struct panfrost_poly_draw *pd,
    return poly_last_job(batch);
 }
 
-/* Complete the MALLOC_VERTEX job from poly_geometry_params::draw */
+/* Complete the MALLOC_VERTEX jobs of the draw, one per layer, from
+ * poly_geometry_params::draw */
 static unsigned
 poly_draw_helper(struct panfrost_batch *batch, struct panfrost_poly_draw *pd,
-                 uint64_t job, unsigned dep)
+                 uint64_t jobs, unsigned layers, unsigned dep)
 {
    const unsigned index_size = pd->rast_info.index_size;
 
    const struct panlib_draw_indirect_array_helper_args args = {
-      .jobs = job,
+      .jobs = jobs,
       .job_stride = pan_size(MALLOC_VERTEX_JOB),
-      .jobs_per_draw = 1,
+      .jobs_per_draw = layers,
       .cmds = pd->gp_addr + offsetof(struct poly_geometry_params, draw),
       .cmd_stride = 0,
       .max_draw_count = 1,
@@ -724,21 +731,61 @@ poly_draw_helper(struct panfrost_batch *batch, struct panfrost_poly_draw *pd,
    return poly_last_job(batch);
 }
 
-/* Queue the MALLOC_VERTEX job of the rasterization variant, depending on the
- * job whose index is dep */
-static void
-poly_queue_draw(struct panfrost_batch *batch, struct panfrost_poly_draw *pd,
-                const struct pan_ptr *job, unsigned dep)
+/* The layers the draw is queued for: all the layers of the framebuffer when
+ * the rasterization variant keeps the primitives of one layer, the first one
+ * otherwise. */
+static unsigned
+poly_draw_layers(const struct panfrost_batch *batch)
 {
-   struct panfrost_compiled_shader *rast =
+   const struct panfrost_compiled_shader *rast =
       batch->ctx->prog[MESA_SHADER_GEOMETRY];
 
-   batch->indices = pd->rast_indices;
-   GENX(jm_emit_malloc_vertex_job)(batch, &pd->rast_info, &pd->rast_draw,
-                                   rast->info.vs.secondary_enable, job->cpu);
+   return rast->key.vs.layer_filter ? batch->jm.layers.count : 1;
+}
 
-   pan_jc_add_job(&batch->jm.jobs.vtc_jc, MALI_JOB_TYPE_MALLOC_VERTEX, false,
-                  false, dep, 0, job, false);
+/* Queue the MALLOC_VERTEX jobs of the rasterization variant, one per layer,
+ * depending on the job whose index is dep. A helper that patches them comes
+ * right before them: all of them but the last suppress prefetch. */
+static void
+poly_queue_draw(struct panfrost_batch *batch, struct panfrost_poly_draw *pd,
+                const struct pan_ptr *jobs, unsigned layers, unsigned dep,
+                bool patched)
+{
+   const mesa_shader_stage stage = MESA_SHADER_GEOMETRY;
+   struct panfrost_compiled_shader *rast = batch->ctx->prog[stage];
+   const uint32_t job_stride = pan_size(MALLOC_VERTEX_JOB);
+
+   /* The layer_id sysval changes from one layer to the next. The constants
+    * of the stage are put back afterwards. */
+   const uint64_t saved_ubos = batch->uniform_buffers[stage];
+   const unsigned saved_nr_ubos = batch->nr_uniform_buffers[stage];
+   const uint64_t saved_push = batch->push_uniforms[stage];
+   const unsigned saved_nr_push = batch->nr_push_uniforms[stage];
+
+   batch->indices = pd->rast_indices;
+
+   for (unsigned l = 0; l < layers; l++) {
+      const struct pan_ptr job = {
+         .cpu = (uint8_t *)jobs->cpu + ((size_t)l * job_stride),
+         .gpu = jobs->gpu + ((uint64_t)l * job_stride),
+      };
+
+      batch->jm.layers.current = l;
+      if (layers > 1)
+         GENX(panfrost_emit_stage_consts)(batch, stage);
+
+      GENX(jm_emit_malloc_vertex_job)(batch, &pd->rast_info, &pd->rast_draw,
+                                      rast->info.vs.secondary_enable, job.cpu);
+
+      pan_jc_add_job(&batch->jm.jobs.vtc_jc, MALI_JOB_TYPE_MALLOC_VERTEX,
+                     false, patched && l + 1 < layers, dep, 0, &job, false);
+   }
+
+   batch->jm.layers.current = 0;
+   batch->uniform_buffers[stage] = saved_ubos;
+   batch->nr_uniform_buffers[stage] = saved_nr_ubos;
+   batch->push_uniforms[stage] = saved_push;
+   batch->nr_push_uniforms[stage] = saved_nr_push;
 }
 
 static void
@@ -768,9 +815,15 @@ poly_launch_direct(struct panfrost_batch *batch, struct panfrost_poly_draw *pd,
    batch->jm.last_compute_job = dep;
 
    if (rasterize) {
-      struct pan_ptr job =
-         pan_pool_alloc_desc(&batch->pool.base, MALLOC_VERTEX_JOB);
-      poly_queue_draw(batch, pd, &job, dep);
+      const unsigned layers = poly_draw_layers(batch);
+      struct pan_ptr draw_jobs = pan_pool_alloc_desc_array(
+         &batch->pool.base, layers, MALLOC_VERTEX_JOB);
+      if (!draw_jobs.cpu) {
+         mesa_loge("jm_poly_launch: out of memory for the draw");
+         return;
+      }
+
+      poly_queue_draw(batch, pd, &draw_jobs, layers, dep, false);
    }
 }
 
@@ -828,10 +881,17 @@ poly_launch_gpu_sized(struct panfrost_batch *batch,
    batch->jm.last_compute_job = dep;
 
    if (rasterize) {
-      struct pan_ptr job =
-         pan_pool_alloc_desc(&batch->pool.base, MALLOC_VERTEX_JOB);
-      const unsigned helper = poly_draw_helper(batch, pd, job.gpu, dep);
-      poly_queue_draw(batch, pd, &job, helper);
+      const unsigned layers = poly_draw_layers(batch);
+      struct pan_ptr draw_jobs = pan_pool_alloc_desc_array(
+         &batch->pool.base, layers, MALLOC_VERTEX_JOB);
+      if (!draw_jobs.cpu) {
+         mesa_loge("jm_poly_launch: out of memory for the draw");
+         return;
+      }
+
+      const unsigned helper =
+         poly_draw_helper(batch, pd, draw_jobs.gpu, layers, dep);
+      poly_queue_draw(batch, pd, &draw_jobs, layers, helper, true);
    }
 }
 

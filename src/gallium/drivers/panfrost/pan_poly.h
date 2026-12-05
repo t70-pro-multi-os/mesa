@@ -116,4 +116,10 @@ struct panfrost_compiled_shader *
 panfrost_gs_compute_variant(const struct panfrost_gs_shader *gs,
                             enum panfrost_gs_variant variant);
 
+/* Whether the draws with the geometry shader of the context are queued once
+ * per layer of the framebuffer, each keeping the primitives of its layer
+ * (panfrost_vs_key::layer_filter): the geometry shader writes gl_Layer and
+ * the framebuffer is layered. */
+bool panfrost_gs_layer_filter(struct panfrost_context *ctx);
+
 #endif

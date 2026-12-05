@@ -628,6 +628,12 @@ panfrost_build_vs_key(struct panfrost_context *ctx,
 
    assert(fs != NULL && "too early");
    key->noperspective_varyings = fs->noperspective_varyings;
+
+   const struct panfrost_uncompiled_shader *gs =
+      ctx->uncompiled[MESA_SHADER_GEOMETRY];
+
+   if (gs && uncompiled == gs->gs->rast)
+      key->layer_filter = panfrost_gs_layer_filter(ctx);
 }
 
 static void
@@ -993,6 +999,18 @@ panfrost_create_gs_variants(struct panfrost_context *ctx,
    gs->rast = panfrost_create_emulation_shader(ctx, rast);
 
    so->gs = gs;
+}
+
+bool
+panfrost_gs_layer_filter(struct panfrost_context *ctx)
+{
+   const struct panfrost_uncompiled_shader *gs =
+      ctx->uncompiled[MESA_SHADER_GEOMETRY];
+
+   return gs &&
+          (gs->gs->rast->nir->info.outputs_written & VARYING_BIT_LAYER) &&
+          panfrost_fb_layer_count(pan_device(ctx->base.screen),
+                                  &ctx->pipe_framebuffer) > 1;
 }
 
 struct panfrost_compiled_shader *
