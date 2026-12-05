@@ -2293,8 +2293,9 @@ bi_alu_src_index(bi_builder *b, nir_alu_src src, unsigned comps)
 static bi_index
 bi_swiz_b01(bi_index idx)
 {
-   enum bi_swizzle swizzle;
-   bool valid = bi_try_compose_swizzles(&swizzle, BI_SWIZZLE_B01, idx.swizzle);
+   enum bi_swizzle swizzle = idx.swizzle;
+   ASSERTED bool valid =
+      bi_try_compose_swizzles(&swizzle, BI_SWIZZLE_B01, idx.swizzle);
    assert(valid);
 
    idx.swizzle = swizzle;
