@@ -73,10 +73,14 @@ generate_new_name(void *mem_ctx, const char *name)
 }
 
 /* Get the dereference for the given variable name. The method is called
- * recursively to parse array indices and struct members. */
+ * recursively to parse array indices and struct members. ifc_member is the
+ * name of the member of a named interface block that the top level variable
+ * holds: the name starts with the name of the block, and the member it
+ * selects is the variable itself. */
 static bool
 get_deref(nir_builder *b, const char *name, nir_variable *toplevel_var,
-          nir_deref_instr **deref, const struct glsl_type **type)
+          const char *ifc_member, nir_deref_instr **deref,
+          const struct glsl_type **type)
 {
    if (name[0] == '\0') {
       /* End */
@@ -93,10 +97,18 @@ get_deref(nir_builder *b, const char *name, nir_variable *toplevel_var,
 
       *deref = nir_build_deref_array(b, *deref, &c->def);
       *type = glsl_without_array(*type);
-      return get_deref(b, endptr + 1, NULL, deref, type);
+      return get_deref(b, endptr + 1, NULL, ifc_member, deref, type);
    } else if (name[0] == '.') {
       /* Struct member */
       char *field = get_field_name(name + 1);
+
+      /* The member of the interface block the variable holds */
+      if (ifc_member != NULL && field != NULL &&
+          strcmp(field, ifc_member) == 0) {
+         name += 1 + strlen(field);
+         free(field);
+         return get_deref(b, name, NULL, NULL, deref, type);
+      }
 
       assert(*type != NULL && glsl_type_is_struct(*type) && field != NULL);
 
@@ -105,7 +117,7 @@ get_deref(nir_builder *b, const char *name, nir_variable *toplevel_var,
       *type = glsl_get_struct_field(*type, idx);
       name += 1 + strlen(field);
       free(field);
-      return get_deref(b, name, NULL, deref, type);
+      return get_deref(b, name, NULL, NULL, deref, type);
    } else {
       /* Top level variable */
       char *field = get_field_name(name);
@@ -117,7 +129,10 @@ get_deref(nir_builder *b, const char *name, nir_variable *toplevel_var,
 
       *deref = nir_build_deref_var(b, toplevel_var);
       *type = toplevel_var->type;
-      return get_deref(b, name, NULL, deref, type);
+      return get_deref(b, name, NULL,
+                       toplevel_var->data.from_named_ifc_block ?
+                          toplevel_var->name : NULL,
+                       deref, type);
    }
 }
 
@@ -159,7 +174,7 @@ gl_nir_lower_xfb_varying(nir_shader *shader, const char *old_var_name,
 
    nir_deref_instr *deref = NULL;
    const struct glsl_type *type = NULL;
-   if (!get_deref(&b, old_var_name, toplevel_var, &deref, &type))
+   if (!get_deref(&b, old_var_name, toplevel_var, NULL, &deref, &type))
       return NULL;
 
    nir_variable *new_variable = nir_variable_create_zeroed(shader);
