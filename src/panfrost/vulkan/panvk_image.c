@@ -425,12 +425,32 @@ panvk_image_get_mod_from_list(struct panvk_image *image,
                               const struct pan_image_usage *iusage,
                               const uint64_t *mods, uint32_t mod_count)
 {
+   struct panvk_physical_device *phys_dev =
+      to_panvk_physical_device(image->vk.base.device->physical);
+   const unsigned arch = pan_arch(phys_dev->kmod.dev->props.gpu_id);
    PAN_SUPPORTED_MODIFIERS(supported_mods);
 
-   for (unsigned pass = 0; pass < 2; pass++) {
+   /* Three passes: the optimal AFBC layouts whose superblocks fit in a tile
+    * (render targets only), then any optimal modifier, then any supported
+    * one. The first pass only makes a difference where the 32x8 layouts,
+    * which come first in the preference order and are optimal for WSI images,
+    * have superblocks wider than a tile (v9 and earlier): a render target in
+    * such a layout gets no CRC, and fragment jobs write all its tiles back and
+    * preload the whole render area (pan_afbc_superblock_fits_max_tile()). A
+    * swapchain whose list has no other AFBC layout keeps the 32x8 one.
+    */
+   for (unsigned pass = 0; pass < 3; pass++) {
+      if (pass == 0 && !(iusage->bind & PAN_BIND_RENDER_TARGET))
+         continue;
+
       for (unsigned i = 0; i < ARRAY_SIZE(supported_mods); ++i) {
+         if (pass == 0 &&
+             (!drm_is_afbc(supported_mods[i]) ||
+              !pan_afbc_superblock_fits_max_tile(arch, supported_mods[i])))
+            continue;
+
          if (!panvk_image_can_use_mod(image, iusage, supported_mods[i],
-                                      pass == 0))
+                                      pass < 2))
             continue;
 
          if (!mod_count ||
