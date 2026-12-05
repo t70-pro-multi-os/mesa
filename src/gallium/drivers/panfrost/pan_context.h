@@ -355,6 +355,10 @@ enum {
    PAN_SYSVAL_POLY_GEOMETRY_PARAMS = 22,
    PAN_SYSVAL_PROVOKING_LAST = 23,
    PAN_SYSVAL_FIRST_VERTEX = 24,
+
+   /* Layer of a layered framebuffer a draw is queued for (see
+    * panfrost_jm_batch::layers), 0 when the framebuffer isn't layered */
+   PAN_SYSVAL_LAYER_ID = 25,
 };
 
 #define PAN_TXS_SYSVAL_ID(texidx, dim, is_array)                               \

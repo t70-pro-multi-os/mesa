@@ -1441,6 +1441,13 @@ panfrost_upload_sysvals(struct panfrost_batch *batch, void *ptr_cpu,
       case PAN_SYSVAL_FIRST_VERTEX:
          uniforms[i].i[0] = batch->ctx->poly.first_vertex;
          break;
+      case PAN_SYSVAL_LAYER_ID:
+#if PAN_ARCH <= 9
+         uniforms[i].u[0] = batch->jm.layers.current;
+#else
+         uniforms[i].u[0] = 0;
+#endif
+         break;
       default:
          assert(0);
       }

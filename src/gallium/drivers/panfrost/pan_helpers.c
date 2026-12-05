@@ -49,6 +49,7 @@ panfrost_analyze_sysvals(struct panfrost_compiled_shader *ss)
       case PAN_SYSVAL_POLY_VERTEX_PARAMS:
       case PAN_SYSVAL_POLY_GEOMETRY_PARAMS:
       case PAN_SYSVAL_FIRST_VERTEX:
+      case PAN_SYSVAL_LAYER_ID:
          dirty |= PAN_DIRTY_PARAMS;
          break;
 
