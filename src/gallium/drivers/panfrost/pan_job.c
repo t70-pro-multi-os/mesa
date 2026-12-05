@@ -958,6 +958,9 @@ panfrost_batch_union_scissor(struct panfrost_batch *batch, unsigned minx,
  *
  * As a special case, if there is no vertex shader, no primitives are generated,
  * meaning the whole pipeline (including rasterization) should be skipped.
+ * With a geometry shader, the shader of the hardware vertex stage is the
+ * rasterization variant of the geometry shader: the vertex shader runs as a
+ * compute job, which can be empty when the geometry shader reads nothing.
  */
 bool
 panfrost_batch_skip_rasterization(struct panfrost_batch *batch)
@@ -966,5 +969,5 @@ panfrost_batch_skip_rasterization(struct panfrost_batch *batch)
    struct pipe_rasterizer_state *rast = (void *)ctx->rasterizer;
 
    return (rast->rasterizer_discard || batch->scissor_culls_everything ||
-           !batch->rsd[MESA_SHADER_VERTEX]);
+           !batch->rsd[panfrost_hw_vs_stage(ctx)]);
 }
