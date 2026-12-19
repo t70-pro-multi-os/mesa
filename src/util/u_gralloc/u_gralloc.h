@@ -31,6 +31,9 @@ struct u_gralloc_buffer_handle {
    int pixel_stride;
    /* The consumer only needs the DMA-BUF layout, not array pitch. */
    bool skip_allocation_metadata;
+   /* Native dimensions for clear single-layer EGLImage plane validation. */
+   int linear_yuv_width;
+   int linear_yuv_height;
 };
 
 struct u_gralloc_buffer_basic_info {

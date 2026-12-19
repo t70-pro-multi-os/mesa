@@ -69,17 +69,21 @@ droid_create_image_from_buffer_info(
 static struct dri_image *
 droid_create_image_from_native_buffer(struct _egl_display *disp,
                                       struct ANativeWindowBuffer *buf,
-                                      void *priv)
+                                      void *priv, bool is_egl_image)
 {
    struct dri2_egl_display *dri2_dpy = dri2_egl_display(disp);
    struct u_gralloc_buffer_basic_info buf_info;
    struct u_gralloc_buffer_color_info color_info;
+   const bool clear_single_layer = buf->layerCount == 1 &&
+                                   !(buf->usage & GRALLOC_USAGE_PROTECTED);
+   const bool validate_yuv_span = is_egl_image && clear_single_layer;
    struct u_gralloc_buffer_handle gr_handle = {
       .handle = buf->handle,
       .hal_format = buf->format,
       .pixel_stride = buf->stride,
-      .skip_allocation_metadata = buf->layerCount == 1 &&
-                                 !(buf->usage & GRALLOC_USAGE_PROTECTED),
+      .skip_allocation_metadata = clear_single_layer,
+      .linear_yuv_width = validate_yuv_span ? buf->width : 0,
+      .linear_yuv_height = validate_yuv_span ? buf->height : 0,
    };
    struct dri_image *img = NULL;
 
@@ -544,7 +548,7 @@ get_back_bo(struct dri2_egl_surface *dri2_surf)
       }
 
       dri2_surf->dri_image_back =
-         droid_create_image_from_native_buffer(disp, dri2_surf->buffer, NULL);
+         droid_create_image_from_native_buffer(disp, dri2_surf->buffer, NULL, false);
       if (!dri2_surf->dri_image_back) {
          _eglLog(_EGL_WARNING, "failed to create DRI image from FD");
          return -1;
@@ -764,7 +768,7 @@ dri2_create_image_android_native_buffer(struct _egl_display *disp, struct _egl_c
    }
 
    struct dri_image *dri_image =
-      droid_create_image_from_native_buffer(disp, buf, buf);
+      droid_create_image_from_native_buffer(disp, buf, buf, true);
 
    if (dri_image) {
 #if ANDROID_API_LEVEL >= 26

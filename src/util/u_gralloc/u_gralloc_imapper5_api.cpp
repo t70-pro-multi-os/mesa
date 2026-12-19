@@ -95,7 +95,7 @@ mapper5_get_buffer_basic_info(struct u_gralloc *gralloc,
    if (!layouts_opt)
       return  -EINVAL;
 
-   return u_gralloc_mapper_get_plane_info(hnd->handle, *layouts_opt, out);
+   return u_gralloc_mapper_get_plane_info(hnd, *layouts_opt, out);
 }
 
 static int
