@@ -1,0 +1,3 @@
+usr/lib/*/mesa-vulkan-panvk-v9/libvulkan_panfrost.so
+usr/share/mesa-vulkan-panvk-v9/icd.d/
+usr/share/mesa-vulkan-panvk-v9/drirc.d/

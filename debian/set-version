@@ -1,0 +1,36 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+#
+# Run in this tree (a git checkout) before dpkg-buildpackage: puts this
+# build's entry on top of debian/changelog and prints the version. The
+# version is Mesa's own (VERSION of the checked-out commit), the time and
+# abbreviated name of the commit, and the packaging's revision (the version
+# of debian/changelog's top entry):
+#   27.0.0~devel+git<YYYYmmddHHMMSS>.<12-digit commit>+p<revision>
+# so every commit built gets its own version, ordered by commit time and
+# above the distribution's Mesa of an older release. The time is the
+# commit's, to the second and in UTC, so that two commits of one day sort by
+# when they were made, not by their names, whatever time zone they were
+# made in.
+# VERSION is read from the commit, not from the working tree: debian/rules
+# writes the package version into the working tree's VERSION.
+set -eu
+[ -f VERSION ] && [ -d debian ] || { echo "run in the Mesa tree" >&2; exit 1; }
+packaging=$(dpkg-parsechangelog -S Version)
+case "$packaging" in
+    *+git*) echo "debian/changelog already has a build entry" >&2; exit 1 ;;
+esac
+base=$(git show HEAD:VERSION | sed -e 's/-devel$/~devel/' -e 's/-rc/~rc/')
+date=$(TZ=UTC0 git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S)
+short=$(git rev-parse --short=12 HEAD)
+full=$(git rev-parse HEAD)
+when=$(git log -1 --format=%cD)
+version="$base+git$date.$short+p$packaging"
+{
+    printf '%s (%s) unstable; urgency=medium\n\n' "$(dpkg-parsechangelog -S Source)" "$version"
+    printf '  * Built from Mesa %s with packaging %s.\n\n' "$full" "$packaging"
+    printf ' -- %s  %s\n\n' "$(dpkg-parsechangelog -S Maintainer)" "$when"
+    cat debian/changelog
+} > debian/changelog.new
+mv debian/changelog.new debian/changelog
+echo "$version"

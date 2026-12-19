@@ -1,0 +1,2 @@
+usr/lib/*/dri/*_dri.so
+usr/share/drirc.d/

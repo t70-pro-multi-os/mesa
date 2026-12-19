@@ -1,0 +1,38 @@
+mesa (3) unstable; urgency=medium
+
+  * One source package for the T70's Mesa, in the Mesa tree itself: the
+    packagings mesa-gl-v9 and mesa-vulkan-panvk-v9, which were laid over a
+    Mesa tree given at build time. Two Meson builds as before, with the
+    same binary packages, files, build options and version scheme.
+  * The build profile for the side-by-side GL build is pkg.mesa.optin.
+  * PanVK reports the package version, as the GL drivers do.
+  * The build stops when debian/set-version has not named the version.
+
+ -- lexia lim <limlexia@gmail.com>  Sun, 20 Dec 2026 02:45:00 +0900
+
+mesa-gl-v9 (1) unstable; urgency=medium
+
+  * Mesa's OpenGL, OpenGL ES 1.1, 2.0 and later, EGL, GLX and GBM
+    (panfrost, llvmpipe, softpipe, virgl, zink) from a Mesa tree given at
+    build time, as the distribution's binary packages (mesa-libgallium,
+    libgbm1, libgbm-dev, libegl-mesa0, libgl1-mesa-dri, libglx-mesa0) that
+    replace them, or with the build profile pkg.mesa-gl-v9.optin as
+    mesa-gl-v9-optin beside them.
+
+ -- lexia lim <limlexia@gmail.com>  Wed, 02 Dec 2026 20:46:55 +0900
+
+mesa-vulkan-panvk-v9 (2) unstable; urgency=medium
+
+  * Rust code, Kraid among it, is built at opt-level 2.
+  * The version carries the time of the Mesa commit to the second, in UTC.
+  * debian/copyright names the files under licenses other than MIT.
+
+ -- lexia lim <limlexia@gmail.com>  Wed, 02 Dec 2026 20:45:06 +0900
+
+mesa-vulkan-panvk-v9 (1) unstable; urgency=medium
+
+  * PanVK alone (libvulkan_panfrost.so, its manifest and drirc.d) from a
+    Mesa tree given at build time, outside the Vulkan loader's search path,
+    for Valhall v9 on the panfrost kernel driver.
+
+ -- lexia lim <limlexia@gmail.com>  Tue, 01 Dec 2026 23:56:44 +0900

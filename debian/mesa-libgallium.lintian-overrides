@@ -1,0 +1,3 @@
+# libgallium is named after the package version; it has no SONAME of the
+# form libgallium.so.N.
+package-name-doesnt-match-sonames libgallium-*

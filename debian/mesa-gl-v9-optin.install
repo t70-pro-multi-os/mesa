@@ -1,0 +1,9 @@
+usr/lib/*/mesa-gl-v9/libgallium-*.so
+usr/lib/*/mesa-gl-v9/libgbm.so.1*
+usr/lib/*/mesa-gl-v9/gbm/dri_gbm.so
+usr/lib/*/mesa-gl-v9/libEGL_mesa.so.0*
+usr/lib/*/mesa-gl-v9/libGLX_mesa.so.0*
+usr/lib/*/mesa-gl-v9/dri/*_dri.so
+usr/share/mesa-gl-v9/glvnd/egl_vendor.d/50_mesa.json
+usr/share/mesa-gl-v9/drirc.d/
+usr/share/mesa-gl-v9/env

@@ -1,0 +1,162 @@
+Source: mesa
+Section: libs
+Priority: optional
+Maintainer: lexia lim <limlexia@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               meson (>= 1.7),
+               ninja-build,
+               pkgconf,
+               git,
+               python3,
+               python3-mako,
+               python3-packaging,
+               python3-yaml,
+               bison,
+               flex,
+               glslang-tools,
+               llvm-21-dev,
+               libclang-21-dev,
+               libclc-21-dev,
+               libllvmspirvlib-21-dev,
+               spirv-tools-dev,
+               rustc (>= 1.85),
+               bindgen,
+               libdrm-dev (>= 2.4.109),
+               libexpat1-dev,
+               zlib1g-dev,
+               libzstd-dev,
+               libelf-dev,
+               libudev-dev,
+               libglvnd-core-dev (>= 1.3.2),
+               libwayland-dev (>= 1.18),
+               libwayland-bin,
+               libwayland-egl-backend-dev,
+               libx11-dev,
+               libx11-xcb-dev,
+               libxcb1-dev,
+               libxcb-dri3-dev,
+               libxcb-glx0-dev,
+               libxcb-present-dev,
+               libxcb-randr0-dev,
+               libxcb-shm0-dev,
+               libxcb-sync-dev,
+               libxcb-xfixes0-dev,
+               libxshmfence-dev,
+               libxext-dev,
+               libxrandr-dev,
+               libxxf86vm-dev,
+               x11proto-dev
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/t70-pro-multi-os/mesa
+
+Package: mesa-libgallium
+Build-Profiles: <!pkg.mesa.optin>
+Architecture: arm64
+Multi-Arch: same
+Pre-Depends: ${misc:Pre-Depends}
+Depends: libvulkan1, ${shlibs:Depends}, ${misc:Depends}
+Provides: libglapi-mesa
+Description: shared infrastructure for Mesa drivers (v9 Mesa tree)
+ libgallium, the library behind Mesa's OpenGL, OpenGL ES, EGL, GLX and GBM,
+ with its drivers: panfrost for Mali GPUs on the panfrost and panthor kernel
+ drivers (and kmsro, which pairs a display-only DRM device such as
+ mediatek-drm with such a GPU), llvmpipe and softpipe on the CPU, virgl for
+ virtio-gpu, and zink on a Vulkan driver.
+ .
+ In place of the distribution's mesa-libgallium. It has no VA-API drivers:
+ none of the drivers built here has one for the Mali GPU.
+
+Package: libgbm1
+Build-Profiles: <!pkg.mesa.optin>
+Architecture: arm64
+Multi-Arch: same
+Pre-Depends: ${misc:Pre-Depends}
+Depends: mesa-libgallium (= ${binary:Version}), ${shlibs:Depends}, ${misc:Depends}
+Description: generic buffer management API -- runtime (v9 Mesa tree)
+ The GBM buffer management library and its DRI backend (gbm/dri_gbm.so), in
+ place of the distribution's libgbm1. The backend belongs to libgallium of
+ the same build.
+
+Package: libgbm-dev
+Build-Profiles: <!pkg.mesa.optin>
+Section: libdevel
+Architecture: arm64
+Multi-Arch: same
+Depends: libgbm1 (= ${binary:Version}), ${misc:Depends}
+Description: generic buffer management API -- development files (v9 Mesa tree)
+ Headers, pkg-config file and link library of the GBM library in libgbm1,
+ in place of the distribution's libgbm-dev, which depends on its own build
+ of libgbm1 exactly.
+
+Package: libegl-mesa0
+Build-Profiles: <!pkg.mesa.optin>
+Architecture: arm64
+Multi-Arch: same
+Pre-Depends: ${misc:Pre-Depends}
+Depends: libgbm1 (= ${binary:Version}),
+         mesa-libgallium (= ${binary:Version}),
+         ${shlibs:Depends},
+         ${misc:Depends}
+Provides: libegl-vendor
+Description: free implementation of the EGL API -- Mesa vendor library (v9 Mesa tree)
+ Mesa's EGL vendor library for libglvnd (libEGL_mesa.so.0 and
+ /usr/share/glvnd/egl_vendor.d/50_mesa.json), with the X11, Wayland, GBM
+ and surfaceless platforms, in place of the distribution's libegl-mesa0.
+
+Package: libgl1-mesa-dri
+Build-Profiles: <!pkg.mesa.optin>
+Architecture: arm64
+Multi-Arch: same
+Pre-Depends: ${misc:Pre-Depends}
+Depends: libgbm1 (= ${binary:Version}), ${shlibs:Depends}, ${misc:Depends}
+Description: free implementation of the OpenGL API -- DRI modules (v9 Mesa tree)
+ The <driver>_dri.so names that X servers look up for GLX (all one
+ compatibility stub, which reads the configurations through EGL and GBM)
+ and Mesa's driconf defaults (/usr/share/drirc.d/00-mesa-defaults.conf),
+ in place of the distribution's libgl1-mesa-dri.
+
+Package: libglx-mesa0
+Build-Profiles: <!pkg.mesa.optin>
+Architecture: arm64
+Multi-Arch: same
+Pre-Depends: ${misc:Pre-Depends}
+Depends: libgl1-mesa-dri,
+         mesa-libgallium (= ${binary:Version}),
+         ${shlibs:Depends},
+         ${misc:Depends}
+Provides: libglx-vendor
+Breaks: glx-diversions (<< 0.8.4~), libopengl-perl (<< 0.6704+dfsg-2)
+Description: free implementation of the OpenGL API -- GLX vendor library (v9 Mesa tree)
+ Mesa's GLX vendor library for libglvnd (libGLX_mesa.so.0, and
+ libGLX_indirect.so.0 for indirect contexts), in place of the
+ distribution's libglx-mesa0.
+
+Package: mesa-gl-v9-optin
+Build-Profiles: <pkg.mesa.optin>
+Architecture: arm64
+Depends: libvulkan1, ${shlibs:Depends}, ${misc:Depends}
+Description: Mesa OpenGL, EGL and GBM from a Valhall v9 Mesa tree, beside the system's
+ The libraries of mesa-libgallium, libgbm1, libegl-mesa0, libgl1-mesa-dri
+ and libglx-mesa0 of this Mesa tree, installed under
+ /usr/lib/<multiarch>/mesa-gl-v9 and /usr/share/mesa-gl-v9, so that they
+ do not replace the distribution's. Only a program started with the
+ variables of /usr/share/mesa-gl-v9/env uses them; everything else keeps
+ the system's Mesa.
+
+Package: mesa-vulkan-panvk-v9
+Architecture: arm64
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: PanVK Vulkan driver with Mali Valhall v9 (Mali-G57, G68, G77, G78)
+ Mesa's PanVK built from a branch that adds Valhall v9 GPUs on the
+ job-manager kernel driver (panfrost). The distribution's Mesa does not
+ drive these GPUs in Vulkan.
+ .
+ Only the Vulkan driver is installed, beside the system's Mesa, which
+ provides OpenGL, EGL and GBM (the distribution's, or the one this source
+ builds), and outside the Vulkan loader's search path: the manifest
+ /usr/share/mesa-vulkan-panvk-v9/icd.d/panfrost_icd.aarch64.json is used
+ only when VK_DRIVER_FILES or VK_ADD_DRIVER_FILES names it. On v9 the
+ driver also wants PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1: it is not a
+ conformant Vulkan implementation there.

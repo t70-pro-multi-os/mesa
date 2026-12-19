@@ -1,0 +1,289 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Mesa
+Source: https://github.com/t70-pro-multi-os/mesa (a fork of https://gitlab.freedesktop.org/mesa/mesa)
+Comment: Most of Mesa is under the MIT license. The paragraphs below name the
+ files under other licenses that go into the binary packages Mesa's
+ packagings in this repository build: Mesa's own code, and the Rust crates
+ and Wayland protocols that Meson fetches through Mesa's wraps
+ (subprojects/) at build time. The Mesa tree lists every license it uses in
+ its licenses/ directory and docs/license.rst, and each source file names
+ its own (SPDX-License-Identifier).
+
+Files: *
+Copyright: The Mesa authors (see the Mesa tree this packaging is built with)
+License: MIT
+
+Files: src/glx/clientattrib.c
+       src/glx/compsize.c
+       src/glx/eval.c
+       src/glx/glxclient.h
+       src/glx/glxcmds.c
+       src/glx/glxcurrent.c
+       src/glx/glxext.c
+       src/glx/packrender.h
+       src/glx/packsingle.h
+       src/glx/pixel.c
+       src/glx/pixelstore.c
+       src/glx/render2.c
+       src/glx/renderpix.c
+       src/glx/single2.c
+       src/glx/vertarr.c
+Copyright: 1991-2000 Silicon Graphics, Inc.
+           2005 IBM Corporation
+License: SGI-B-2.0
+
+Files: src/egl/drivers/dri2/platform_x11_dri3.*
+       src/egl/wayland/wayland-drm/wayland-drm.xml
+       src/gallium/frontends/dri/loader_dri3_helper.*
+       src/glx/dri3_glx.c
+       src/glx/dri3_priv.h
+       src/loader/loader_dri_helper.*
+       src/loader/loader_dri_helper_screen.h
+       src/loader/loader_wayland_helper.*
+       src/vulkan/wsi/wsi_common_display.*
+       src/x11/x11_dri3.*
+Copyright: 2008-2011 Kristian Høgsberg
+           2010-2011 Intel Corporation
+           2013, 2017 Keith Packard
+           2015 Boyan Ding
+           2022 Red Hat, Inc.
+License: HPND-sell-variant
+
+Files: src/util/xxhash.h
+Copyright: 2012-2023 Yann Collet
+License: BSD-2-clause
+
+Files: src/util/softfloat.*
+Copyright: 2011-2018 The Regents of the University of California
+License: BSD-3-clause
+
+Files: include/EGL/eglext_angle.h
+Copyright: 2017 The ANGLE Project Authors
+License: BSD-3-clause
+
+Files: src/c11/threads.h
+       src/c11/impl/threads_posix.c
+       src/c11/impl/time.c
+Copyright: 2012 yohhoy
+           2022 Yonggang Luo
+License: BSL-1.0
+
+Files: src/util/blake3/*
+Copyright: The BLAKE3 authors
+License: CC0-1.0 or Apache-2.0
+Comment: BLAKE3 (https://github.com/BLAKE3-team/BLAKE3), which is also
+ offered under the Apache License 2.0 with LLVM exceptions.
+
+Files: include/EGL/egl.h
+       include/EGL/eglext.h
+       include/EGL/eglplatform.h
+       include/GLES/glplatform.h
+       include/GLES2/gl2platform.h
+       include/GLES3/gl3platform.h
+Copyright: 2013-2020 The Khronos Group Inc.
+License: Apache-2.0
+
+Files: include/vulkan/*
+       include/vk_video/*
+Copyright: 2015-2026 The Khronos Group Inc.
+License: Apache-2.0 or MIT
+
+Files: include/vulkan/vk_android_native_buffer.h
+Copyright: 2015 The Android Open Source Project
+License: Apache-2.0
+
+Files: include/drm-uapi/dma-buf.h
+Copyright: 2015 Intel Ltd
+License: GPL-2 with Linux-syscall-note exception
+
+Files: subprojects/bitflags-*
+       subprojects/rustc-hash-*
+Copyright: The Rust Project Developers
+License: MIT or Apache-2.0
+Comment: The Rust crates that Kraid, the Valhall compiler, links. The other
+ crates its wraps fetch are procedural macros, which run at build time only.
+
+Files: subprojects/wayland-protocols-*
+Copyright: 2008-2013 Kristian Høgsberg
+           2010-2013 Intel Corporation
+           and the other authors named in its COPYING file
+License: MIT
+
+Files: debian/*
+Copyright: 2026 lexia lim
+License: MIT
+
+License: MIT
+ Permission is hereby granted, free of charge, to any person obtaining a
+ copy of this software and associated documentation files (the "Software"),
+ to deal in the Software without restriction, including without limitation
+ the rights to use, copy, modify, merge, publish, distribute, sublicense,
+ and/or sell copies of the Software, and to permit persons to whom the
+ Software is furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice (including the next
+ paragraph) shall be included in all copies or substantial portions of the
+ Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+ THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ DEALINGS IN THE SOFTWARE.
+
+License: SGI-B-2.0
+ SGI FREE SOFTWARE LICENSE B
+ (Version 2.0, Sept. 18, 2008)
+ .
+ Copyright (C) [dates of first publication] Silicon Graphics, Inc. All
+ Rights Reserved.
+ .
+ Permission is hereby granted, free of charge, to any person obtaining a
+ copy of this software and associated documentation files (the
+ "Software"), to deal in the Software without restriction, including
+ without limitation the rights to use, copy, modify, merge, publish,
+ distribute, sublicense, and/or sell copies of the Software, and to permit
+ persons to whom the Software is furnished to do so, subject to the
+ following conditions:
+ .
+ The above copyright notice including the dates of first publication and
+ either this permission notice or a reference to
+ http://oss.sgi.com/projects/FreeB/ shall be included in all copies or
+ substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+ SILICON GRAPHICS, INC. BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ DEALINGS IN THE SOFTWARE.
+ .
+ Except as contained in this notice, the name of Silicon Graphics, Inc.
+ shall not be used in advertising or otherwise to promote the sale, use or
+ other dealings in this Software without prior written authorization from
+ Silicon Graphics, Inc.
+
+License: HPND-sell-variant
+ Permission to use, copy, modify, distribute, and sell this software and
+ its documentation for any purpose is hereby granted without fee, provided
+ that the above copyright notice appear in all copies and that both that
+ copyright notice and this permission notice appear in supporting
+ documentation, and that the name of the copyright holders not be used in
+ advertising or publicity pertaining to distribution of the software
+ without specific, written prior permission. The copyright holders make no
+ representations about the suitability of this software for any purpose.
+ It is provided "as is" without express or implied warranty.
+ .
+ THE COPYRIGHT HOLDERS DISCLAIM ALL WARRANTIES WITH REGARD TO THIS
+ SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS,
+ IN NO EVENT SHALL THE COPYRIGHT HOLDERS BE LIABLE FOR ANY SPECIAL,
+ INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+ LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+ PERFORMANCE OF THIS SOFTWARE.
+
+License: BSD-2-clause
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions are
+ met:
+ .
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+ .
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+ IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+ PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+License: BSD-3-clause
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions are
+ met:
+ .
+  1. Redistributions of source code must retain the above copyright
+     notice, this list of conditions, and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions, and the following disclaimer in the
+     documentation and/or other materials provided with the distribution.
+  3. Neither the name of the copyright holder nor the names of its
+     contributors may be used to endorse or promote products derived from
+     this software without specific prior written permission.
+ .
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+ IS", AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ PURPOSE, ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+ PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+License: BSL-1.0
+ Boost Software License - Version 1.0 - August 17th, 2003
+ .
+ Permission is hereby granted, free of charge, to any person or
+ organization obtaining a copy of the software and accompanying
+ documentation covered by this license (the "Software") to use, reproduce,
+ display, distribute, execute, and transmit the Software, and to prepare
+ derivative works of the Software, and to permit third-parties to whom the
+ Software is furnished to do so, all subject to the following:
+ .
+ The copyright notices in the Software and this entire statement,
+ including the above license grant, this restriction and the following
+ disclaimer, must be included in all copies of the Software, in whole or in
+ part, and all derivative works of the Software, unless such copies or
+ derivative works are solely in the form of machine-executable object code
+ generated by a source language processor.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT
+ SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE
+ FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR
+ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+ USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+License: Apache-2.0
+ On Debian systems the full text of the Apache License 2.0 is in
+ /usr/share/common-licenses/Apache-2.0.
+
+License: CC0-1.0
+ On Debian systems the full text of the CC0 1.0 Universal license is in
+ /usr/share/common-licenses/CC0-1.0.
+
+License: GPL-2 with Linux-syscall-note exception
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License version 2 as published
+ by the Free Software Foundation.
+ .
+ NOTE! This copyright does *not* cover user programs that use kernel
+ services by normal system calls - this is merely considered normal use of
+ the kernel, and does *not* fall under the heading of "derived work". Also
+ note that the GPL below is copyrighted by the Free Software Foundation,
+ but the instance of code that it refers to (the Linux kernel) is
+ copyrighted by me and others who actually wrote it.
+ .
+ Also note that the only valid version of the GPL as far as the kernel is
+ concerned is _this_ particular version of the license (ie v2, not v2.2 or
+ v3.x or whatever), unless explicitly otherwise stated.
+ .
+ Linus Torvalds
+ .
+ On Debian systems the full text of the GNU General Public License version
+ 2 is in /usr/share/common-licenses/GPL-2.

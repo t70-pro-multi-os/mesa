@@ -1,0 +1,186 @@
+#!/usr/bin/make -f
+# The T70's Mesa from this tree (debian/README.md), in two Meson builds:
+#
+# gl     Mesa's OpenGL, OpenGL ES, EGL, GLX and GBM. By default the binary
+#        packages carry the distribution's names and paths and replace its
+#        Mesa; with the build profile pkg.mesa.optin the same libraries are
+#        built for /usr/lib/<multiarch>/mesa-gl-v9 and /usr/share/mesa-gl-v9
+#        and go into mesa-gl-v9-optin, beside the distribution's Mesa.
+# panvk  PanVK alone (mesa-vulkan-panvk-v9), beside the system's Mesa and
+#        outside the Vulkan loader's search path.
+#
+# Two builds, not one: PanVK has library and data directories of its own
+# (it reads drirc.d from its data directory) and is built with assertions,
+# the GL drivers without.
+#
+# No LTO (Ubuntu's Mesa builds without it too): linking libgallium (every
+# driver, the GLSL compiler and Valhall's Rust compiler) or the Vulkan
+# driver with it costs much time and memory.
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+# Rust at opt-level 2, as in Mesa's own optimised builds: debhelper
+# configures Meson with --buildtype=plain, for which Meson gives rustc no
+# optimisation level, and rustc's default is 0. Kraid, the compiler of the
+# Valhall shaders, would be unoptimised while C and C++ get -O2 from
+# dpkg-buildflags. Meson takes RUSTFLAGS at configure time.
+export DEB_RUSTFLAGS_MAINT_APPEND = -Copt-level=2
+include /usr/share/dpkg/architecture.mk
+include /usr/share/dpkg/pkg-info.mk
+
+GL := obj-gl-$(DEB_HOST_GNU_TYPE)
+PANVK := obj-panvk-$(DEB_HOST_GNU_TYPE)
+TMP := $(CURDIR)/debian/tmp
+PANVK_PKG := mesa-vulkan-panvk-v9
+PANVK_LIBDIR := lib/$(DEB_HOST_MULTIARCH)/$(PANVK_PKG)
+PANVK_DATADIR := share/$(PANVK_PKG)
+
+ifneq (,$(filter pkg.mesa.optin,$(DEB_BUILD_PROFILES)))
+OPTIN := 1
+GL_LIBDIR := lib/$(DEB_HOST_MULTIARCH)/mesa-gl-v9
+GL_DATADIR := share/mesa-gl-v9
+else
+GL_LIBDIR := lib/$(DEB_HOST_MULTIARCH)
+GL_DATADIR := share
+endif
+
+%:
+	dh $@ --buildsystem=meson
+
+# VERSION: Mesa names libgallium after its version (libgallium-<version>.so)
+# and puts the version in GL_VERSION, EGL_VERSION and the Vulkan driver's
+# driverInfo. With the package version there, as in Ubuntu's Mesa, each
+# build's frontends (EGL, GLX, GBM) load only the libgallium of the same
+# build, never the distribution's or another build's, and eglinfo and
+# vulkaninfo name the build that runs. The version comes from
+# debian/set-version; without it the packages would sort below the
+# distribution's Mesa, and apt would put that back.
+#
+# --wrap-mode=default instead of nodownload: Ubuntu 26.04 has
+# wayland-protocols 1.47 (Mesa wants 1.50) and none of the Rust crates the
+# Valhall compiler (Kraid) builds with as Meson dependencies, so Meson
+# fetches those from the wraps in subprojects/, each checked against the
+# hash its wrap names. Nothing from them is installed (--skip-subprojects).
+# --libdir, --datadir: the last one given wins over debhelper's.
+#
+# gl drivers: panfrost for the Mali GPU (Meson adds kmsro, which pairs a
+# display-only DRM device such as mediatek-drm with the GPU's render node);
+# llvmpipe and softpipe, which EGL, GLX and GBM fall back to when no GPU
+# driver takes the device; virgl, the driver for virtio-gpu's DRM device in
+# virtual machines (without 3D on the host, Mesa falls back to llvmpipe on
+# that device); zink, OpenGL on a Vulkan driver. No VA-API frontend: none of
+# these drivers decodes video on the Mali GPU. No OpenCL (rusticl): the
+# distribution's mesa-opencl-icd stays as it is.
+#
+# gl APIs: desktop OpenGL, OpenGL ES 2.0 and later, and OpenGL ES 1.1
+# (Mesa's fixed-function pipeline on the same drivers), which programs reach
+# through libglvnd's libGLESv1_CM.so.1 (libgles1); with libglvnd Mesa
+# installs no GLES library of its own. Assertions are off (-Db_ndebug=true),
+# as in the distribution's Mesa: a failed assertion ends the program that
+# hits it, and every program that draws loads this library.
+#
+# panvk: the driver's data (drirc.d) goes under /usr/share/$(PANVK_PKG),
+# which is also where it reads it from (Mesa's DATADIR); the distribution's
+# Mesa keeps /usr/share/drirc.d. Assertions are on (-Db_ndebug=false): a
+# broken invariant in the v9 code stops the program where it breaks.
+override_dh_auto_configure:
+	case '$(DEB_VERSION)' in *+git*) ;; *) echo 'Run debian/set-version first (debian/README.md)' >&2; exit 1 ;; esac
+	echo '$(DEB_VERSION)' > VERSION
+	dh_auto_configure -B$(GL) -- --wrap-mode=default \
+	    --libdir=$(GL_LIBDIR) \
+	    --datadir=$(GL_DATADIR) \
+	    -Dgallium-drivers=panfrost,llvmpipe,softpipe,virgl,zink \
+	    -Dvulkan-drivers= \
+	    -Dplatforms=x11,wayland \
+	    -Dopengl=true -Dgles1=enabled -Dgles2=enabled \
+	    -Degl=enabled -Dgbm=enabled -Dglx=dri -Dglvnd=enabled \
+	    -Dllvm=enabled -Dshared-llvm=enabled \
+	    -Dmesa-clc=enabled -Dinstall-mesa-clc=false \
+	    -Dpanfrost-rust=true \
+	    -Dgallium-va=disabled -Dgallium-rusticl=false -Dteflon=false \
+	    -Dvideo-codecs= \
+	    -Dzstd=enabled -Dexpat=enabled \
+	    -Dlmsensors=disabled -Dvalgrind=disabled -Dlibunwind=disabled \
+	    -Dtools= -Dbuild-tests=false \
+	    -Db_ndebug=true
+	dh_auto_configure -B$(PANVK) -- --wrap-mode=default \
+	    --libdir=$(PANVK_LIBDIR) \
+	    --datadir=$(PANVK_DATADIR) \
+	    -Dvulkan-icd-dir=/usr/share/$(PANVK_PKG)/icd.d \
+	    -Dvulkan-drivers=panfrost -Dgallium-drivers= \
+	    -Dplatforms=x11,wayland \
+	    -Dopengl=false -Dgles1=disabled -Dgles2=disabled \
+	    -Degl=disabled -Dglx=disabled -Dgbm=disabled \
+	    -Dllvm=enabled -Dmesa-clc=enabled -Dinstall-mesa-clc=false \
+	    -Dvideo-codecs= -Dtools= -Dbuild-tests=false \
+	    -Dvalgrind=disabled -Dlibunwind=disabled \
+	    -Db_ndebug=false
+
+override_dh_auto_build:
+	dh_auto_build -B$(GL)
+	dh_auto_build -B$(PANVK)
+
+override_dh_auto_test:
+	dh_auto_test -B$(GL)
+	dh_auto_test -B$(PANVK)
+
+# Not packaged from the gl build: the link-time names of the glvnd vendor
+# libraries (only libglvnd loads them, by their SONAME); the DRI interface
+# header and its pkg-config file (mesa-common-dev) and Mesa's EGL extension
+# headers (libegl1-mesa-dev), which the distribution's packages provide and
+# which depend on no particular build of the libraries. The optin build
+# ships no development files at all. The panvk build's manifest has to name
+# the driver by its full path, as the loader does not search the driver's
+# directory.
+override_dh_auto_install:
+	DESTDIR=$(TMP) meson install -C $(GL) --no-rebuild --skip-subprojects
+	DESTDIR=$(TMP) meson install -C $(PANVK) --no-rebuild --skip-subprojects
+	rm $(TMP)/usr/$(GL_LIBDIR)/libEGL_mesa.so $(TMP)/usr/$(GL_LIBDIR)/libGLX_mesa.so
+	rm $(TMP)/usr/include/GL/internal/dri_interface.h $(TMP)/usr/$(GL_LIBDIR)/pkgconfig/dri.pc
+	rm $(TMP)/usr/include/EGL/eglext_angle.h $(TMP)/usr/include/EGL/eglmesaext.h
+	python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["ICD"]["library_path"]; sys.exit(p != sys.argv[2])' \
+	    $(TMP)/usr/share/$(PANVK_PKG)/icd.d/panfrost_icd.$(DEB_HOST_GNU_CPU).json \
+	    /usr/$(PANVK_LIBDIR)/libvulkan_panfrost.so
+ifdef OPTIN
+	rm $(TMP)/usr/include/gbm.h $(TMP)/usr/include/gbm_backend_abi.h \
+	    $(TMP)/usr/$(GL_LIBDIR)/libgbm.so $(TMP)/usr/$(GL_LIBDIR)/pkgconfig/gbm.pc
+	# libglvnd loads the vendor library named in the JSON file; the full
+	# path keeps it from loading the system's libEGL_mesa.so.0 when the
+	# library path does not name this directory.
+	sed -i 's,"libEGL_mesa\.so\.0","/usr/$(GL_LIBDIR)/libEGL_mesa.so.0",' \
+	    $(TMP)/usr/$(GL_DATADIR)/glvnd/egl_vendor.d/50_mesa.json
+	grep -q '"/usr/$(GL_LIBDIR)/libEGL_mesa.so.0"' $(TMP)/usr/$(GL_DATADIR)/glvnd/egl_vendor.d/50_mesa.json
+	# What a program needs in its environment to use this build (README.md):
+	# the library path for libgbm.so.1, libgallium and libGLX_mesa.so.0
+	# (programs link libgbm.so.1 themselves, and its DRI backend has to be
+	# this build's), the EGL vendor file, and the DRI stubs for X servers.
+	printf '%s\n' \
+	    'LD_LIBRARY_PATH=/usr/$(GL_LIBDIR)' \
+	    '__EGL_VENDOR_LIBRARY_FILENAMES=/usr/$(GL_DATADIR)/glvnd/egl_vendor.d/50_mesa.json' \
+	    'LIBGL_DRIVERS_PATH=/usr/$(GL_LIBDIR)/dri' \
+	    > $(TMP)/usr/$(GL_DATADIR)/env
+endif
+
+# A program built against the replacement libraries depends on this build or
+# a later one (-V): these packages have no symbols files. The optin build's
+# libraries are found through LD_LIBRARY_PATH only: they get no shlibs
+# entries and no ldconfig trigger, and their dependencies on one another stay
+# inside the package. mesa-vulkan-panvk-v9 keeps debhelper's defaults.
+ifdef OPTIN
+override_dh_makeshlibs:
+	dh_makeshlibs -p$(PANVK_PKG)
+
+override_dh_shlibdeps:
+	dh_shlibdeps -N$(PANVK_PKG) -l/usr/$(GL_LIBDIR)
+	dh_shlibdeps -p$(PANVK_PKG)
+else
+override_dh_makeshlibs:
+	dh_makeshlibs -N$(PANVK_PKG) -V
+	dh_makeshlibs -p$(PANVK_PKG)
+endif
+
+override_dh_auto_clean:
+	rm -rf $(GL) $(PANVK)
+
+override_dh_clean:
+	dh_clean
+	rm -rf subprojects/packagecache subprojects/.wraplock
+	find subprojects -mindepth 1 -maxdepth 1 -type d ! -name packagefiles -exec rm -rf {} +
