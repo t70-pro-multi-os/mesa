@@ -77,13 +77,17 @@ MESA3D_GBM_BINS := \
     $($(M_TARGET_PREFIX)MESA3D_DRI_GBM_BIN)   \
 
 MESA3D_GLES_BINS := \
-    $($(M_TARGET_PREFIX)MESA3D_GALLIUM_BIN) \
     $($(M_TARGET_PREFIX)MESA3D_LIBEGL_BIN)    \
     $($(M_TARGET_PREFIX)MESA3D_LIBGLESV1_BIN) \
     $($(M_TARGET_PREFIX)MESA3D_LIBGLESV2_BIN) \
 
+ifneq ($(strip $(BOARD_MESA3D_GALLIUM_VA)),enabled)
+MESA3D_GLES_BINS += \
+    $($(M_TARGET_PREFIX)MESA3D_GALLIUM_BIN)
+endif
+
 MESON_GEN_NINJA := \
-	cd $(MESON_OUT_DIR) && PATH=/usr/bin:/usr/local/bin:$$PATH meson ./build     \
+	cd $(MESON_OUT_DIR) && PATH=~/.cargo/bin:/usr/bin:/usr/local/bin:$$PATH meson ./build     \
 	--cross-file $(call relative-to-absolute,$(MESON_GEN_DIR))/aosp_cross        \
 	--buildtype=release                                                          \
 	-Dplatforms=android                                                          \
@@ -98,6 +102,9 @@ MESON_GEN_NINJA := \
 	-Dcpp_rtti=false                                                             \
 	-Dlmsensors=disabled                                                         \
 	-Dandroid-libbacktrace=disabled                                              \
+	-Dgallium-va=$(BOARD_MESA3D_GALLIUM_VA)						                 \
+	-Dvideo-codecs=$(subst $(space),$(comma),$(BOARD_MESA3D_VIDEO_CODECS))       \
+	-Dxmlconfig=enabled															 \
 	$(BOARD_MESA3D_MESON_ARGS)                                                   \
 
 MESON_BUILD := PATH=/usr/bin:/bin:/sbin:$$PATH ninja -C $(MESON_OUT_DIR)/build
@@ -153,6 +160,7 @@ $(MESON_GEN_FILES_TARGET): PRIVATE_TARGET_LIBCRT_BUILTINS := $(my_target_libcrt_
 $(MESON_GEN_FILES_TARGET): PRIVATE_TARGET_LIBATOMIC := $(my_target_libatomic)
 $(MESON_GEN_FILES_TARGET): PRIVATE_TARGET_CRTBEGIN_SO_O := $(my_target_crtbegin_so_o)
 $(MESON_GEN_FILES_TARGET): PRIVATE_TARGET_CRTEND_SO_O := $(my_target_crtend_so_o)
+$(MESON_GEN_FILES_TARGET): PRIVATE_TARGET_TRIPLE := $(my_target_triple)
 ##
 
 define m-lld-flags
@@ -244,18 +252,23 @@ $(MESON_GEN_FILES_TARGET): PREPROCESS_MESON_CONFIGS:=$(PREPROCESS_MESON_CONFIGS)
 $(MESON_GEN_FILES_TARGET): MESON_GEN_DIR:=$(MESON_GEN_DIR)
 $(MESON_GEN_FILES_TARGET): $(sort $(shell find -L $(MESA3D_TOP) -not -path '*/\.*'))
 	mkdir -p $(dir $@)
+	echo -e '#!/bin/bash -e\nexec ld.lld "$${@/-lc++/}"' > $(dir $@)/ld.lld
+	chmod +x $(dir $@)/ld.lld
 	echo -e "[properties]\n"                                                                                                  \
 		"c_args = [$(foreach flag,$(call filter-c-flags,$(m-c-flags)),'$(flag)', ) \
                            $(foreach inc,$(nospace-includes),'$(call abs-include,$(inc))', )'']\n" \
 		"cpp_args = [$(foreach flag,$(call filter-c-flags,$(m-cpp-flags)),'$(flag)', ) \
                              $(foreach inc,$(nospace-includes),'$(call abs-include,$(inc))', )'']\n" \
 		"c_link_args = [$(foreach flag, $(m-lld-flags-cleaned),'$(flag)',)'']\n"                                          \
-		"cpp_link_args = [$(foreach flag, $(m-lld-flags-cleaned),'$(flag)',)'']\n"                                        \
+		"cpp_link_args = ['-B$(call relative-to-absolute,$(MESON_GEN_DIR))', $(foreach flag, $(m-lld-flags-cleaned),'$(flag)',)'']\n"                                        \
+		"bindgen_clang_arguments = ['--target=$(subst armv7a,armv7,$(PRIVATE_TARGET_TRIPLE))']\n"                         \
 		"needs_exe_wrapper = true\n"                                                                                      \
+		"skip_sanity_check = true\n"                                                                                      \
 		"[binaries]\n"                                                                                                    \
 		"ar = '$(AOSP_ABSOLUTE_PATH)/$($($(M_TARGET_PREFIX))TARGET_AR)'\n"                                                \
 		"c = [$(foreach arg,$(PRIVATE_CC),'$(subst prebuilts/,$(AOSP_ABSOLUTE_PATH)/prebuilts/,$(arg))',)'']\n"           \
 		"cpp = [$(foreach arg,$(PRIVATE_CXX),'$(subst prebuilts/,$(AOSP_ABSOLUTE_PATH)/prebuilts/,$(arg))',)'']\n"        \
+		"rust = ['rustc', '--target', '$(subst armv7a,armv7,$(PRIVATE_TARGET_TRIPLE))', '-C', 'link-args=-target $(subst armv7a,armv7,$(PRIVATE_TARGET_TRIPLE)) -lc']\n"          \
 		"c_ld = 'lld'\n"                                                                                                  \
 		"cpp_ld = 'lld'\n\n"                                                                                              \
 		"pkgconfig = ['env', 'PKG_CONFIG_LIBDIR=' + '$(call relative-to-absolute,$(MESON_GEN_DIR))', '/usr/bin/pkg-config']\n\n" \
@@ -308,3 +321,16 @@ $(MESON_OUT_DIR)/install/usr/local/lib/libvulkan_$(MESA_VK_LIB_SUFFIX_$1).so: $(
 endef
 
 $(foreach driver,$(BOARD_MESA3D_VULKAN_DRIVERS), $(eval $(call vulkan_target,$(driver))))
+
+ifeq ($(strip $(BOARD_MESA3D_GALLIUM_VA)),enabled)
+$($(M_TARGET_PREFIX)TARGET_OUT_VENDOR_SHARED_LIBRARIES)/.symlinks.va.timestamp: MESA3D_GALLIUM_DIR:=$(MESA3D_GALLIUM_DIR)
+$($(M_TARGET_PREFIX)TARGET_OUT_VENDOR_SHARED_LIBRARIES)/.symlinks.va.timestamp: $(MESON_OUT_DIR)/install/.install.timestamp
+	# Create Symlinks
+	mkdir -p $(dir $@)
+	for f in $(MESA3D_GALLIUM_DIR)/dri/*_drv_video.so ; do ln -s -f libgallium_dri.so $(dir $@)/$$(basename $$f) ; done
+	touch $@
+
+$($(M_TARGET_PREFIX)MESA3D_GALLIUM_BIN): $(TARGET_OUT_VENDOR)/$(MESA3D_LIB_DIR)/.symlinks.va.timestamp
+	echo "Build $@"
+	touch $@
+endif
