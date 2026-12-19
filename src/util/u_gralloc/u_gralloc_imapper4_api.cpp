@@ -18,6 +18,7 @@
 
 #include "util/log.h"
 #include "u_gralloc_internal.h"
+#include "u_gralloc_mapper_layout.h"
 
 using aidl::android::hardware::graphics::common::BufferUsage;
 using aidl::android::hardware::graphics::common::ChromaSiting;
@@ -164,27 +165,7 @@ mapper4_get_buffer_basic_info(struct u_gralloc *gralloc,
    if (!layouts_opt)
       return -EINVAL;
 
-   std::vector<PlaneLayout> &layouts = *layouts_opt;
-
-   out->num_planes = layouts.size();
-
-   int fd_index = 0;
-
-   for (uint32_t i = 0; i < layouts.size(); i++) {
-      out->strides[i] = layouts[i].strideInBytes;
-      out->offsets[i] = layouts[i].offsetInBytes;
-
-      /* offset == 0 means layer is located in different dma-buf */
-      if (out->offsets[i] == 0 && i > 0)
-         fd_index++;
-
-      if (fd_index >= hnd->handle->numFds)
-         return -EINVAL;
-
-      out->fds[i] = hnd->handle->data[fd_index];
-   }
-
-   return 0;
+   return u_gralloc_mapper_get_plane_info(hnd->handle, *layouts_opt, out);
 }
 
 static int
