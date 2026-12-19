@@ -29,6 +29,8 @@ struct u_gralloc_buffer_handle {
    const native_handle_t *handle;
    int hal_format;
    int pixel_stride;
+   /* The consumer only needs the DMA-BUF layout, not array pitch. */
+   bool skip_allocation_metadata;
 };
 
 struct u_gralloc_buffer_basic_info {

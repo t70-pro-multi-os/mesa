@@ -36,8 +36,10 @@ GetPlaneLayouts(const native_handle_t *buffer)
    std::vector<PlaneLayout> plane_layouts;
    status_t  error = GraphicBufferMapper::get().getPlaneLayouts(buffer, &plane_layouts);
 
-   if (error != OK)
+   if (error != OK) {
+      mesa_logw("IMapper plane layouts query failed (%d)", error);
       return std::nullopt;
+   }
 
    return plane_layouts;
 }
@@ -58,28 +60,34 @@ mapper5_get_buffer_basic_info(struct u_gralloc *gralloc,
 
    uint32_t drm_fourcc;
    status_t error = GraphicBufferMapper::get().getPixelFormatFourCC(hnd->handle, &drm_fourcc);
-   if (error != OK)
+   if (error != OK) {
+      mesa_logw("IMapper FourCC query failed (%d)", error);
       return -EINVAL;
+   }
 
    uint64_t modifier;
-   error = GraphicBufferMapper::get().getPixelFormatModifier(hnd->handle,&modifier);
-   if (error != OK)
-      return  -EINVAL;
-
-   uint64_t alloc_size;
-   error = GraphicBufferMapper::get().getAllocationSize(hnd->handle, &alloc_size);
-   if (error != OK)
+   error = GraphicBufferMapper::get().getPixelFormatModifier(hnd->handle, &modifier);
+   if (error != OK) {
+      mesa_logw("IMapper modifier query failed (%d)", error);
       return -EINVAL;
+   }
 
-   uint64_t layer_count;
-   error = GraphicBufferMapper::get().getLayerCount(hnd->handle, &layer_count);
-   if (error != OK)
-      return -EINVAL;
+   if (!hnd->skip_allocation_metadata) {
+      error = GraphicBufferMapper::get().getAllocationSize(hnd->handle, &out->alloc_size);
+      if (error != OK) {
+         mesa_logw("IMapper allocation size query failed (%d)", error);
+         return -EINVAL;
+      }
+
+      error = GraphicBufferMapper::get().getLayerCount(hnd->handle, &out->layer_count);
+      if (error != OK) {
+         mesa_logw("IMapper layer count query failed (%d)", error);
+         return -EINVAL;
+      }
+   }
 
    out->drm_fourcc = drm_fourcc;
    out->modifier = modifier;
-   out->alloc_size = alloc_size;
-   out->layer_count = layer_count;
 
    auto layouts_opt = GetPlaneLayouts(hnd->handle);
 

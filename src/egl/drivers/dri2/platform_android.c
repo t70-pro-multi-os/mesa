@@ -78,6 +78,8 @@ droid_create_image_from_native_buffer(struct _egl_display *disp,
       .handle = buf->handle,
       .hal_format = buf->format,
       .pixel_stride = buf->stride,
+      .skip_allocation_metadata = buf->layerCount == 1 &&
+                                 !(buf->usage & GRALLOC_USAGE_PROTECTED),
    };
    struct dri_image *img = NULL;
 

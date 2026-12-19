@@ -126,38 +126,38 @@ mapper4_get_buffer_basic_info(struct u_gralloc *gralloc,
    if (status != android::OK)
       return -EINVAL;
 
-   uint64_t alloc_size;
+   if (!hnd->skip_allocation_metadata) {
+      hidl_vec<uint8_t> encoded_alloc_size;
+      err = GetMetadata(gr4->mapper, hnd->handle,
+                        android::gralloc4::MetadataType_AllocationSize,
+                        &encoded_alloc_size);
+      if (err != Error::NONE) {
+         mesa_logw("Gralloc4 allocation size query failed (%d)", static_cast<int>(err));
+         return -EINVAL;
+      }
 
-   hidl_vec<uint8_t> encoded_alloc_size;
-   err = GetMetadata(gr4->mapper, hnd->handle,
-                     android::gralloc4::MetadataType_AllocationSize,
-                     &encoded_alloc_size);
-   if (err != Error::NONE)
-      return -EINVAL;
+      status = android::gralloc4::decodeAllocationSize(encoded_alloc_size,
+                                                       &out->alloc_size);
+      if (status != android::OK)
+         return -EINVAL;
 
-   status = android::gralloc4::decodeAllocationSize(encoded_alloc_size,
-                                                    &alloc_size);
-   if (status != android::OK)
-      return -EINVAL;
+      hidl_vec<uint8_t> encoded_layer_count;
+      err = GetMetadata(gr4->mapper, hnd->handle,
+                        android::gralloc4::MetadataType_LayerCount,
+                        &encoded_layer_count);
+      if (err != Error::NONE) {
+         mesa_logw("Gralloc4 layer count query failed (%d)", static_cast<int>(err));
+         return -EINVAL;
+      }
 
-   uint64_t layer_count;
-
-   hidl_vec<uint8_t> encoded_layer_count;
-   err = GetMetadata(gr4->mapper, hnd->handle,
-                     android::gralloc4::MetadataType_LayerCount,
-                     &encoded_layer_count);
-   if (err != Error::NONE)
-      return -EINVAL;
-
-   status = android::gralloc4::decodeLayerCount(encoded_layer_count,
-                                                &layer_count);
-   if (status != android::OK)
-      return -EINVAL;
+      status = android::gralloc4::decodeLayerCount(encoded_layer_count,
+                                                  &out->layer_count);
+      if (status != android::OK)
+         return -EINVAL;
+   }
 
    out->drm_fourcc = drm_fourcc;
    out->modifier = drm_modifier;
-   out->alloc_size = alloc_size;
-   out->layer_count = layer_count;
 
    auto layouts_opt = GetPlaneLayouts(gr4->mapper, hnd->handle);
 
