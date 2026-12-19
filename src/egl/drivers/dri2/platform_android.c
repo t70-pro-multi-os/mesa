@@ -31,6 +31,7 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include "util/libdrm.h"
@@ -55,16 +56,14 @@ static struct dri_image *
 droid_create_image_from_buffer_info(
    struct dri2_egl_display *dri2_dpy, int width, int height,
    struct u_gralloc_buffer_basic_info *buf_info,
-   struct u_gralloc_buffer_color_info *color_info, void *priv)
+   struct u_gralloc_buffer_color_info *color_info, unsigned *error, void *priv)
 {
-   unsigned error;
-
    return dri2_from_dma_bufs(
       dri2_dpy->dri_screen_render_gpu, width, height, buf_info->drm_fourcc,
       buf_info->modifier, buf_info->fds, buf_info->num_planes,
       buf_info->strides, buf_info->offsets, color_info->yuv_color_space,
       color_info->sample_range, color_info->horizontal_siting,
-      color_info->vertical_siting, 0, &error, priv);
+      color_info->vertical_siting, 0, error, priv);
 }
 
 static struct dri_image *
@@ -82,16 +81,42 @@ droid_create_image_from_native_buffer(struct _egl_display *disp,
    };
    struct dri_image *img = NULL;
 
-   if (u_gralloc_get_buffer_basic_info(dri2_dpy->gralloc, &gr_handle,
-                                       &buf_info))
+   int status = u_gralloc_get_buffer_basic_info(dri2_dpy->gralloc, &gr_handle,
+                                                &buf_info);
+   if (status) {
+      _eglLog(_EGL_WARNING, "Android buffer %dx%d HAL format %#x: "
+              "gralloc layout query failed (%d)",
+              buf->width, buf->height, (unsigned)buf->format, status);
       return NULL;
+   }
 
-   if (u_gralloc_get_buffer_color_info(dri2_dpy->gralloc, &gr_handle,
-                                       &color_info))
-      return NULL;
+   status = u_gralloc_get_buffer_color_info(dri2_dpy->gralloc, &gr_handle,
+                                           &color_info);
+   if (status) {
+      enum pipe_format format = loader_fourcc_to_pipe_format(buf_info.drm_fourcc);
+      const struct util_format_description *desc =
+         format == PIPE_FORMAT_NONE ? NULL : util_format_description(format);
+      /* Some allocators omit chroma siting or dataspace on RGB buffers.
+       * These YUV hints are unused for RGB. Keep other imports strict. */
+      if ((buf->usage & GRALLOC_USAGE_PROTECTED) || !desc ||
+          (desc->colorspace != UTIL_FORMAT_COLORSPACE_RGB &&
+           desc->colorspace != UTIL_FORMAT_COLORSPACE_SRGB)) {
+         _eglLog(_EGL_WARNING, "Android buffer %dx%d DRM format %#x: "
+                 "gralloc color metadata query failed (%d)",
+                 buf->width, buf->height, buf_info.drm_fourcc, status);
+         return NULL;
+      }
+      color_info = (struct u_gralloc_buffer_color_info) {
+         .yuv_color_space = __DRI_YUV_COLOR_SPACE_ITU_REC601,
+         .sample_range = __DRI_YUV_NARROW_RANGE,
+         .horizontal_siting = __DRI_YUV_CHROMA_SITING_0_5,
+         .vertical_siting = __DRI_YUV_CHROMA_SITING_0_5,
+      };
+   }
 
+   unsigned error;
    img = droid_create_image_from_buffer_info(dri2_dpy, buf->width, buf->height,
-                                             &buf_info, &color_info, priv);
+                                             &buf_info, &color_info, &error, priv);
 
    if (!img) {
       /* If dri driver is gallium virgl, real modifier info queried back from
@@ -100,9 +125,18 @@ droid_create_image_from_native_buffer(struct _egl_display *disp,
        * behavior is preserved so that the buffer can be imported without
        * modifier info as a last resort.
        */
+      const uint64_t modifier = buf_info.modifier;
+      unsigned retry_error;
       buf_info.modifier = DRM_FORMAT_MOD_INVALID;
       img = droid_create_image_from_buffer_info(
-         dri2_dpy, buf->width, buf->height, &buf_info, &color_info, priv);
+         dri2_dpy, buf->width, buf->height, &buf_info, &color_info, &retry_error,
+         priv);
+      if (!img)
+         _eglLog(_EGL_WARNING, "Android buffer %dx%d DRM format %#x modifier %#" PRIx64
+                 " planes %d stride %d offset %d: DMA-BUF import failed (%u, fallback %u)",
+                 buf->width, buf->height, buf_info.drm_fourcc, modifier,
+                 buf_info.num_planes, buf_info.strides[0], buf_info.offsets[0],
+                 error, retry_error);
    }
 
    return img;
