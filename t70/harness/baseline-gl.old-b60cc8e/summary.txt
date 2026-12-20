@@ -1,0 +1,9 @@
+# 2026-12-02 21:47:17  build=/home/builder/src/wt/mesa-feat/wt/jm-query-core/build  gpu=9093  cases=18147  100 s
+# mesa: b60cc8efcf9 panvk/jm: implement timestamp queries on v9
+# OpenGL ES 3.1 Mesa 27.0.0-devel (git-00f6eb93fd)
+# jobs=4 group<=250 fraction=1 cases/group: gles2:1486/250 gles3:5306/250 gles31:7462/250 khr-gles2:131/33 khr-gles3:1625/250 khr-gles31:1026/250 khr-glesext:1097/250 khr-noctx:14/4
+Fail           6779
+Flake          16
+Pass           7523
+Skip           3790
+Warn           39

@@ -1,0 +1,45 @@
+== reference: system Mesa, llvmpipe, --strict
+frame 1 readback checks:
+gles-smoke: 0 GL error(s), readback checks of the last frame 40/40 match, ASTC yes, EXT_multisampled_render_to_texture no, EXT_multi_draw_indirect yes
+gles-smoke: OK
+== GPU id 9093
+gles-smoke: Mali-G57 MC4 (Panfrost), OpenGL ES 3.1 Mesa 27.0.0-devel (git-23b5c4551a)
+frame 1 readback checks:
+gles-smoke: 0 GL error(s), readback checks of the last frame 0/41 match (not counted without --strict), ASTC yes, EXT_multisampled_render_to_texture yes, EXT_multi_draw_indirect yes
+gles-smoke: OK
+== GPU id 9093, PAN_MESA_DEBUG=trace,perf
+perf warnings:
+       38 Flushing writer due to: Synchronized read
+       16 Flushing writer due to: AFBC/AFRC tex read staging blit
+       11 Flushing everything due to: Gallium flush
+        8 Flushing everything due to: Launch grid pre-barrier
+        8 Flushing everything due to: Launch grid post-barrier
+        6 Flushing everything due to: Post-blit feedback loop flush
+        4 Flushing everything due to: Memory barrier
+        2 Flushing writer due to: Occlusion query
+        2 Emulating transform feedback
+pandecode-check: 4 dump file(s), 107438 lines
+job headers by type:
+       22 Type: Compute
+       85 Type: Fragment
+       40 Type: Fullscreen
+       78 Type: Malloc vertex
+        4 Type: Not started
+suppress-prefetch jobs: 22
+invalid enum values known from the base driver (not errors):
+      414 Format (v7): XXX: INVALID RGBA
+      134 Write Format: XXX: INVALID (target with Block Format: No Write)
+pandecode-check: clean
+== GPU id 7212
+gles-smoke: Mali-G52 MC4 (Panfrost), OpenGL ES 3.1 Mesa 27.0.0-devel (git-23b5c4551a)
+frame 1 readback checks:
+gles-smoke: 0 GL error(s), readback checks of the last frame 0/41 match (not counted without --strict), ASTC yes, EXT_multisampled_render_to_texture yes, EXT_multi_draw_indirect yes
+gles-smoke: OK
+== GPU id a867
+gles-smoke: Mali-G610 MC4 (Panfrost), OpenGL ES 3.1 Mesa 27.0.0-devel (git-23b5c4551a)
+frame 1 readback checks:
+gles-smoke: 0 GL error(s), readback checks of the last frame 0/41 match (not counted without --strict), ASTC yes, EXT_multisampled_render_to_texture yes, EXT_multi_draw_indirect yes
+gles-smoke: OK
+output: /home/builder/src/wt/mesa-feat/runs/smoke-gl-tess-1204-232927 (3.2M)
+smoke-gl.sh: ALL OK
+exit 0

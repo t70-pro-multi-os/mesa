@@ -1,0 +1,4 @@
+# 2026-12-05 00:45:54  build=/home/builder/src/wt/mesa-feat/wt/xfb/build  gpu=9093  cases=86
+# mesa: d684939b2ca panvk/jm: expose VK_EXT_transform_feedback and primitives generated queries
+Fail           32
+Skip           54

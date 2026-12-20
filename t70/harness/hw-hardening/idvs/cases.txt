@@ -1,0 +1,10 @@
+# case topology description (same order in gl-idvs and pvk-idvs)
+c0 triangles no varying
+c1 triangles one vec4
+c2 triangles vec4 + vec2 + flat int
+c3 triangles 3 x vec4 + float
+c4 triangles mediump vec4 + vec2
+c5 points vec4, gl_PointSize 4
+c6 points no varying, gl_PointSize 7
+c7 lines vec4
+c8 triangles VS writes 2 x vec4, FS reads the second

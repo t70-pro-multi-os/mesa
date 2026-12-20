@@ -1,0 +1,3 @@
+# The harness reads and compares its CSV files as plain LF text, like the
+# deqp-runner output it compares them with; Mesa CI's CRLF rule is not for it.
+*.csv eol=lf

@@ -1,0 +1,7 @@
+# 2026-12-02 00:44:20  build=/home/builder/src/wt/mesa-feat/base/build  gpu=9093  cases=19953
+# mesa: f68fa3c5aef panvk: expose nullDescriptor on v9
+Crash          173
+Fail           6279
+Pass           929
+Skip           12571
+Timeout        1

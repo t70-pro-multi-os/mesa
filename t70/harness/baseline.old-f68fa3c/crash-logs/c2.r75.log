@@ -1,0 +1,82 @@
+command: cd "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" && DEQP_RUNNER_THREAD="2" LD_PRELOAD="/home/builder/src/wt/mesa-feat/base/build/src/panfrost/drm-shim/libpanfrost_noop_drm_shim.so" MESA_DEBUG="silent" "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan/deqp-vk" "--deqp-archive-dir=/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" "--deqp-log-images=disable" "--deqp-log-shader-sources=disable" "--deqp-caselist-file=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c2.r75.caselist.txt" "--deqp-log-filename=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c2.r75.qpa" "--deqp-log-flush=disable" "--deqp-shadercache-filename=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/deqp-t2.shader_cache" "--deqp-shadercache-truncate=disable"
+pid: 1334075
+exit status: signal: 11 (SIGSEGV)
+runtime: 0.1s
+stdout:
+-------
+Writing test log into /home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c2.r75.qpa
+dEQP Core vulkan-cts-1.4.7.1-0-g0d18b347943e5e843529a05c95220e27fe30c538 (0x0d18b347) starting..
+  target implementation = 'Default'
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.samplemask_early_fragment_tests_depth_samples_8'..
+Rendered color image is not correct  Fail (Value out of range)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.samplemask_no_early_fragment_tests_depth_samples_16'..
+Rendered color image is not correct  Fail (Rendered depth value [ 0, 0, 0] is not correct: 0 != 0.5f at vktFragmentOperationsEarlyFragmentTests.cpp:1725)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_ssbo_tess_eval_read_ubo_vertex.buffer_16384_binary_semaphore_win32'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_ssbo_vertex_read_ubo_texel_compute.buffer_16384_timeline_semaphore_dma_buf'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_update_buffer_read_ubo_texel_fragment.buffer_16384_timeline_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_blit_image_read_copy_image_to_buffer.image_64x64x8_r32_sfloat_binary_semaphore_fd'..
+  NotSupported (Image format not supported at vktSynchronizationCrossInstanceSharingTests.cpp:1094)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_clear_attachments_read_image_compute_indirect.image_128x128_r16_uint_timeline_semaphore_zircon_handle'..
+  NotSupported (VK_FUCHSIA_external_semaphore is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_clear_color_image_read_image_geometry.image_128x128_r8g8b8a8_unorm_timeline_semaphore_win32'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_copy_buffer_to_image_read_copy_image_to_buffer.image_128x128_d32_sfloat_timeline_semaphore_dma_buf'..
+  NotSupported (Image format not supported at vktSynchronizationCrossInstanceSharingTests.cpp:1094)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_copy_buffer_to_image_read_image_fragment.image_128x128_r8g8b8a8_unorm_timeline_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_copy_image_read_copy_image_to_buffer.image_128x128_s8_uint_binary_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_copy_image_to_buffer_read_ubo_vertex.buffer_16384_binary_semaphore_fence_fd'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_draw_read_image_tess_control.image_128x128_r8_unorm_binary_semaphore_fd'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_image_compute_read_image_geometry.image_128x128_r8_unorm_timeline_semaphore_win32'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_image_geometry_read_copy_image_to_buffer.image_128x128_r16_uint_timeline_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_ssbo_compute_read_ubo_texel_fragment.buffer_16384_binary_semaphore_fd'..
+  ResourceError (vkd.getMemoryFdKHR(device, &info, &fd): VK_ERROR_OUT_OF_DEVICE_MEMORY at vktExternalMemoryUtil.cpp:594)
+
+DONE!
+
+Test run totals:
+  Passed:        0/16 (0.0%)
+  Failed:        3/16 (18.8%)
+  Not supported: 13/16 (81.2%)
+  Warnings:      0/16 (0.0%)
+  Waived:        0/16 (0.0%)
+Test run was ABORTED!
+stderr:
+-------
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+DRM_SHIM: unhandled core DRM ioctl 0x2D (0xc00c642d)
+MESA: error: drmPrimeHandleToFD() failed (err=2)

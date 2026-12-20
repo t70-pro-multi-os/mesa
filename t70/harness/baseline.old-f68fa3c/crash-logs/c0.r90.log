@@ -1,0 +1,1660 @@
+command: cd "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" && DEQP_RUNNER_THREAD="0" LD_PRELOAD="/home/builder/src/wt/mesa-feat/base/build/src/panfrost/drm-shim/libpanfrost_noop_drm_shim.so" MESA_DEBUG="silent" "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan/deqp-vk" "--deqp-archive-dir=/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" "--deqp-log-images=disable" "--deqp-log-shader-sources=disable" "--deqp-caselist-file=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c0.r90.caselist.txt" "--deqp-log-filename=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c0.r90.qpa" "--deqp-log-flush=disable" "--deqp-shadercache-filename=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/deqp-t0.shader_cache" "--deqp-shadercache-truncate=disable"
+pid: 1335394
+exit status: signal: 11 (SIGSEGV)
+runtime: 47.5s
+stdout:
+-------
+Writing test log into /home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c0.r90.qpa
+dEQP Core vulkan-cts-1.4.7.1-0-g0d18b347943e5e843529a05c95220e27fe30c538 (0x0d18b347) starting..
+  target implementation = 'Default'
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.discard_early_fragment_tests_depth'..
+Rendered color image is not correct  Fail (Value out of range)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.samplemask_early_fragment_tests_depth_samples_4'..
+Rendered color image is not correct  Fail (Value out of range)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.multiview_clear.d24_unorm_s8_uint.view_mask_0xf_clear_full'..
+  Fail (Unexpected results found in output buffers; check log for details -- at vktDynamicRenderingMultiviewClearTests.cpp:449)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.random.seed29_geometry_tessellation_multiview'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.random.seed38_geometry_tessellation_multiview'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.random.seed47_geometry_tessellation_multiview'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.random.seed65_geometry_tessellation_multiview'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.random.seed74_geometry_tessellation_multiview'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.random.seed92_geometry_tessellation_multiview'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.attachment_allocation.grow.8'..
+  NotSupported (No compatible memory type found at vkMemUtil.cpp:949)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.attachment_allocation.shrink.25'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.attachment_allocation.shrink.98'..
+  NotSupported (No compatible memory type found at vkMemUtil.cpp:949)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.a2b10g10r10_unorm_pack32.input.dont_care.store.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.a8b8g8r8_snorm_pack32.input.load.store.self_dep_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.a8b8g8r8_unorm_pack32.dont_care.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.d32_sfloat_s8_uint.input.dont_care.store.self_dep_clear_depth_read_only'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.r16g16_unorm.input.dont_care.store.self_dep_draw_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.r32g32b32a32_sint.load.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.r8g8b8a8_uint.input.clear.store.self_dep_clear_draw_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.low_resolution_z.edge.alpha_to_coverage'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.layers_3.r8g8b8a8_uint.samples_4_baseLayer1'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.r16g16_snorm.max_attachments_4_samples_4'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.r16g16b16a16_sfloat.samples_2_resolve_level_3'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.r8g8b8a8_unorm.max_attachments_4_samples_4'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.unused_attachments.comb.color.pipe_1_frag_4_layers_1_mask_0x01_formats_0x55555555_handles_0x55555555_depth_no_undef_null_stencil_no_undef_null_multiview'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.unused_attachments.comb.color.pipe_4_frag_4_layers_1_mask_0x01_formats_0x55555555_handles_0x55555555_depth_no_undef_null_stencil_no_undef_null_multiview'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.unused_attachments.comb.color.pipe_8_frag_8_layers_1_mask_0x01_formats_0x55555555_handles_0x55555555_depth_no_undef_null_stencil_no_undef_null_multiview'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.unused_attachments.comb.depth_stencil.pipe_1_frag_1_layers_4_mask_0x00_formats_0xffffffff_handles_0xffffffff_depth_yes_undef_valid_stencil_yes_undef_valid'..
+  NotSupported (VK_EXT_shader_viewport_index_layer is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.custom_resolve.fast_lib.depth_stencil_upload_both_separate_resolve_depth_d16s8'..
+  NotSupported (customResolve not supported at vktRenderPassCustomResolveTests.cpp:605)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.custom_resolve.monolithic.depth_stencil_upload_both_resolve_stencil_d16s8'..
+  NotSupported (customResolve not supported at vktRenderPassCustomResolveTests.cpp:605)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment.3.242'..
+  NotSupported (No compatible memory type found at vkMemUtil.cpp:726)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment.3.282'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment.3.322'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment.3.362'..
+  NotSupported (No compatible memory type found at vkMemUtil.cpp:726)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment_allocation.grow_shrink.65'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment_allocation.input_output.10'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment_allocation.input_output.47'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment_allocation.shrink.65'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a2b10g10r10_uint_pack32.input.clear.store.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a2b10g10r10_uint_pack32.input.dont_care.store.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a2b10g10r10_unorm_pack32.input.dont_care.store.self_dep_clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a2b10g10r10_unorm_pack32.input.load.store.self_dep_clear_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_sint_pack32.load.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_snorm_pack32.input.clear.store.self_dep_draw_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_srgb_pack32.clear.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_srgb_pack32.input.load.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_uint_pack32.input.dont_care.dont_care.clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_uint_pack32.input.load.dont_care.self_dep_clear_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_unorm_pack32.input.dont_care.dont_care.self_dep_clear'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_unorm_pack32.input.load.dont_care.self_dep_clear_draw_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.b8g8r8a8_unorm.input.clear.dont_care.self_dep_clear_draw_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.b8g8r8a8_unorm.input.dont_care.dont_care.self_dep_clear_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.d24_unorm_s8_uint.input.load.store.self_dep_clear_draw_use_input_aspect_depth_read_only'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.d32_sfloat.input.clear.store.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.d32_sfloat_s8_uint.input.dont_care.dont_care.draw_stencil_read_only'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.d32_sfloat_s8_uint.input.load.store.self_dep_clear_stencil_read_only'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16_sint.input.clear.store.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16_unorm.input.load.store.self_dep_draw_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16_sfloat.input.clear.store.self_dep_clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16_sfloat.input.dont_care.store.self_dep_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16_snorm.input.load.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16_uint.input.load.dont_care.self_dep_clear_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16b16a16_sfloat.input.load.dont_care.self_dep_clear_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16b16a16_snorm.input.clear.dont_care.self_dep_clear_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16b16a16_snorm.input.dont_care.dont_care.self_dep_draw_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16b16a16_uint.input.dont_care.store.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16b16a16_unorm.input.dont_care.store.clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32_sint.input.dont_care.store.self_dep_clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32_uint.input.dont_care.store.self_dep_clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32g32_sfloat.load.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32g32_uint.input.clear.store.self_dep_draw_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32g32b32a32_sfloat.input.load.dont_care.self_dep_clear'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32g32b32a32_sint.input.clear.dont_care.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r5g6b5_unorm_pack16.input.clear.dont_care.self_dep_clear_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r5g6b5_unorm_pack16.input.load.dont_care.self_dep_draw_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8_sint.input.clear.dont_care.self_dep_clear_draw_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8_uint.input.dont_care.store.clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8b8a8_sint.input.load.dont_care.clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8b8a8_snorm.dont_care.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8b8a8_unorm.input.load.dont_care.self_dep_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.x8_d24_unorm_pack32.input.clear.dont_care.self_dep_clear_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.depth_stencil_write_conditions.depth_demote_write_d24unorm_s8ui'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dithering.v1.depth_stencil.stencilLess_depthEqual_opGreater_r5g5b5a1_unorm_pack16'..
+  NotSupported (VK_EXT_legacy_dithering specVersion at 1 is required at vktRenderPassDitheringTests.cpp:318)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.fragment_density_map.1_view.render.divisible_density_size.1_sample.static_subsampled_2_2'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.fragment_density_map.1_view.render.non_divisible_density_size.8_samples.dynamic_subsampled_2_2'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment.3.230'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment.3.390'..
+  NotSupported (No compatible memory type found at vkMemUtil.cpp:949)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment.4.470'..
+  NotSupported (No compatible memory type found at vkMemUtil.cpp:949)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment.4.550'..
+  NotSupported (No compatible memory type found at vkMemUtil.cpp:949)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment.4.590'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment.8.710'..
+  NotSupported (No compatible memory type found at vkMemUtil.cpp:949)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment_allocation.input_output.36'..
+  NotSupported (No compatible memory type found at vkMemUtil.cpp:949)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment_allocation.input_output.72'..
+  NotSupported (No compatible memory type found at vkMemUtil.cpp:949)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment_allocation.input_output_chain.54'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a2b10g10r10_uint_pack32.dont_care.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a2b10g10r10_uint_pack32.input.dont_care.dont_care.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a2b10g10r10_uint_pack32.input.load.dont_care.draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8_unorm.input.clear.dont_care.self_dep_clear'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8_unorm.input.load.dont_care.self_dep_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8b8g8r8_sint_pack32.input.dont_care.dont_care.self_dep_clear_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8b8g8r8_unorm_pack32.input.clear.store.clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8b8g8r8_unorm_pack32.input.dont_care.store.self_dep_clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.b8g8r8a8_srgb.input.dont_care.store.self_dep_clear_draw_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.b8g8r8a8_unorm.input.clear.store.self_dep_clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.d24_unorm_s8_uint.input.dont_care.store.self_dep_draw_use_input_aspect_stencil_read_only'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.d32_sfloat_s8_uint.input.load.dont_care.clear_depth_read_only'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.d32_sfloat_s8_uint.input.load.store.clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16_sfloat.input.load.dont_care.clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16_snorm.input.dont_care.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16_sint.input.clear.dont_care.self_dep_clear_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16_sint.input.load.store.clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16_snorm.input.clear.dont_care.self_dep_draw_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16_unorm.input.clear.store.clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16_unorm.input.dont_care.store.self_dep_clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16b16a16_sfloat.input.clear.store.self_dep_clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16b16a16_sfloat.input.load.store.self_dep_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16b16a16_sint.input.dont_care.store.self_dep_clear_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16b16a16_unorm.input.dont_care.dont_care.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32_sint.input.dont_care.dont_care.self_dep_clear'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32_uint.input.load.dont_care.self_dep_clear_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32g32_uint.input.clear.dont_care.self_dep_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32g32_uint.input.load.store.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32g32b32a32_sint.input.clear.store.clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32g32b32a32_sint.input.dont_care.store.self_dep_clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32g32b32a32_sint.input.load.store.self_dep_clear_draw_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32g32b32a32_uint.input.clear.store.draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r5g6b5_unorm_pack16.input.load.store.self_dep_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8_snorm.input.load.dont_care.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8_uint.input.clear.store.self_dep_draw_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8_unorm.input.dont_care.dont_care.clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8_unorm.input.load.dont_care.self_dep_clear'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8_sint.input.clear.dont_care.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8_sint.input.dont_care.dont_care.draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8_snorm.input.clear.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8_uint.input.clear.dont_care.self_dep_clear_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8b8a8_sint.input.clear.dont_care.self_dep_clear_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8b8a8_snorm.input.clear.dont_care.self_dep_draw_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8b8a8_unorm.input.clear.store.self_dep_clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8b8a8_unorm.input.load.store.self_dep_draw_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.a8b8g8r8_snorm_pack32.max_attachments_8_samples_8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_3.a8b8g8r8_unorm_pack32.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_3.r16g16_snorm.samples_2_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_3.r32_sfloat.samples_2_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_3.r8_sint.samples_8_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_3.r8g8b8a8_sint.samples_8_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_3.r8g8b8a8_uint.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_6.r16_sint.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_6.r16g16_sfloat.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_6.r16g16b16a16_uint.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_6.r32_uint.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_6.r8_sint.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r16g16_sint.max_attachments_8_samples_2'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r16g16_unorm.max_attachments_4_samples_8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r16g16b16a16_sfloat.samples_4_resolve_level_4'..
+  Fail (Empty sample mask didn't produce correct pixel values)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r32g32_sfloat.max_attachments_16_samples_8'..
+  NotSupported (Required number of color attachments not supported. at vktRenderPassMultisampleResolveTests.cpp:3397)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r8g8_uint.samples_2_resolve_level_2'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r8g8b8a8_sint.compatibility_samples_2'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r8g8b8a8_snorm.samples_2_baseLayer1'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r8g8b8a8_srgb.samples_8_resolve_level_4'..
+  Fail (Full sample mask didn't produce correct pixel values)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.unused_clear_attachments.colorused_colorused_colorused_colorunused_depthstencil_d32s8_used'..
+  Fail (Attachment 0 with mismatched pixel (0, 0): expecting pixel value [1, 1, 1, 1] and found [0, 0, 0.501961, 0.74902])
+
+Test case 'dEQP-VK.robustness.buffer_access.compute.vec4_member_copy.r64_uint.oob_storage_read.range_1_byte'..
+  Fail (Invalid value(s) found)
+
+Test case 'dEQP-VK.robustness.buffer_access.through_pointers.graphics.reads.fragment.4B_in_memory_with_vec4_s64'..
+  Pass (All values OK)
+
+Test case 'dEQP-VK.robustness.descriptor_heap_buffer_access.vertex.texel_copy.r32g32b32a32_sfloat.oob_storage_read.range_1_texel'..
+  NotSupported (Requested core feature is not supported: vertexPipelineStoresAndAtomics at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.r32f.dontunroll.nonvolatile.storage_image.no_fmt_qual.img.samples_1.2d.comp_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktRobustnessExtsTests.cpp:737)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.r32i.unroll.nonvolatile.storage_image.fmt_qual.img.samples_1.1d_array.comp_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktRobustnessExtsTests.cpp:737)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.r32ui.dontunroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_1.cube_array.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.r64i.dontunroll.volatile.storage_image.no_fmt_qual.img.samples_1.cube.vert'..
+  NotSupported (VK_FORMAT_FEATURE_2_STORAGE_READ_WITHOUT_FORMAT_BIT is not supported at vktRobustnessExtsTests.cpp:600)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.r64ui.unroll.volatile.storage_image.fmt_qual.img.samples_1.3d.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.rg32f.unroll.nonvolatile.storage_image.no_fmt_qual.img.samples_4.2d.comp_compute'..
+  NotSupported (shaderStorageImageMultisample not supported at vktRobustnessExtsTests.cpp:685)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.rg32i.dontunroll.nonvolatile.storage_image.no_fmt_qual.img.samples_1.2d_array.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.rg32i.unroll.nonvolatile.storage_image.no_fmt_qual.img.samples_1.1d.rgen'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.rgba32ui.dontunroll.volatile.storage_image.no_fmt_qual.img.samples_1.1d.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.r32f.unroll.nonvolatile.storage_image.no_fmt_qual.img.samples_4.2d_array.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.r32ui.unroll.nonvolatile.storage_image.fmt_qual.img.samples_1.3d.rgen'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.rg32f.dontunroll.volatile.storage_image.no_fmt_qual.img.samples_1.2d.rgen'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.rg32f.unroll.volatile.storage_image.fmt_qual.img.samples_4.2d_array.comp_compute'..
+  NotSupported (shaderStorageImageMultisample not supported at vktRobustnessExtsTests.cpp:685)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.rg32i.dontunroll.volatile.storage_image.fmt_qual.img.samples_1.3d.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.rg32i.unroll.volatile.storage_image.fmt_qual.img.samples_1.1d_array.rgen'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.rgba32f.dontunroll.nonvolatile.storage_image.no_fmt_qual.img.samples_1.1d.rgen'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.rgba32ui.dontunroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_1.cube.comp_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktRobustnessExtsTests.cpp:737)
+
+Test case 'dEQP-VK.robustness.pipeline_robustness.image_robustness.bind.notemplate.rgba32f.dontunroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_1.2d_array.comp_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktRobustnessExtsTests.cpp:737)
+
+Test case 'dEQP-VK.robustness.pipeline_robustness.robustness2.long_vector.f16.w11.ssbo_dyn.len_260.comp.dont_unroll.readonly'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32f.dontunroll.nonvolatile.sampled_image.no_fmt_qual.null_descriptor.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32f.dontunroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_1.1d_array.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32f.dontunroll.nonvolatile.storage_texel_buffer.no_fmt_qual.len_256.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32f.dontunroll.nonvolatile.uniform_texel_buffer.no_fmt_qual.len_16.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32f.dontunroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_4.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32f.dontunroll.volatile.storage_texel_buffer.no_fmt_qual.len_12.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32f.unroll.volatile.storage_buffer.readonly.no_fmt_qual.len_32.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32i.dontunroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_4.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32i.dontunroll.volatile.storage_image.fmt_qual.img.samples_1.cube_array.comp'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32i.unroll.nonvolatile.storage_buffer.readonly.no_fmt_qual.len_39.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32i.unroll.nonvolatile.uniform_buffer.no_fmt_qual.len_4.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32ui.unroll.nonvolatile.storage_buffer_dynamic.readwrite.no_fmt_qual.len_256.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64i.dontunroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_4.2d_array.comp'..
+  NotSupported (VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:611)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64i.dontunroll.nonvolatile.storage_texel_buffer.no_fmt_qual.len_40.samples_1.1d.comp'..
+  NotSupported (VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:589)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64i.dontunroll.volatile.storage_image.fmt_qual.null_descriptor.samples_4.2d_array.frag'..
+  NotSupported (VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT is not supported at vktRobustnessExtsTests.cpp:621)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64i.unroll.nonvolatile.storage_texel_buffer.fmt_qual.len_520.samples_1.1d.comp'..
+  NotSupported (VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:589)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64ui.dontunroll.nonvolatile.storage_buffer.readonly.no_fmt_qual.len_8.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64ui.dontunroll.nonvolatile.storage_buffer_dynamic.readwrite.no_fmt_qual.len_62.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64ui.unroll.nonvolatile.sampled_image.no_fmt_qual.null_descriptor.samples_1.1d_array.rgen_compute'..
+  NotSupported (VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:611)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64ui.unroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_80.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32f.dontunroll.nonvolatile.storage_buffer.readonly.no_fmt_qual.len_41.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32f.dontunroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_39.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32f.dontunroll.volatile.storage_image.fmt_qual.img.samples_1.cube.comp'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32f.unroll.nonvolatile.storage_buffer.readwrite.no_fmt_qual.len_31.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32f.unroll.nonvolatile.uniform_texel_buffer.no_fmt_qual.len_41.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32i.dontunroll.volatile.storage_buffer_dynamic.readonly.no_fmt_qual.len_41.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32i.dontunroll.volatile.storage_image.no_fmt_qual.img.samples_1.cube.comp'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32i.unroll.nonvolatile.storage_buffer_dynamic.readonly.no_fmt_qual.len_33.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32i.unroll.nonvolatile.uniform_buffer.no_fmt_qual.len_39.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32i.unroll.volatile.storage_buffer.readonly.no_fmt_qual.len_4.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32i.unroll.volatile.storage_buffer_dynamic.readwrite.no_fmt_qual.len_31.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32ui.dontunroll.nonvolatile.storage_buffer.readonly.no_fmt_qual.len_32.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32ui.dontunroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32ui.dontunroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_260.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32ui.dontunroll.volatile.storage_buffer_dynamic.readwrite.no_fmt_qual.null_descriptor.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32ui.unroll.nonvolatile.storage_texel_buffer.fmt_qual.len_16.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32ui.unroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_8.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32f.dontunroll.volatile.storage_buffer.readonly.no_fmt_qual.len_256.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32f.dontunroll.volatile.storage_buffer_dynamic.readonly.no_fmt_qual.len_41.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32f.unroll.nonvolatile.storage_image.no_fmt_qual.img.samples_1.3d.frag'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32i.dontunroll.volatile.storage_buffer.readonly.no_fmt_qual.len_12.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32i.dontunroll.volatile.storage_image.no_fmt_qual.img.samples_1.1d_array.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32i.unroll.nonvolatile.storage_image.no_fmt_qual.img.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32ui.dontunroll.nonvolatile.storage_buffer_dynamic.readwrite.no_fmt_qual.len_4.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32ui.dontunroll.nonvolatile.uniform_texel_buffer.no_fmt_qual.null_descriptor.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.r32f.dontunroll.nonvolatile.storage_texel_buffer.no_fmt_qual.null_descriptor.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.r32f.unroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_1.1d_array.comp_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktRobustnessExtsTests.cpp:737)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.r32i.unroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_1.cube.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.r32ui.dontunroll.nonvolatile.sampled_image.no_fmt_qual.null_descriptor.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.r32ui.unroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_1.1d_array.rgen'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.rg32i.unroll.nonvolatile.sampled_image.no_fmt_qual.null_descriptor.samples_1.2d.rgen'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.rg32i.unroll.volatile.storage_image.fmt_qual.null_descriptor.samples_1.3d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.rg32ui.dontunroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_1.2d_array.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.rgba32f.unroll.nonvolatile.storage_buffer_dynamic.readonly.no_fmt_qual.null_descriptor.samples_1.1d.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.rgba32i.unroll.volatile.storage_texel_buffer.fmt_qual.null_descriptor.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32f.dontunroll.nonvolatile.uniform_texel_buffer.no_fmt_qual.len_12.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32f.unroll.volatile.storage_buffer.readonly.no_fmt_qual.len_33.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32f.unroll.volatile.storage_image.no_fmt_qual.img.samples_1.1d.comp'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32i.unroll.nonvolatile.storage_texel_buffer.no_fmt_qual.len_260.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32i.unroll.volatile.storage_buffer.readonly.no_fmt_qual.len_31.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32i.unroll.volatile.storage_texel_buffer.no_fmt_qual.len_8.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32ui.dontunroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_1.3d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32ui.dontunroll.nonvolatile.uniform_buffer.no_fmt_qual.len_41.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32ui.unroll.volatile.storage_image.fmt_qual.null_descriptor.samples_1.cube.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r64ui.dontunroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_1.1d_array.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32f.dontunroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_31.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32f.unroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_4.2d_array.comp'..
+  NotSupported (shaderStorageImageMultisample not supported at vktRobustnessExtsTests.cpp:685)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32f.unroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_8.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32i.dontunroll.nonvolatile.uniform_texel_buffer.no_fmt_qual.len_41.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32i.unroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_1.1d.frag'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32i.unroll.volatile.storage_buffer.readonly.no_fmt_qual.len_260.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32ui.dontunroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_4.2d_array.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32ui.dontunroll.nonvolatile.storage_image.fmt_qual.img.samples_1.1d.frag'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32ui.dontunroll.nonvolatile.storage_texel_buffer.no_fmt_qual.len_16.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32ui.dontunroll.volatile.storage_buffer.readonly.no_fmt_qual.len_41.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32ui.dontunroll.volatile.storage_image.no_fmt_qual.img.samples_1.cube.frag'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32f.unroll.volatile.storage_image.no_fmt_qual.img.samples_1.3d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32i.dontunroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_1.2d_array.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32i.unroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_1.2d_array.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32i.unroll.volatile.storage_buffer.readonly.no_fmt_qual.len_33.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32ui.dontunroll.nonvolatile.uniform_buffer.no_fmt_qual.len_256.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32ui.dontunroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_36.samples_1.1d.frag'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32ui.unroll.volatile.storage_buffer.readonly.no_fmt_qual.len_252.samples_1.1d.comp'..
+  NotSupported (robustBufferAccess2 not supported at vktRobustnessExtsTests.cpp:652)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.r32f.dontunroll.nonvolatile.storage_buffer.readwrite.no_fmt_qual.null_descriptor.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.r32f.dontunroll.volatile.storage_image.no_fmt_qual.null_descriptor.samples_4.2d_array.comp'..
+  NotSupported (shaderStorageImageMultisample not supported at vktRobustnessExtsTests.cpp:685)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.r32i.unroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_1.1d_array.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.r32ui.dontunroll.volatile.storage_image.fmt_qual.null_descriptor.samples_1.cube.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.r64i.unroll.nonvolatile.sampled_image.no_fmt_qual.null_descriptor.samples_1.1d_array.frag'..
+  NotSupported (VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:611)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.r64i.unroll.volatile.storage_image.no_fmt_qual.null_descriptor.samples_1.1d.comp'..
+  NotSupported (VK_FORMAT_FEATURE_2_STORAGE_READ_WITHOUT_FORMAT_BIT is not supported at vktRobustnessExtsTests.cpp:600)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.r64ui.dontunroll.nonvolatile.storage_texel_buffer.no_fmt_qual.null_descriptor.samples_1.1d.rgen_compute'..
+  NotSupported (VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:589)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.rg32ui.dontunroll.volatile.storage_buffer.readwrite.no_fmt_qual.null_descriptor.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.rgba32f.unroll.volatile.storage_image.fmt_qual.null_descriptor.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.rgba32ui.unroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_1.3d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.spirv_assembly.constant_data.basic.width_1_count_64_encode_decoration_force_spec_data_comp'..
+  Fail (Unexpected values in output buffer; check log for details -- at vktSpvAsmConstantDataTests.cpp:516)
+
+Test case 'dEQP-VK.spirv_assembly.constant_data.specialization.count_and_data.width_2_decl_64_actual_65_comp'..
+  Fail (Unexpected values in output buffer; check log for details -- at vktSpvAsmConstantDataTests.cpp:516)
+
+Test case 'dEQP-VK.spirv_assembly.constant_data.specialization.count_and_data.width_8_decl_128_actual_32766_comp'..
+  Fail (Unexpected values in output buffer; check log for details -- at vktSpvAsmConstantDataTests.cpp:516)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.amd_trinary_minmax.mid3.f32.vec3'..
+  NotSupported (VK_AMD_shader_trinary_minmax is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.16bit_storage.uniform_16_to_32_chainaccess.uniform_3_1_0_0_uint'..
+  Fail (Output does not match with expected results)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.bool.mixed_bitsize.b32b16b32b8'..
+  NotSupported (At least following requested feature is not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmComputeShaderCase.cpp:490)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.compute_shader_derivatives.mesh.derivative_value.fine.vec3_float32.quads.4_4_1'..
+  NotSupported (derivative operations in mesh and task shader are not supported at vktSpvAsmComputeShaderDerivativesTests.cpp:2880)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.convertstof.int64_to_float32'..
+  Fail (Output does not match with expected results)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float16.arithmetic_3.opvectortimesscalar'..
+  NotSupported (At least following requested feature is not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmComputeShaderCase.cpp:490)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float_controls.fp16.generated_args.denorm_nclamp_inf_flush_to_zero_nostorage'..
+  NotSupported (At least following requested feature is not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmComputeShaderCase.cpp:490)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float_controls.fp16.generated_args.tanh_denorm_flush_to_zero'..
+  NotSupported (At least following requested feature is not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmComputeShaderCase.cpp:490)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float_controls.fp16.input_args.rounding_rtz_conv_from_fp32_up'..
+  Fail (Output does not match with expected results)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float_controls.fp32.generated_args.denorm_sub_denorm_preserve'..
+  Fail (Output does not match with expected results)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float_controls.fp64.generated_args.denorm_nmax_denorm_preserve'..
+  NotSupported (At least following requested feature is not supported: shaderFloat64 at vktSpvAsmComputeShaderCase.cpp:490)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float_controls.fp64.input_args.denorm_out_prod_var_flush_to_zero'..
+  NotSupported (At least following requested feature is not supported: shaderFloat64 at vktSpvAsmComputeShaderCase.cpp:490)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float_controls2.fp16.input_args.uord_gt_testedWithout_NSZ_arg1_minusZero_arg2_one_res_zero_exec'..
+  NotSupported (At least following requested feature is not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmComputeShaderCase.cpp:490)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float_controls2.fp32.input_args.fma_testedWithout_NotNaN_arg1_nan_arg2_one_res_nan_deco'..
+  Pass (Output match with expected)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float_controls2.fp32.input_args.mul_testedWithout_NSZ_arg1_minusOne_arg2_zero_res_minusZero_deco'..
+  Fail (Output does not match with expected results)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.float_controls2.fp64.input_args.sqrt_testedWithout_NotInf_arg1_inf_arg2_one_res_inf_exec'..
+  NotSupported (At least following requested feature is not supported: shaderFloat64 at vktSpvAsmComputeShaderCase.cpp:490)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.opfma.fp32.scalar.rte.denorm_none.float_controls'..
+  Fail (Output doesn't match with expected)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.opfma.fp64.vec2.undef.denorm_flush.float_controls'..
+  NotSupported (At least following requested feature is not supported: shaderFloat64 at vktSpvAsmComputeShaderCase.cpp:490)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.opsdotaccsatkhr.limits_packed_uu_v4i8_out8'..
+  Pass (Output match with expected)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.opsdotaccsatkhr.small_su_v4i8_out8'..
+  Fail (Output doesn't match with expected)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.opudotkhr.all_su_v3i32_out32'..
+  Fail (Output doesn't match with expected)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.load_descriptor_indexing_v4int16_stride_no_bounds_load_non_writable'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.load_descriptor_indexing_v4int64_align_8_no_stride_no_bounds'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.load_v4int8_align_2_stride_no_bounds_load_non_writable'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.load_variable_pointers_descriptor_indexing_v4int32_stride_per_element_load_volatile'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.load_variable_pointers_v2int64_align_8_stride_no_bounds_load_non_writable'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.load_variable_pointers_v4int64_no_stride_no_bounds'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.store_descriptor_indexing_v4int32_no_stride_per_component_load_non_writable'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.store_descriptor_indexing_v4int8_align_2_stride_no_bounds_load_non_writable'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.store_v4int16_no_stride_no_bounds'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.store_v4int64_align_16_stride_no_bounds_load_non_writable'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.store_variable_pointers_v2int16_align_2_stride_no_bounds_load_non_writable'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.raw_access_chain.store_variable_pointers_v4int32_stride_no_bounds_load_volatile_load_coherent'..
+  NotSupported (VK_NV_raw_access_chains is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.untyped_pointers.vulkan_memory_model.type_punning.copy.from_untyped.op_copy_memory.vec2_int16_to_uint32'..
+  Fail (Output does not match with expected results)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.untyped_pointers.vulkan_memory_model.type_punning.load.uniform.vec2_uint32_to_uint64'..
+  Fail (Output does not match with expected results)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.compute.variable_pointers.64b_indexing.compute.reads_opselect_two_buffers'..
+  NotSupported (shader64BitIndexing not supported by this implementation at vktSpvAsmComputeShaderCase.cpp:500)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.16bit_storage.input_output_float_16_to_16.vector7_geom'..
+  NotSupported (Geometry not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3148)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.16bit_storage.input_output_float_64_to_16.scalar3_rtz_vert'..
+  NotSupported (At least following requested feature not supported: shaderFloat64 at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.16bit_storage.input_output_int_16_to_32.vector_uint0_frag'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.16bit_storage.uniform_int_16_to_32.uniform_vector_sint_frag'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.8bit_storage.push_constant_int_8_to_16.uint_scalar_const_idx_6_geom'..
+  NotSupported (Geometry not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3148)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.convertftos.float16_to_int8_minrtz_geom'..
+  NotSupported (Geometry not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3148)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.convertftos.float64_to_int8_m66rtz_geom'..
+  NotSupported (Geometry not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3148)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.execution_mode.depthless_3'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float16.arithmetic.opmatrixtimesvector4x4_vert'..
+  NotSupported (At least following requested feature not supported: vertexPipelineStoresAndAtomics at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float16.arithmetic_4.atanh_vert'..
+  NotSupported (At least following requested feature not supported: vertexPipelineStoresAndAtomics at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float16.logical.opfordgreaterthanequal_scalar_vert'..
+  NotSupported (At least following requested feature not supported: vertexPipelineStoresAndAtomics at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float16.opcompositeextract.v4f16_vert'..
+  NotSupported (At least following requested feature not supported: vertexPipelineStoresAndAtomics at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls.fp16.generated_args.denorm_fma_var_preserve_vert'..
+  NotSupported (At least following requested feature not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls.fp16.generated_args.denorm_out_prod_denorm_flush_to_zero_vert'..
+  NotSupported (At least following requested feature not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls.fp16.input_args.denorm_clamp_denorm_preserve_vert'..
+  NotSupported (At least following requested feature not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls.fp16.input_args.denorm_nclamp_inf_preserve_vert'..
+  NotSupported (At least following requested feature not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls.fp16.input_args.denorm_pow_var_flush_to_zero_nostorage_frag'..
+  NotSupported (At least following requested feature not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls.fp16.input_args.exp_denorm_flush_to_zero_vert'..
+  NotSupported (At least following requested feature not supported: ShaderFloat16Int8.shaderFloat16 at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls.fp32.generated_args.denorm_phi_nan_preserve_vert'..
+  Fail (Output does not match with expected result)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls.fp32.input_args.composite_zero_preserve_vert'..
+  Fail (Output does not match with expected result)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls.fp64.generated_args.denorm_mul_denorm_flush_to_zero_vert'..
+  NotSupported (At least following requested feature not supported: shaderFloat64 at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls.fp64.input_args.signed_zero_phi_var_preserve_vert'..
+  NotSupported (At least following requested feature not supported: shaderFloat64 at vktSpvAsmGraphicsShaderTestUtil.cpp:3218)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls2.fp32.input_args.atan2_testedWithout_NotInf_arg1_minusInf_arg2_inf_res_minusPiDiv4_deco_vert'..
+  Fail (Output doesn't match with expected)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls2.fp32.input_args.mmulv_testedWithout_NotNaN_arg1_nan_arg2_one_res_nan_exec_vert'..
+  Fail (Output doesn't match with expected)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.float_controls2.fp32.input_args.nmax_testedWithout_NotInf_arg1_inf_arg2_one_res_inf_deco_vert'..
+  Fail (Output doesn't match with expected)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.image_sampler.imagefetch.combined_image_sampler_separate_variables.optypeimage_mismatch.rgba16ui.depth_property.depth.shader_frag'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.image_sampler.imagefetch.sampled_image.optypeimage_mismatch.rgba8.depth_property.depth.shader_frag'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.image_sampler.imagesample.combined_image_sampler.optypeimage_mismatch.rgba8.depth_property.depth.shader_frag'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.image_sampler.imagesample.sampled_image.optypeimage_mismatch.rgba16i.depth_property.depth.shader_frag'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.image_sampler.imagesample.sampled_image.pass_image_to_function.depth_property.depth.shader_frag'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.indexing.input.struct.opaccesschain_u32_64bit_indexing_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.opmembername_abuse.f3str_x_utf8_illegal_frag'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.opquantize.spec_const_carry_bit_frag'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.opspecconstantop.shiftrightarithmetic_i64_tesse'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.variable_pointers.multi_buffer_read_only_graphics.opcopyobject_float_first_input_vert'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.variable_pointers.multi_buffer_read_only_graphics.opselect_matrices_first_input_vert'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.graphics.variable_pointers.single_buffer_read_only_graphics.opptraccesschain_outer_struct_first_input_vert'..
+  Fail (Upper left corner mismatch)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.maint9_vectorization.bit_field_s_extract.result_v16u-base_v16u-offset_s64i-count_s64i'..
+  Fail (Some results differ from the expected values; check log for details -- at vktSpvAsmMaint9VectorizationTests.cpp:1282)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.maint9_vectorization.bit_field_u_extract.result_s32i-base_s32i-offset_s8u-count_s64i'..
+  Fail (Some results differ from the expected values; check log for details -- at vktSpvAsmMaint9VectorizationTests.cpp:1282)
+
+Test case 'dEQP-VK.spirv_assembly.instruction.spirv1p4.opptrdiff.variable_pointers_vars_ssbo_diff'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.spirv_assembly.type.scalar.i16.constant_test_high_part_zero_tesse'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.scalar.i32.min_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.scalar.i8.bit_count_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.scalar.i8.bit_field_s_extract_offset64_count16_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.scalar.u16.div_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.scalar.u32.bit_field_s_extract_offset32_count8_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.scalar.u64.bit_field_u_extract_offset32_count32_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec1.i16.div_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec1.i32.sub_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec1.i8.shift_left_logical_shift8_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec1.u16.spec_constant_composite_initializer_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec12.i16.bitwise_or_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec12.i16.negate_test_high_part_zero_tesse'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec12.i16.shift_right_logical_shift32_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec12.i32.shift_right_arithmetic_shift64_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec12.i64.constant_null_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec12.i64.sign_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec12.u16.shift_right_logical_shift16_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec12.u32.spec_constant_composite_initializer_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec12.u8.ulessthanequal_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec2.i16.bit_field_u_extract_offset64_count8_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec2.i32.bit_field_s_extract_offset16_count8_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec2.i64.bit_field_s_extract_offset64_count32_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec2.i64.bitwise_or_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec2.i8.sub_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec2.u16.shift_right_logical_shift16_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec2.u32.find_msb_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec3.i32.bit_field_insert_offset16_count16_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec3.i32.bitwise_or_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec3.i64.slessthanequal_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec3.i8.rem_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec3.u32.not_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec4.i16.bit_field_s_extract_offset8_count64_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec4.i32.sign_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec4.i64.ulessthanequal_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec4.i8.shift_left_logical_shift8_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec4.u16.shift_left_logical_shift32_test_high_part_zero_tesse'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec4.u16.ugreaterthan_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec4.u64.bit_field_insert_offset32_count8_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec4.u64.inotequal_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec4.u8.bit_field_u_extract_offset8_count8_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec4.u8.shift_right_logical_shift64_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec8.i16.constant_null_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec8.i16.slessthan_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec8.i32.iequal_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec8.i64.ulessthanequal_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec8.u16.slessthan_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.spirv_assembly.type.vec8.u64.shift_right_logical_shift64_tessc'..
+  NotSupported (Tessellation not supported at vktSpvAsmGraphicsShaderTestUtil.cpp:3151)
+
+Test case 'dEQP-VK.ssbo.layout.2_level_array.scalar.row_major_mat4x3_comp_access'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.2_level_array.std140.column_major_mat4x2'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.2_level_array.std140.row_major_mat3x2'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.3_level_array.scalar.uvec3'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.3_level_unsized_array.std140.row_major_mat4x2'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.basic_unsized_array.scalar.column_major_mat2x3_comp_access_store_cols'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.basic_unsized_array_64b.std140.uvec3'..
+  NotSupported (shader64BitIndexing not supported by this implementation at vktSSBOLayoutCase.cpp:2793)
+
+Test case 'dEQP-VK.ssbo.layout.instance_array_basic_type.scalar.float16_t'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.random.16bit.basic_types.14'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.random.16bit.scalar.82'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.random.16bit.unsized_arrays.14'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.random.8bit.all_shared_buffer.12'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.random.8bit.vector_types.10'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.random.all_shared_buffer.33'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.random.basic_arrays.10'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.random.nested_structs_instance_arrays.10'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.random.relaxed.33'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.single_basic_array.scalar.bool'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.single_basic_array.std140.row_major_mat3x2_comp_access'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.single_basic_array.std430.row_major_mat2'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.single_basic_type.scalar.column_major_mediump_mat3x4_store_cols'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.single_basic_type.scalar.row_major_lowp_mat4_comp_access_store_cols'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.single_basic_type.std140.column_major_mediump_mat3x4'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.single_basic_type.std140.u16vec3'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.layout.single_basic_type.std430.column_major_lowp_mat2_store_cols'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.2_level_array.scalar.column_major_mat3x4'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.2_level_array.std140.column_major_mat2_store_cols'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.2_level_array.std140.mat2'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.2_level_array.std430.f16vec2'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.3_level_array.scalar.row_major_mat3x4_comp_access'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.3_level_unsized_array.std430.bvec3'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.3_level_unsized_array.std430.u16vec2'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.basic_unsized_array.std430.bvec2'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.instance_array_basic_type.scalar.row_major_mat2_store_cols'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.multi_nested_struct.per_block_buffer.scalar_instance_array_comp_access'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.random.16bit.all_shared_buffer.14'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.random.16bit.scalar_types.14'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.random.8bit.all_shared_buffer.35'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.random.all_shared_buffer.10'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.random.vector_types.0'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.single_basic_array.std140.column_major_mat2x3'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.single_basic_type.scalar.highp_mat3'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.single_basic_type.std140.highp_mat2'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.single_basic_type.std140.mediump_mat2'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.single_basic_type.std140.row_major_highp_mat4x3_comp_access_store_cols'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.phys.layout.single_nested_struct.per_block_buffer.std140_store_cols'..
+  Fail (Result comparison and counter values are incorrect)
+
+Test case 'dEQP-VK.ssbo.readonly.layout.basic_unsized_array.scalar.i8vec3'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.ssbo.readonly.layout.basic_unsized_array.scalar.row_major_mat4x3_comp_access'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.ssbo.readonly.layout.basic_unsized_array.std140.column_major_mat4x2'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.ssbo.readonly.layout.basic_unsized_array.std430.column_major_mat2x4_store_cols'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.ssbo.readonly.layout.single_basic_type.scalar.highp_uvec3'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.ssbo.readonly.layout.single_basic_type.std140.column_major_highp_mat4_comp_access'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.ssbo.readonly.layout.single_basic_type.std140.column_major_mediump_mat2_store_cols'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.ssbo.readonly.layout.single_basic_type.std140.row_major_mediump_mat3x4'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.ssbo.readonly.layout.single_basic_type.std430.highp_mat3x4'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.ssbo.readonly.layout.single_basic_type.std430.mediump_mat3x4'..
+  Fail (Counter value incorrect)
+
+Test case 'dEQP-VK.subgroups.arithmetic.compute.subgroupand_u16vec2'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.subgroups.arithmetic.compute.subgroupinclusivemax_vec8_float'..
+  NotSupported (longVector not supported at vktSubgroupsTestsUtils.cpp:1771)
+
+Test case 'dEQP-VK.subgroups.arithmetic.compute.subgroupmax_i8vec2'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.subgroups.arithmetic.compute.subgroupor_bool'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.subgroups.arithmetic.framebuffer.subgroupinclusiveadd_u16vec2_geometry'..
+  NotSupported (Subgroup support is not available for test shader stage(s) at vktSubgroupsTestsUtils.cpp:4164)
+
+Test case 'dEQP-VK.subgroups.arithmetic.framebuffer.subgroupinclusivemax_double_geometry'..
+  NotSupported (Device does not support the specified format in subgroup operations at vktSubgroupsArithmeticTests.cpp:288)
+
+Test case 'dEQP-VK.subgroups.arithmetic.framebuffer.subgroupinclusivemax_uint_tess_eval'..
+  NotSupported (Subgroup support is not available for test shader stage(s) at vktSubgroupsTestsUtils.cpp:4164)
+
+Test case 'dEQP-VK.subgroups.arithmetic.framebuffer.subgroupmax_vec8_float16_t_geometry'..
+  NotSupported (longVector not supported at vktSubgroupsTestsUtils.cpp:1771)
+
+Test case 'dEQP-VK.subgroups.arithmetic.framebuffer.subgroupor_uint64_t_geometry'..
+  NotSupported (Subgroup support is not available for test shader stage(s) at vktSubgroupsTestsUtils.cpp:4164)
+
+Test case 'dEQP-VK.subgroups.arithmetic.graphics.subgroupinclusivemin_vec8_int8_t'..
+  NotSupported (longVector not supported at vktSubgroupsTestsUtils.cpp:1771)
+
+Test case 'dEQP-VK.subgroups.arithmetic.graphics.subgroupmax_double'..
+  NotSupported (Device does not support the specified format in subgroup operations at vktSubgroupsArithmeticTests.cpp:288)
+
+Test case 'dEQP-VK.subgroups.arithmetic.mesh.subgroupand_uint8_t_mesh_requiredsubgroupsize'..
+  NotSupported (Required subgroup size is not supported for shader stage at vktSubgroupsArithmeticTests.cpp:320)
+
+Test case 'dEQP-VK.subgroups.arithmetic.mesh.subgroupinclusiveadd_f16vec4_mesh_requiredsubgroupsize'..
+  NotSupported (Device does not support the specified format in subgroup operations at vktSubgroupsArithmeticTests.cpp:288)
+
+Test case 'dEQP-VK.subgroups.arithmetic.mesh.subgroupinclusivemul_int_mesh_requiredsubgroupsize'..
+  NotSupported (Required subgroup size is not supported for shader stage at vktSubgroupsArithmeticTests.cpp:320)
+
+Test case 'dEQP-VK.subgroups.arithmetic.mesh.subgroupinclusiveor_vec8_uint16_t_mesh_requiredsubgroupsize'..
+  NotSupported (longVector not supported at vktSubgroupsTestsUtils.cpp:1771)
+
+Test case 'dEQP-VK.subgroups.arithmetic.mesh.subgroupinclusivexor_uvec2_task_requiredsubgroupsize'..
+  NotSupported (Required subgroup size is not supported for shader stage at vktSubgroupsArithmeticTests.cpp:320)
+
+Test case 'dEQP-VK.subgroups.ballot_broadcast.compute.subgroupbroadcast_nonconst_f16vec2_requiredsubgroupsize64'..
+  NotSupported (Device does not support the specified format in subgroup operations at vktSubgroupsBallotBroadcastTests.cpp:273)
+
+Test case 'dEQP-VK.subgroups.ballot_broadcast.compute.subgroupbroadcast_uvec4_requiredsubgroupsize2'..
+  NotSupported (Unsupported subgroup size at vktSubgroupsBallotBroadcastTests.cpp:318)
+
+Test case 'dEQP-VK.subgroups.ballot_broadcast.ext_shader_subgroup_ballot.mesh.subgroupbroadcast_uint_requiredsubgroupsize16_task'..
+  NotSupported (Required subgroup size is not supported for shader stage at vktSubgroupsBallotBroadcastTests.cpp:322)
+
+Test case 'dEQP-VK.subgroups.ballot_broadcast.framebuffer.subgroupbroadcast_i8vec3tess_eval'..
+  NotSupported (Subgroup support is not available for test shader stage(s) at vktSubgroupsTestsUtils.cpp:4164)
+
+Test case 'dEQP-VK.subgroups.ballot_broadcast.graphics.subgroupbroadcast_vec8_int'..
+  NotSupported (longVector not supported at vktSubgroupsTestsUtils.cpp:1771)
+
+Test case 'dEQP-VK.subgroups.ballot_broadcast.mesh.subgroupbroadcast_float_requiredsubgroupsize8_task'..
+  NotSupported (Unsupported subgroup size at vktSubgroupsBallotBroadcastTests.cpp:318)
+
+Test case 'dEQP-VK.subgroups.ballot_broadcast.mesh.subgroupbroadcast_nonconst_f16vec2_requiredsubgroupsize8_task'..
+  NotSupported (Device does not support the specified format in subgroup operations at vktSubgroupsBallotBroadcastTests.cpp:273)
+
+Test case 'dEQP-VK.subgroups.ballot_other.compute.subgroupinverseballot_requiredsubgroupsize'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.subgroups.clustered.compute.subgroupclusteredadd_u8vec2_requiredsubgroupsize'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.subgroups.clustered.compute.subgroupclusteredmax_f16vec4_requiredsubgroupsize'..
+  NotSupported (Device does not support the specified format in subgroup operations at vktSubgroupsClusteredTests.cpp:197)
+
+Test case 'dEQP-VK.subgroups.clustered.framebuffer.subgroupclusteredmul_dvec4_tess_control'..
+  NotSupported (Device does not support the specified format in subgroup operations at vktSubgroupsClusteredTests.cpp:197)
+
+Test case 'dEQP-VK.subgroups.clustered.graphics.subgroupclusteredmin_u64vec2'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.subgroups.clustered.mesh.subgroupclusteredadd_u8vec3_mesh'..
+  NotSupported (VK_EXT_mesh_shader is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.subgroups.clustered.mesh.subgroupclusteredmax_float16_t_mesh'..
+  NotSupported (Device does not support the specified format in subgroup operations at vktSubgroupsClusteredTests.cpp:197)
+
+Test case 'dEQP-VK.subgroups.clustered.mesh.subgroupclusteredmax_vec8_double_requiredsubgroupsize_task'..
+  NotSupported (longVector not supported at vktSubgroupsTestsUtils.cpp:1771)
+
+Test case 'dEQP-VK.subgroups.clustered.mesh.subgroupclusteredmul_i16vec2_requiredsubgroupsize_task'..
+  NotSupported (Required subgroup size is not supported for shader stage at vktSubgroupsClusteredTests.cpp:229)
+
+Test case 'dEQP-VK.subgroups.clustered.mesh.subgroupclusteredmul_vec8_int16_t_mesh'..
+  NotSupported (longVector not supported at vktSubgroupsTestsUtils.cpp:1771)
+
+Test case 'dEQP-VK.subgroups.clustered.ray_tracing.subgroupclusteredmin_float'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.subgroups.partitioned.compute.subgroupexclusiveadd_i8vec3_requiredsubgroupsize'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.compute.subgroupinclusivexor_u8vec2_requiredsubgroupsize'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.compute.subgroupmin_dvec2_requiredsubgroupsize'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.framebuffer.subgroupadd_i64vec3_tess_control'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.framebuffer.subgroupexclusiveadd_u16vec2_vertex'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.framebuffer.subgroupinclusiveand_u8vec4_tess_control'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.framebuffer.subgroupinclusivemul_ivec3_tess_control'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.framebuffer.subgroupmin_i16vec3_vertex'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.graphics.subgroupexclusivemin_uvec2'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.graphics.subgroupexclusivexor_uvec2'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.mesh.subgroupadd_u8vec3_mesh'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.mesh.subgroupexclusiveand_u8vec3_mesh'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.mesh.subgroupexclusivemul_ivec2_mesh'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.mesh.subgroupexclusiveor_i16vec2_requiredsubgroupsize_task'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.mesh.subgroupinclusiveadd_u16vec4_mesh'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.partitioned.mesh.subgroupor_uint_mesh'..
+  NotSupported (Device does not support subgroup partitioned operations at vktSubgroupsPartitionedTests.cpp:341)
+
+Test case 'dEQP-VK.subgroups.quad.framebuffer.subgroupquadbroadcast_nonconst_dvec4_tess_eval'..
+  NotSupported (Device does not support subgroup quad operations in this shader stage at vktSubgroupsQuadTests.cpp:220)
+
+Test case 'dEQP-VK.subgroups.quad.framebuffer.subgroupquadbroadcast_vec8_float_tess_eval'..
+  NotSupported (Device does not support subgroup quad operations in this shader stage at vktSubgroupsQuadTests.cpp:220)
+
+Test case 'dEQP-VK.subgroups.quad.mesh.subgroupquadbroadcast_nonconst_dvec4_requiredsubgroupsize_task'..
+  NotSupported (Device does not support subgroup quad operations in this shader stage at vktSubgroupsQuadTests.cpp:220)
+
+Test case 'dEQP-VK.subgroups.quad.mesh.subgroupquadbroadcast_vec8_float_requiredsubgroupsize_task'..
+  NotSupported (Device does not support subgroup quad operations in this shader stage at vktSubgroupsQuadTests.cpp:220)
+
+Test case 'dEQP-VK.subgroups.quad.mesh.subgroupquadswapvertical_i8vec4_requiredsubgroupsize_task'..
+  NotSupported (Device does not support subgroup quad operations in this shader stage at vktSubgroupsQuadTests.cpp:220)
+
+Test case 'dEQP-VK.subgroups.shuffle.compute.subgroupclusteredrotate_bool_dynamically_uniform_requiredsubgroupsize'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.subgroups.shuffle.compute.subgroupshuffledown_int_dynamically_uniform'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.subgroups.shuffle.framebuffer.subgroupshuffledown_u8vec2_constant_vertex'..
+  NotSupported (Subgroup support is not available for test shader stage(s) at vktSubgroupsTestsUtils.cpp:4164)
+
+Test case 'dEQP-VK.subgroups.shuffle.framebuffer.subgroupshuffleup_float_tess_control'..
+  NotSupported (Subgroup support is not available for test shader stage(s) at vktSubgroupsTestsUtils.cpp:4164)
+
+Test case 'dEQP-VK.subgroups.shuffle.framebuffer.subgroupshufflexor_uint8_t_constant_vertex'..
+  NotSupported (Subgroup support is not available for test shader stage(s) at vktSubgroupsTestsUtils.cpp:4164)
+
+Test case 'dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_float'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.subgroups.shuffle.mesh.subgroupclusteredrotate_i16vec4_constant_task'..
+  NotSupported (VK_EXT_mesh_shader is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.subgroups.shuffle.mesh.subgrouprotate_vec8_double_constant_requiredsubgroupsize_mesh'..
+  NotSupported (longVector not supported at vktSubgroupsTestsUtils.cpp:1771)
+
+Test case 'dEQP-VK.subgroups.shuffle.mesh.subgroupshuffledown_f16vec4_constant_task'..
+  NotSupported (Device does not support the specified format in subgroup operations at vktSubgroupsShuffleTests.cpp:426)
+
+Test case 'dEQP-VK.subgroups.shuffle.mesh.subgroupshuffleup_u8vec4_requiredsubgroupsize_mesh'..
+  NotSupported (Required subgroup size is not supported for shader stage at vktSubgroupsShuffleTests.cpp:458)
+
+Test case 'dEQP-VK.subgroups.shuffle.mesh.subgroupshuffleup_vec8_float16_t_constant_task'..
+  NotSupported (longVector not supported at vktSubgroupsTestsUtils.cpp:1771)
+
+Test case 'dEQP-VK.subgroups.shuffle.mesh.subgroupshufflexor_bvec3_requiredsubgroupsize_mesh'..
+  NotSupported (Required subgroup size is not supported for shader stage at vktSubgroupsShuffleTests.cpp:458)
+
+Test case 'dEQP-VK.subgroups.shuffle.mesh.subgroupshufflexor_ivec3_requiredsubgroupsize_mesh'..
+  NotSupported (Required subgroup size is not supported for shader stage at vktSubgroupsShuffleTests.cpp:458)
+
+Test case 'dEQP-VK.subgroups.shuffle.mesh.subgroupshufflexor_uint8_t_constant_task'..
+  NotSupported (VK_EXT_mesh_shader is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.subgroups.shuffle.mesh.subgroupshufflexor_vec8_int16_t_requiredsubgroupsize_mesh'..
+  NotSupported (longVector not supported at vktSubgroupsTestsUtils.cpp:1771)
+
+Test case 'dEQP-VK.subgroups.vote.compute.subgroupallequal_i64vec2'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.subgroups.vote.frag_helper.subgroupallequal_int64_t_fragment'..
+  Fail (Failed!)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_blit_image_read_image_compute.image_128x128_r32g32b32a32_sfloat_timeline_semaphore_zircon_handle'..
+  NotSupported (VK_FUCHSIA_external_semaphore is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_blit_image_read_image_tess_control.image_128x128_r32g32b32a32_sfloat_binary_semaphore_fence_fd'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_clear_attachments_read_copy_image.image_128x128_r16_uint_binary_semaphore_zircon_handle'..
+  NotSupported (VK_FUCHSIA_external_semaphore is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_copy_buffer_to_image_read_copy_image_to_buffer.image_128x128_r8g8b8a8_unorm_binary_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_copy_image_to_buffer_read_ssbo_fragment.buffer_16384_timeline_semaphore_win32'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_draw_indexed_indirect_read_blit_image.image_128x128_r32g32b32a32_sfloat_binary_semaphore_dma_buf'..
+  NotSupported (Image format not supported at vktSynchronizationCrossInstanceSharingTests.cpp:1094)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_draw_indexed_indirect_read_image_fragment.image_128x128_r8g8b8a8_unorm_binary_semaphore_win32'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_draw_indexed_read_copy_image.image_128x128_r16g16b16a16_uint_timeline_semaphore_dma_buf'..
+  NotSupported (Image format not supported at vktSynchronizationCrossInstanceSharingTests.cpp:1094)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_draw_read_image_tess_eval.image_128x128_r32g32b32a32_sfloat_timeline_semaphore_zircon_handle'..
+  NotSupported (VK_FUCHSIA_external_semaphore is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_image_compute_read_image_compute.image_128x128_r32g32b32a32_sfloat_binary_semaphore_win32'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_image_fragment_read_image_fragment.image_128x128_r16_uint_binary_semaphore_fd'..
+  ResourceError (vkd.getMemoryFdKHR(device, &info, &fd): VK_ERROR_OUT_OF_DEVICE_MEMORY at vktExternalMemoryUtil.cpp:594)
+
+DONE!
+
+Test run totals:
+  Passed:        32/541 (5.9%)
+  Failed:        210/541 (38.8%)
+  Not supported: 299/541 (55.3%)
+  Warnings:      0/541 (0.0%)
+  Waived:        0/541 (0.0%)
+Test run was ABORTED!
+stderr:
+-------
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+DRM_SHIM: unhandled core DRM ioctl 0x2D (0xc00c642d)
+MESA: error: drmPrimeHandleToFD() failed (err=2)

@@ -1,0 +1,2 @@
+./system/build.prop
+./system/etc/NOTICE.xml.gz

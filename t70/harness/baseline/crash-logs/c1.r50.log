@@ -1,0 +1,1756 @@
+command: cd "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" && DEQP_RUNNER_THREAD="3" LD_PRELOAD="/home/builder/src/wt/mesa-feat/wt/integration-2/build/src/panfrost/drm-shim/libpanfrost_noop_drm_shim.so" MESA_DEBUG="silent" "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan/deqp-vk" "--deqp-archive-dir=/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" "--deqp-log-images=disable" "--deqp-log-shader-sources=disable" "--deqp-caselist-file=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c1.r50.caselist.txt" "--deqp-log-filename=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c1.r50.qpa" "--deqp-log-flush=disable" "--deqp-shadercache-filename=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/deqp-t3.shader_cache" "--deqp-shadercache-truncate=disable"
+pid: 3234232
+exit status: signal: 9 (SIGKILL)
+runtime: 121.0s
+stdout:
+-------
+Writing test log into /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c1.r50.qpa
+dEQP Core vulkan-cts-1.4.7.1-0-g0d18b347943e5e843529a05c95220e27fe30c538 (0x0d18b347) starting..
+  target implementation = 'Default'
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.discard_no_early_fragment_tests_stencil'..
+Rendered color image is not correct  Fail (Rendered stencil value [ 0, 0, 0] is not correct: 0 != 1 at vktFragmentOperationsEarlyFragmentTests.cpp:966)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.samplemask_early_fragment_tests_depth_samples_16'..
+Rendered color image is not correct  Fail (Value out of range)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.samplemask_no_early_fragment_tests_depth_samples_8'..
+Rendered color image is not correct  Fail (Rendered depth value [ 0, 0, 0] is not correct: 0 != 0.5f at vktFragmentOperationsEarlyFragmentTests.cpp:1725)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_invocations.primary.64bits_dstoffset_cmdcopyquerypoolresults_triangle_fan_clear_color_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_invocations.secondary.32bits_cmdcopyquerypoolresults_point_list_clear_depth_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_invocations.secondary.32bits_line_strip_with_adjacency_clear_depth_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_invocations.secondary.64bits_cmdcopyquerypoolresults_point_list_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_invocations.secondary_inherited.32bits_dstoffset_cmdcopyquerypoolresults_triangle_list_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_primitives.cull_front_and_back.32bits_cmdcopyquerypoolresults_patch_list_clear_color_tessellation'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_primitives.primary.32bits_cmdcopyquerypoolresults_line_strip_with_adjacency_with_no_color_attachments_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_primitives.primary.64bits_cmdcopyquerypoolresults_line_list_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_primitives.secondary.64bits_cmdcopyquerypoolresults_line_strip_with_adjacency_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_primitives.secondary.64bits_triangle_list_with_adjacency_clear_depth_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.clipping_primitives.secondary_inherited.64bits_dstoffset_cmdcopyquerypoolresults_triangle_list_with_adjacency_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.geometry_shader_invocations.primary.32bits_triangle_strip'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.geometry_shader_invocations.primary.64bits_cmdcopyquerypoolresults_triangle_strip'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.geometry_shader_invocations.secondary.64bits_line_list_clear_depth'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_invocations.primary.64bits_dstoffset_cmdcopyquerypoolresults_triangle_strip_with_adjacency_clear_depth_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_invocations.primary.64bits_patch_list_clear_color_tessellation'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_invocations.secondary.32bits_cmdcopyquerypoolresults_patch_list_clear_color_tessellation'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_invocations.secondary.32bits_cmdcopyquerypoolresults_triangle_strip_with_adjacency_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_invocations.secondary.64bits_cmdcopyquerypoolresults_patch_list_clear_depth_tessellation'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_invocations.secondary.64bits_triangle_strip_clear_color_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_invocations.secondary_inherited.64bits_cmdcopyquerypoolresults_line_list_with_adjacency_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_invocations.secondary_inherited.64bits_dstoffset_cmdcopyquerypoolresults_triangle_strip_with_adjacency_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_primitives.primary.32bits_cmdcopyquerypoolresults_triangle_list_clear_color_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_primitives.primary.64bits_dstoffset_cmdcopyquerypoolresults_triangle_list_with_adjacency_clear_depth_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_primitives.secondary.32bits_cmdcopyquerypoolresults_line_list_with_adjacency_clear_depth_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_primitives.secondary.32bits_cmdcopyquerypoolresults_triangle_list_with_adjacency_clear_color_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_primitives.secondary.32bits_dstoffset_cmdcopyquerypoolresults_triangle_strip_with_adjacency_clear_depth_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_primitives.secondary.32bits_triangle_fan_clear_color_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_primitives.secondary.64bits_cmdcopyquerypoolresults_triangle_list_with_adjacency_clear_depth_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.clipping_primitives.secondary.64bits_triangle_fan_clear_depth_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.compute_shader_invocations.32bits_cmdcopyquerypoolresults_primary'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.fragment_shader_invocations.primary.32bits_cmdcopyquerypoolresults_line_strip'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.fragment_shader_invocations.primary.32bits_line_strip'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.fragment_shader_invocations.secondary.64bits_dstoffset_cmdcopyquerypoolresults_point_list'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.geometry_shader_invocations.primary.32bits_cmdcopyquerypoolresults_line_list_with_adjacency_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.geometry_shader_invocations.primary.32bits_dstoffset_cmdcopyquerypoolresults_line_list_with_adjacency_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.geometry_shader_invocations.secondary.32bits_cmdcopyquerypoolresults_line_list_with_adjacency_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.geometry_shader_invocations.secondary.32bits_triangle_strip'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.geometry_shader_primitives.primary.32bits_cmdcopyquerypoolresults_line_list_with_adjacency_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.geometry_shader_primitives.secondary.32bits_dstoffset_cmdcopyquerypoolresults_point_list_clear_depth'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.geometry_shader_primitives.secondary.64bits_point_list_clear_depth'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.input_assembly_primitives.primary.64bits_dstoffset_cmdcopyquerypoolresults_line_strip'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.input_assembly_primitives.primary.64bits_triangle_strip'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.input_assembly_vertices.32bits_cmdcopyquerypoolresults_secondary_inherited_triangle_strip_restart'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.tes_evaluation_shader_invocations.64bits_cmdcopyquerypoolresults_tes_evaluation_shader_invocations_secondary_inherited'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.vertex_shader_invocations.primary.32bits_dstoffset_cmdcopyquerypoolresults_triangle_fan_clear_depth'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.host_query_reset.vertex_shader_invocations.secondary.32bits_line_list_clear_depth'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.input_assembly_primitives.primary.32bits_cmdcopyquerypoolresults_patch_list_v16_p2_with_no_color_attachments'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.input_assembly_primitives.primary.32bits_cmdcopyquerypoolresults_triangle_strip'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.input_assembly_primitives.primary.64bits_cmdcopyquerypoolresults_point_list_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_after_copy.clipping_primitives.primary.32bits_cmdcopyquerypoolresults_line_strip_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_after_copy.clipping_primitives.primary.32bits_cmdcopyquerypoolresults_triangle_list_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_after_copy.clipping_primitives.primary.32bits_dstoffset_cmdcopyquerypoolresults_triangle_fan_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_after_copy.clipping_primitives.primary.64bits_dstoffset_cmdcopyquerypoolresults_patch_list_tessellation'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_after_copy.clipping_primitives.secondary_inherited.32bits_cmdcopyquerypoolresults_line_strip_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_after_copy.clipping_primitives.secondary_inherited.64bits_dstoffset_cmdcopyquerypoolresults_triangle_strip_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_after_copy.fragment_shader_invocations.secondary.32bits_dstoffset_cmdcopyquerypoolresults_line_list_with_adjacency'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_after_copy.geometry_shader_primitives.primary.64bits_dstoffset_cmdcopyquerypoolresults_line_strip_with_adjacency'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_after_copy.input_assembly_vertices.32bits_cmdcopyquerypoolresults_secondary_line_strip_restart'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_invocations.primary.32bits_dstoffset_cmdcopyquerypoolresults_line_list_with_adjacency_with_no_color_attachments_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_invocations.primary.32bits_point_list_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_invocations.primary.64bits_cmdcopyquerypoolresults_triangle_strip_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_invocations.primary.64bits_line_strip_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_primitives.primary.32bits_cmdcopyquerypoolresults_triangle_strip_with_adjacency_with_no_color_attachments_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_primitives.primary.32bits_line_strip_with_adjacency_with_no_color_attachments_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_primitives.primary.64bits_dstoffset_cmdcopyquerypoolresults_line_list_with_adjacency_with_no_color_attachments_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_primitives.primary.64bits_dstoffset_cmdcopyquerypoolresults_triangle_fan_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_primitives.primary.64bits_triangle_strip_with_adjacency_with_no_color_attachments_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_primitives.secondary.32bits_dstoffset_cmdcopyquerypoolresults_triangle_list_with_adjacency_clear_depth_geometry'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.clipping_primitives.secondary.32bits_patch_list_clear_color_tessellation'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.compute_shader_invocations.64bits_dstoffset_cmdcopyquerypoolresults_secondary_cq'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.fragment_shader_invocations.secondary.64bits_cmdcopyquerypoolresults_line_list_with_adjacency'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.fragment_shader_invocations.secondary_inherited.32bits_dstoffset_cmdcopyquerypoolresults_line_list_with_adjacency'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.geometry_shader_invocations.primary.64bits_cmdcopyquerypoolresults_triangle_list_with_no_color_attachments'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.geometry_shader_invocations.primary.64bits_dstoffset_cmdcopyquerypoolresults_triangle_list_with_no_color_attachments'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.geometry_shader_primitives.primary.32bits_cmdcopyquerypoolresults_triangle_list_with_no_color_attachments'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.geometry_shader_primitives.primary.64bits_dstoffset_cmdcopyquerypoolresults_triangle_list_with_no_color_attachments'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.geometry_shader_primitives.secondary.32bits_line_strip_with_adjacency_clear_depth'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.geometry_shader_primitives.secondary.64bits_cmdcopyquerypoolresults_triangle_list_with_adjacency'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.geometry_shader_primitives.secondary.64bits_line_list_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.input_assembly_primitives.primary.64bits_cmdcopyquerypoolresults_line_list_with_adjacency_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.input_assembly_vertices.32bits_dstoffset_cmdcopyquerypoolresults_secondary_triangle_fan_restart'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.reset_before_copy.vertex_shader_invocations.secondary_inherited.32bits_triangle_strip_with_adjacency'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.tes_control_patches.64bits_cmdcopyquerypoolresults_tes_control_patches_triangles'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.tes_evaluation_shader_invocations.32bits_cmdcopyquerypoolresults_tes_evaluation_shader_invocations_triangles_point_mode'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.vertex_only.input_assembly_primitives.primary.32bits_triangle_strip_with_no_color_attachments'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.vertex_only.input_assembly_primitives.primary.64bits_cmdcopyquerypoolresults_triangle_strip_with_adjacency'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.vertex_only.input_assembly_primitives.secondary.64bits_cmdcopyquerypoolresults_point_list_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.vertex_only.vertex_shader_invocations.primary.32bits_dstoffset_cmdcopyquerypoolresults_triangle_list_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.vertex_only.vertex_shader_invocations.primary.32bits_triangle_list_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.vertex_only.vertex_shader_invocations.primary.64bits_cmdcopyquerypoolresults_triangle_list_clear_color'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.query_pool.statistics_query.vertex_only.vertex_shader_invocations.secondary.64bits_cmdcopyquerypoolresults_triangle_fan'..
+  NotSupported (Pipeline statistics queries are not supported at vktQueryPoolStatisticsTests.cpp:510)
+
+Test case 'dEQP-VK.rasterization.conservative.overestimate.samples_1.triangles.degenerate.min'..
+  NotSupported (VK_EXT_conservative_rasterization is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.rasterization.conservative.overestimate.samples_2.lines.normal.0_25'..
+  NotSupported (VK_EXT_conservative_rasterization is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.float_exact.constant.constant_depth_0_3125.target_bias_0_0625.dynamic_set_2_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.float_exact.constant.constant_depth_0_625.target_bias_0_125.static_clamp_to_half'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.float_inexact.constant.constant_depth_0_125.target_bias_0_25.dynamic_set_2_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.float_inexact.constant.constant_depth_0_25.target_bias_0_125.dynamic_set_2_no_effective_clamp'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.force_unorm_exact.constant.constant_depth_0_625.target_bias_0_125.static_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.force_unorm_inexact.constant.constant_depth_0_125.target_bias_0_25.static_no_clamp_secondary_cmd_buffer'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.force_unorm_inexact.constant.constant_depth_0_3125.target_bias_0_25.static_no_effective_clamp'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.force_unorm_inexact.constant.constant_depth_close_to_0_5.target_bias_0_125.static_no_effective_clamp'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.format_exact.constant.constant_depth_0_125.target_bias_0_125.static_no_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.format_exact.constant.constant_depth_0_3125.target_bias_0_125.static_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.format_exact.constant.constant_depth_close_to_0_5.target_bias_0_0625.dynamic_set_2_clamp_to_half'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.format_inexact.constant.constant_depth_close_to_0_5.target_bias_0_0625.dynamic_set_2_no_clamp_secondary_cmd_buffer'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.format_inexact.slope.slope_depth_1_0.target_bias_0_25.static_no_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm.no_repr_info.constant.constant_depth_0_625.target_bias_0_125.static_no_effective_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm_s8_uint.float_exact.constant.constant_depth_close_to_0_5.target_bias_0_125.dynamic_set_2_no_effective_clamp'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm_s8_uint.force_unorm_exact.constant.constant_depth_0_625.target_bias_0_0625.static_no_clamp'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm_s8_uint.force_unorm_inexact.constant.constant_depth_0_3125.target_bias_0_125.static_no_clamp_secondary_cmd_buffer'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm_s8_uint.format_exact.constant.constant_depth_0_125.target_bias_0_0625.dynamic_set_2_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (d16_unorm_s8_uint not supported at vktRasterizationDepthBiasControlTests.cpp:350)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm_s8_uint.format_inexact.constant.constant_depth_0_25.target_bias_0_125.static_no_clamp_secondary_cmd_buffer'..
+  NotSupported (d16_unorm_s8_uint not supported at vktRasterizationDepthBiasControlTests.cpp:350)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d16_unorm_s8_uint.no_repr_info.constant.constant_depth_close_to_0_5.target_bias_0_25.static_no_clamp'..
+  NotSupported (d16_unorm_s8_uint not supported at vktRasterizationDepthBiasControlTests.cpp:350)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.float_exact.constant.constant_depth_0_125.target_bias_0_125.static_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.float_exact.constant.constant_depth_0_25.target_bias_0_0625.static_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.float_exact.constant.constant_depth_0_25.target_bias_0_25.static_no_effective_clamp'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.float_exact.constant.constant_depth_0_625.target_bias_0_125.dynamic_set_2_no_clamp'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.float_exact.constant.constant_depth_close_to_0_5.target_bias_0_25.dynamic_set_2_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.force_unorm_exact.constant.constant_depth_0_125.target_bias_0_0625.dynamic_set_2_clamp_to_half'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.force_unorm_exact.constant.constant_depth_0_25.target_bias_0_125.dynamic_set_2_no_clamp_secondary_cmd_buffer'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.force_unorm_exact.constant.constant_depth_0_3125.target_bias_0_25.dynamic_set_2_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.force_unorm_exact.constant.constant_depth_0_625.target_bias_0_125.dynamic_set_2_no_effective_clamp'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.force_unorm_exact.constant.constant_depth_close_to_0_5.target_bias_0_0625.static_clamp_to_half'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.force_unorm_inexact.constant.constant_depth_0_25.target_bias_0_125.dynamic_set_2_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.format_exact.constant.constant_depth_0_25.target_bias_0_0625.dynamic_set_2_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.format_exact.constant.constant_depth_0_25.target_bias_0_25.dynamic_set_2_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.format_exact.constant.constant_depth_0_625.target_bias_0_25.static_no_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.format_exact.constant.constant_depth_close_to_0_5.target_bias_0_125.static_no_clamp_secondary_cmd_buffer'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.format_exact.slope.slope_depth_1_0.target_bias_0_125.static_clamp_to_half'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.format_inexact.constant.constant_depth_0_3125.target_bias_0_125.static_no_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.format_inexact.constant.constant_depth_0_625.target_bias_0_25.static_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.format_inexact.slope.slope_depth_1_0.target_bias_0_125.static_no_effective_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.no_repr_info.constant.constant_depth_0_125.target_bias_0_25.dynamic_set_1_clamp_to_half'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d24_unorm_s8_uint.no_repr_info.constant.constant_depth_0_3125.target_bias_0_125.dynamic_set_2_no_effective_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.float_exact.constant.constant_depth_0_125.target_bias_0_0625.static_clamp_to_half'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.float_exact.constant.constant_depth_0_125.target_bias_0_25.static_no_clamp'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.float_exact.constant.constant_depth_0_25.target_bias_0_125.static_no_clamp_secondary_cmd_buffer'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.float_exact.constant.constant_depth_0_3125.target_bias_0_0625.static_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.float_exact.constant.constant_depth_0_3125.target_bias_0_25.static_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.float_inexact.constant.constant_depth_0_125.target_bias_0_0625.static_no_clamp_secondary_cmd_buffer'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.float_inexact.constant.constant_depth_0_125.target_bias_0_25.static_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.float_inexact.constant.constant_depth_0_625.target_bias_0_0625.dynamic_set_2_clamp_to_half'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.float_inexact.constant.constant_depth_close_to_0_5.target_bias_0_125.dynamic_set_2_no_clamp_secondary_cmd_buffer'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.force_unorm_exact.constant.constant_depth_0_625.target_bias_0_0625.dynamic_set_2_no_clamp_secondary_cmd_buffer'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.force_unorm_exact.constant.constant_depth_0_625.target_bias_0_25.dynamic_set_2_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.force_unorm_exact.constant.constant_depth_close_to_0_5.target_bias_0_125.dynamic_set_2_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.force_unorm_exact.slope.slope_depth_1_0.target_bias_0_0625.static_no_effective_clamp'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.force_unorm_inexact.constant.constant_depth_0_25.target_bias_0_25.dynamic_set_2_no_clamp_secondary_cmd_buffer'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.force_unorm_inexact.constant.constant_depth_0_625.target_bias_0_0625.dynamic_set_2_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.format_exact.constant.constant_depth_0_25.target_bias_0_125.dynamic_set_2_no_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat.no_repr_info.constant.constant_depth_close_to_0_5.target_bias_0_25.dynamic_set_1_no_effective_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.float_exact.constant.constant_depth_close_to_0_5.target_bias_0_125.static_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.float_inexact.constant.constant_depth_0_625.target_bias_0_0625.static_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.force_unorm_exact.constant.constant_depth_0_25.target_bias_0_0625.static_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.force_unorm_exact.constant.constant_depth_0_3125.target_bias_0_125.static_no_effective_clamp'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.force_unorm_inexact.constant.constant_depth_0_3125.target_bias_0_0625.dynamic_set_2_clamp_to_half'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.force_unorm_inexact.constant.constant_depth_0_625.target_bias_0_125.dynamic_set_2_no_clamp_secondary_cmd_buffer'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.format_exact.constant.constant_depth_0_125.target_bias_0_0625.static_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.format_exact.constant.constant_depth_0_125.target_bias_0_25.static_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.format_exact.constant.constant_depth_0_3125.target_bias_0_125.dynamic_set_2_clamp_to_half'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.format_exact.constant.constant_depth_0_625.target_bias_0_25.dynamic_set_2_no_clamp_secondary_cmd_buffer'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.format_inexact.constant.constant_depth_0_125.target_bias_0_0625.static_no_effective_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.format_inexact.constant.constant_depth_0_625.target_bias_0_0625.dynamic_set_2_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.format_inexact.slope.slope_depth_1_0.target_bias_0_125.dynamic_set_2_clamp_to_half'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.no_repr_info.constant.constant_depth_0_125.target_bias_0_125.dynamic_set_2_no_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.d32_sfloat_s8_uint.no_repr_info.constant.constant_depth_0_25.target_bias_0_125.dynamic_set_1_no_effective_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.float_inexact.constant.constant_depth_0_125.target_bias_0_0625.dynamic_set_2_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.float_inexact.constant.constant_depth_0_25.target_bias_0_125.dynamic_set_2_no_effective_clamp'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.float_inexact.constant.constant_depth_0_3125.target_bias_0_25.static_no_clamp'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.float_inexact.constant.constant_depth_close_to_0_5.target_bias_0_0625.static_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  NotSupported (floatRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:334)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.force_unorm_exact.constant.constant_depth_0_3125.target_bias_0_0625.static_no_clamp_secondary_cmd_buffer'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.force_unorm_exact.constant.constant_depth_0_3125.target_bias_0_25.static_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.force_unorm_inexact.constant.constant_depth_0_125.target_bias_0_0625.static_no_clamp'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.force_unorm_inexact.constant.constant_depth_0_125.target_bias_0_25.static_no_clamp_secondary_cmd_buffer'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.force_unorm_inexact.constant.constant_depth_0_3125.target_bias_0_0625.static_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.force_unorm_inexact.constant.constant_depth_0_625.target_bias_0_25.dynamic_set_2_clamp_to_half'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.force_unorm_inexact.constant.constant_depth_close_to_0_5.target_bias_0_125.static_no_effective_clamp'..
+  NotSupported (leastRepresentableValueForceUnormRepresentation not supported at vktRasterizationDepthBiasControlTests.cpp:329)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.format_exact.constant.constant_depth_close_to_0_5.target_bias_0_0625.dynamic_set_2_clamp_to_half'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.format_exact.constant.constant_depth_close_to_0_5.target_bias_0_25.dynamic_set_2_no_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.format_exact.slope.slope_depth_1_0.target_bias_0_25.dynamic_set_2_no_effective_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.format_inexact.constant.constant_depth_0_25.target_bias_0_0625.static_no_clamp_secondary_cmd_buffer_unspecified_fb'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.format_inexact.constant.constant_depth_0_25.target_bias_0_25.static_no_effective_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.format_inexact.constant.constant_depth_close_to_0_5.target_bias_0_0625.dynamic_set_2_no_clamp_secondary_cmd_buffer'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.format_inexact.constant.constant_depth_close_to_0_5.target_bias_0_25.dynamic_set_2_no_clamp_secondary_cmd_buffer_inherit_renderpass'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.format_inexact.slope.slope_depth_1_0.target_bias_0_25.static_no_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.no_repr_info.constant.constant_depth_0_625.target_bias_0_125.static_no_effective_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.no_repr_info.constant.constant_depth_close_to_0_5.target_bias_0_125.static_clamp_to_half'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.depth_bias_control.x8_d24_unorm_pack32.no_repr_info.slope.slope_depth_1_0.target_bias_0_125.dynamic_set_2_no_clamp'..
+  Fail (Failed -- check log for details)
+
+Test case 'dEQP-VK.rasterization.flatshading.triangles'..
+  Fail (Found invalid pixel values)
+
+Test case 'dEQP-VK.rasterization.primitives.dynamic_stipple.lines_with_adjacency_wide'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.rasterization.primitives.dynamic_stipple_and_topology.line_strip'..
+  NotSupported (Stippled rectangular lines not supported at vktRasterizationTests.cpp:5607)
+
+Test case 'dEQP-VK.rasterization.primitives.no_stipple.line_strip_factor_large'..
+  Fail (Incorrect rasterization)
+
+Test case 'dEQP-VK.rasterization.primitives.no_stipple.non_strict_line_strip_with_adjacency_wide'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.rasterization.primitives.no_stipple.smooth_lines_with_adjacency_factor_large'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.rasterization.primitives_multisample_16_bit.no_stipple.line_strip_wide'..
+  Fail (Incorrect rasterization)
+
+Test case 'dEQP-VK.rasterization.primitives_multisample_2_bit.static_stipple.line_strip'..
+  NotSupported (Stippled rectangular lines not supported at vktRasterizationTests.cpp:5607)
+
+Test case 'dEQP-VK.rasterization.primitives_multisample_32_bit.static_stipple.bresenham_line_strip'..
+  NotSupported (Stippled Bresenham lines not supported at vktRasterizationTests.cpp:5627)
+
+Test case 'dEQP-VK.rasterization.primitives_multisample_4_bit.no_stipple.smooth_lines_wide'..
+  NotSupported (Smooth lines not supported at vktRasterizationTests.cpp:5634)
+
+Test case 'dEQP-VK.rasterization.primitives_multisample_64_bit.no_stipple.rectangular_lines_wide'..
+  NotSupported (Format not supported at vktRasterizationTests.cpp:355)
+
+Test case 'dEQP-VK.rasterization.primitives_multisample_8_bit.dynamic_stipple.bresenham_line_strip_wide'..
+  NotSupported (Stippled Bresenham lines not supported at vktRasterizationTests.cpp:5627)
+
+Test case 'dEQP-VK.rasterization.primitives_multisample_8_bit.no_stipple.points'..
+  Fail (Incorrect rasterization)
+
+Test case 'dEQP-VK.rasterization.rasterization_order_attachment_access.format_float.attachments_8_samples_1.multi_primitives'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.rasterization_order_attachment_access.format_integer.attachments_1_samples_32.multi_primitives'..
+  NotSupported (Sample count not supported at vktRasterizationOrderAttachmentAccessTests.cpp:878)
+
+Test case 'dEQP-VK.rasterization.rasterization_order_attachment_access.format_integer.attachments_8_samples_4.multi_primitives'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.color.samples_2.multi_draws.multi_patches.r8g8b8a8_snorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.color.samples_2.single_draw.multi_patches.b8g8r8a8_unorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.color.samples_32.multi_draws.multi_patches.r8g8b8a8_unorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.color.samples_4.multi_draws.multi_patches.r16g16b16a16_sfloat'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.color.samples_4.multi_draws.single_patch.r8g8_snorm'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.color.samples_8.multi_draws.single_patch.a8b8g8r8_uint_pack32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.depth.samples_1.single_draw.single_patch.d24_unorm_s8_uint'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.depth.samples_16.single_draw.single_patch.d32_sfloat'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt.samples_1.multi_draws.single_patch.r8g8b8a8_uint'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt.samples_16.multi_draws.multi_patches.r32g32b32a32_sfloat'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt.samples_2.single_draw.multi_patches.r8g8_sint'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt.samples_32.multi_draws.multi_patches.r8g8_uint'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt.samples_4.multi_draws.multi_patches.r8g8b8a8_uint'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt.samples_4.single_draw.multi_patches.r16g16_sfloat'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt.samples_8.multi_draws.multi_patches.r16g16_sint'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt.samples_8.single_draw.multi_patches.r16g16_snorm'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt.samples_8.single_draw.single_patch.a2b10g10r10_unorm_pack32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt.samples_8.single_draw.single_patch.r32g32b32a32_uint'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt_dynamic_index.samples_1.single_draw.multi_patches.r16g16_unorm'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt_dynamic_index.samples_1.single_draw.single_patch.a8b8g8r8_sint_pack32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt_dynamic_index.samples_16.multi_draws.single_patch.a8b8g8r8_srgb_pack32'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt_dynamic_index.samples_16.single_draw.multi_patches.r16g16b16a16_snorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt_dynamic_index.samples_16.single_draw.single_patch.a8b8g8r8_uint_pack32'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt_dynamic_index.samples_32.single_draw.multi_patches.r32g32b32a32_sfloat'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt_dynamic_index.samples_8.multi_draws.multi_patches.r8g8_snorm'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt_dynamic_index.samples_8.multi_draws.single_patch.r16g16b16a16_sint'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt_dynamic_index.samples_8.single_draw.multi_patches.a8b8g8r8_srgb_pack32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.mrt_dynamic_index.samples_8.single_draw.multi_patches.r8g8_uint'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.msaa_sample_mask.samples_16.single_draw.single_patch.r16g16b16a16_unorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.msaa_sample_mask.samples_2.multi_draws.multi_patches.r8g8b8a8_snorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.msaa_sample_mask.samples_2.multi_draws.single_patch.r32g32_sfloat'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.msaa_sample_mask.samples_2.single_draw.multi_patches.b8g8r8a8_unorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.msaa_sample_mask.samples_32.multi_draws.multi_patches.r8g8b8a8_unorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.msaa_sample_mask.samples_32.single_draw.multi_patches.r16g16_snorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.msaa_sample_mask.samples_32.single_draw.single_patch.r8g8_sint'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.msaa_sample_mask.samples_4.multi_draws.multi_patches.r16g16b16a16_sfloat'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.coherent.msaa_sample_mask.samples_8.multi_draws.single_patch.a8b8g8r8_uint_pack32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.color.samples_1.multi_draws.single_patch.r32g32b32a32_sfloat'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.color.samples_16.single_draw.single_patch.r16g16_snorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.color.samples_2.multi_draws.single_patch.r32g32b32a32_uint'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.color.samples_2.single_draw.single_patch.r16g16_uint'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.color.samples_32.multi_draws.single_patch.a2r10g10b10_unorm_pack32'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.color.samples_8.multi_draws.single_patch.a8b8g8r8_uint_pack32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.color.samples_8.multi_draws.single_patch.r8g8_unorm'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt.samples_1.multi_draws.single_patch.r8g8_unorm'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt.samples_16.multi_draws.single_patch.a8b8g8r8_unorm_pack32'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt.samples_16.multi_draws.single_patch.r8g8b8a8_sint'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt.samples_2.single_draw.single_patch.r32g32_sfloat'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt.samples_32.multi_draws.single_patch.b8g8r8a8_unorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt.samples_8.single_draw.single_patch.a2b10g10r10_unorm_pack32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt.samples_8.single_draw.single_patch.r32g32b32a32_uint'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt_dynamic_index.samples_1.single_draw.single_patch.a2r10g10b10_unorm_pack32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt_dynamic_index.samples_16.single_draw.single_patch.r8g8_sint'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt_dynamic_index.samples_2.single_draw.single_patch.r8g8_snorm'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt_dynamic_index.samples_32.multi_draws.single_patch.r16g16b16a16_sint'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.mrt_dynamic_index.samples_32.single_draw.single_patch.r8g8b8a8_sint'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1045)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.msaa_sample_mask.samples_16.single_draw.single_patch.r10x6g10x6b10x6a10x6_unorm_4pack16'..
+  NotSupported (Sample count not supported at vktShaderTileImageTests.cpp:1053)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.msaa_sample_mask.samples_4.multi_draws.single_patch.a2r10g10b10_unorm_pack32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.rasterization.shader_tile_image.non_coherent.stencil.samples_1.single_draw.single_patch.d16_unorm_s8_uint'..
+  NotSupported (Format can't be used as depth stencil attachment at vktShaderTileImageTests.cpp:1085)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.depth_stencil_resolve.samples_16.d16_unorm_s8_uint_separate_layouts.depth_average_stencil_min_testing_depth'..
+  NotSupported (Format not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1268)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.depth_stencil_resolve.samples_2.d16_unorm_s8_uint.depth_none_stencil_max_testing_stencil'..
+  NotSupported (Format not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1268)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.depth_stencil_resolve.samples_4.d32_sfloat.depth_min_stencil_min_testing_depth'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.depth_stencil_resolve.samples_4.s8_uint.depth_max_stencil_max_testing_stencil'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.depth_stencil_resolve.samples_64.d16_unorm_s8_uint_separate_layouts.depth_min_stencil_zero_testing_depth'..
+  NotSupported (Format not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1268)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.depth_stencil_resolve.samples_64.d24_unorm_s8_uint_separate_layouts.depth_none_stencil_min_testing_depth'..
+  NotSupported (Sample count not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1272)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.depth_stencil_resolve.samples_64.d32_sfloat_s8_uint_separate_layouts.depth_min_stencil_zero_testing_stencil'..
+  NotSupported (Sample count not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1272)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.depth_stencil_resolve.samples_8.d24_unorm_s8_uint_separate_layouts.depth_max_stencil_min_testing_stencil'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.suballocation.attachment.3.336'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.suballocation.multisample.separate_stencil_usage.d32_sfloat_s8_uint.samples_4.test_stencil'..
+  Fail (Compare failed for sample 0)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.suballocation.sparserendertarget.r32g32b32a32_sfloat'..
+  NotSupported (sparseResidencyImage2D feature not supported at vktRenderPassSparseRenderTargetTests.cpp:776)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.complete_secondary_cmd_buff.suballocation.unused_clear_attachments.colorunused_colorused_colorunused_colorunused_stencilonly_d32s8_used'..
+  Fail (Attachment 0 with mismatched pixel (0, 0): expecting pixel value [0, 0, 0, 1] and found [0, 0, 0.501961, 0.74902])
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.dedicated_allocation.attachment_allocation.shrink.17'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.dedicated_allocation.attachment_allocation.shrink.9'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.dedicated_allocation.formats.d24_unorm_s8_uint.input.load.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.dedicated_allocation.formats.r32g32_uint.input.load.store.self_dep_clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.dedicated_allocation.formats.r32g32b32a32_sint.load.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.dedicated_allocation.formats.r8g8_sint.input.dont_care.store.self_dep_draw_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.dedicated_allocation.formats.r8g8_uint.input.load.store.self_dep_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.dedicated_allocation.formats.r8g8b8a8_snorm.dont_care.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.dedicated_allocation.formats.x8_d24_unorm_pack32.input.dont_care.dont_care.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.attachment_allocation.grow.65'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.formats.a8b8g8r8_uint_pack32.input.load.store.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.formats.d24_unorm_s8_uint.input.dont_care.store.self_dep_clear_depth_read_only'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.formats.d32_sfloat.input.dont_care.store.self_dep_clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.formats.r16_snorm.input.dont_care.store.self_dep_clear_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.formats.r16_unorm.input.load.store.self_dep_clear_draw_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.formats.r16g16_unorm.input.clear.store.self_dep_clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.formats.r32g32_uint.input.clear.store.self_dep_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.formats.r32g32b32a32_sint.input.dont_care.store.self_dep_clear_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.multisample.r8g8b8a8_uint.samples_2'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleTests.cpp:258)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.graphics_pipeline_library.suballocation.multisample_resolve.r16_sint.max_attachments_4_samples_4'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.partial_secondary_cmd_buff.custom_resolve.monolithic.unused_attachments_separate_index_0_usage_pipe_no_render_yes_no_upload_info'..
+  NotSupported (customResolve not supported at vktRenderPassCustomResolveTests.cpp:605)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.partial_secondary_cmd_buff.depth_stencil_resolve.samples_32.d32_sfloat_s8_uint.depth_zero_stencil_zero_testing_stencil'..
+  NotSupported (Sample count not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1272)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.partial_secondary_cmd_buff.depth_stencil_resolve.samples_4.d16_unorm_s8_uint.depth_min_stencil_none_testing_stencil'..
+  NotSupported (Format not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1268)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.partial_secondary_cmd_buff.depth_stencil_resolve.samples_4.d32_sfloat_s8_uint.depth_max_stencil_min_testing_stencil'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.partial_secondary_cmd_buff.fragment_density_map.2_views.render.divisible_density_size.1_sample.dynamic_subsampled_2_2'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.partial_secondary_cmd_buff.suballocation.multisample_resolve.a2b10g10r10_unorm_pack32.samples_2_resolve_level_2'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.partial_secondary_cmd_buff.unused_attachments.comb.color.pipe_1_frag_1_layers_1_mask_0x00_formats_0x55555555_handles_0x00000000_depth_no_undef_null_stencil_no_undef_null'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.partial_secondary_cmd_buff.unused_attachments.comb.color.pipe_1_frag_8_layers_1_mask_0x00_formats_0x55555555_handles_0x00000000_depth_no_undef_null_stencil_no_undef_null'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.partial_secondary_cmd_buff.unused_attachments.comb.color.pipe_1_frag_8_layers_4_mask_0x05_formats_0xaaaaaaaa_handles_0xaaaaaaaa_depth_no_undef_null_stencil_no_undef_null'..
+  NotSupported (VK_EXT_shader_viewport_index_layer is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.partial_secondary_cmd_buff.unused_attachments.comb.color.pipe_4_frag_4_layers_1_mask_0x00_formats_0x55555555_handles_0x00000000_depth_no_undef_null_stencil_no_undef_null'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.dedicated_allocation.attachment_allocation.grow_shrink.18'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.dedicated_allocation.formats.a8b8g8r8_uint_pack32.clear.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.dedicated_allocation.formats.d24_unorm_s8_uint.input.dont_care.dont_care.clear_draw_depth_read_only'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.dedicated_allocation.formats.r16_unorm.dont_care.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.dedicated_allocation.formats.r16g16b16a16_sfloat.input.load.store.self_dep_clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.dedicated_allocation.formats.r32_sfloat.input.clear.store.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.dedicated_allocation.formats.r32g32_sint.input.load.store.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.depth_stencil_resolve.samples_2.d16_unorm_s8_uint_separate_layouts.depth_min_stencil_zero_testing_stencil'..
+  NotSupported (Format not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1268)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.depth_stencil_resolve.samples_4.d32_sfloat_s8_uint.depth_zero_stencil_min_testing_stencil_ignore_depth_aspect'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.depth_stencil_resolve.samples_64.d16_unorm_s8_uint.depth_max_stencil_min_testing_stencil'..
+  NotSupported (Format not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1268)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.depth_stencil_resolve.samples_64.d24_unorm_s8_uint.depth_max_stencil_zero_testing_stencil'..
+  NotSupported (Sample count not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1272)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.depth_stencil_resolve.samples_64.d32_sfloat_s8_uint.depth_max_stencil_min_testing_stencil'..
+  NotSupported (Sample count not supported at vktDynamicRenderingDepthStencilResolveTests.cpp:1272)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.depth_stencil_resolve.samples_8.d16_unorm.depth_average_stencil_none_testing_pushconsts'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.depth_stencil_resolve.samples_8.d32_sfloat.depth_average_stencil_none_testing_pushconsts'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.dithering.v2.base.r8g8b8a8_unorm_and_r5g6b5_unorm_pack16'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.fragment_density_map.1_view.render.non_divisible_density_size.4_samples.dynamic_nonsubsampled_1_2'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.fragment_density_map.2_views.render.divisible_density_size.1_sample.deferred_nonsubsampled_2_2_zero_offset_layered'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.fragment_density_map.2_views.render.divisible_density_size.8_samples.dynamic_nonsubsampled_1_2'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.fragment_density_map.2_views.render_copy.non_divisible_density_size.2_samples.deferred_subsampled_1_2'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.fragment_density_map.4_views.render.divisible_density_size.2_samples.dynamic_subsampled_2_2'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.fragment_density_map.4_views.render_copy.divisible_density_size.4_samples.deferred_subsampled_2_1'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.fragment_density_map.6_views.render.divisible_density_size.4_samples.static_subsampled_1_2'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.fragment_density_map.6_views.render_copy.divisible_density_size.8_samples.deferred_subsampled_2_2'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.fragment_density_map.offset.min_shift.vert_offset_negative_multilayer'..
+  NotSupported (VK_EXT_fragment_density_map_offset is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.m10_feedback_loop.r8g8b8a8_unorm_samples_4_loop_NY_sample_3'..
+  Fail (Unexpected results in some color or depth/stencil buffers; check log for details -- at vktDynamicRenderingLocalReadMaint10Tests.cpp:1695)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.multiview_per_view.viewports.viewport_dynamic_scissor_static_vary_depth'..
+  NotSupported (Requested core feature is not supported: multiViewport at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.random.seed56_geometry_tessellation_multiview'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.b8g8r8a8_unorm.input.clear.store.self_dep_clear_draw_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.d24_unorm_s8_uint.input.load.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.d32_sfloat.input.load.store.self_dep_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.r16_sfloat.input.load.store.self_dep_clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.r16_snorm.load.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.r16g16_snorm.input.dont_care.store.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.r32g32_uint.input.load.store.self_dep_clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.r8g8_uint.input.load.store.self_dep_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.formats.r8g8b8a8_snorm.dont_care.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.a2b10g10r10_unorm_pack32.max_attachments_8_samples_2'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.a8b8g8r8_uint_pack32.samples_8_resolve_level_3'..
+  Fail (Full sample mask didn't produce correct pixels)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.layers_3.r32_sfloat.samples_2_baseLayer1'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.layers_3.r8g8_uint.samples_2_baseLayer1'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.layers_6.r16_sint.samples_4_baseLayer1'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.r16g16b16a16_uint.samples_8_baseLayer1'..
+  Fail (Empty sample mask didn't produce correct pixels)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.r32g32_uint.samples_2_resolve_level_3'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.multisample_resolve.r8g8_snorm.samples_2_resolve_level_3'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.unused_clear_attachments.colorunused_colorused_colorused_colorused_stencilonly_d32s8_unused'..
+  Fail (Attachment 0 with mismatched pixel (0, 0): expecting pixel value [0, 0, 0, 1] and found [0, 0, 0, 0])
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.suballocation.unused_clear_attachments.colorused_colorused_colorunused_colorused_stencilonly_s8_used'..
+  Fail (Attachment 0 with mismatched pixel (0, 0): expecting pixel value [1, 1, 1, 1] and found [0, 0, 0, 0])
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.unused_attachments.comb.color.pipe_1_frag_4_layers_4_mask_0x0a_formats_0x55555555_handles_0x55555555_depth_no_undef_null_stencil_no_undef_null_multiview'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.unused_attachments.comb.color.pipe_1_frag_8_layers_4_mask_0x0a_formats_0x55555555_handles_0x55555555_depth_no_undef_null_stencil_no_undef_null_multiview'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.unused_attachments.comb.color.pipe_4_frag_4_layers_4_mask_0x0a_formats_0x55555555_handles_0x55555555_depth_no_undef_null_stencil_no_undef_null_multiview'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.unused_attachments.comb.color.pipe_4_frag_8_layers_1_mask_0x01_formats_0x55555555_handles_0x55555555_depth_no_undef_null_stencil_no_undef_null_multiview'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.unused_attachments.extra_render_att.pipe_4_frag_4_layers_1_mask_0x01_formats_0xaaaaaaaa_handles_0xffffffff_depth_no_undef_null_stencil_no_undef_null'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.renderpasses.dynamic_rendering.shader_object.local_read.mapping_not_affecting_blend_state'..
+  NotSupported (VK_EXT_shader_object not supported at vkPipelineConstructionUtil.cpp:207)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.custom_resolve.monolithic.stencil_format_change_d16s8_to_s8'..
+  NotSupported (customResolve not supported at vktRenderPassCustomResolveTests.cpp:605)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment.1.65'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment.4.482'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment.8.602'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment.8.722'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment_allocation.grow.83'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment_allocation.grow_shrink.29'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment_allocation.roll.10'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.attachment_allocation.roll.47'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a2b10g10r10_uint_pack32.input.load.store.self_dep_clear_draw_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a2r10g10b10_unorm_pack32.input.dont_care.store.self_dep_clear_draw_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_sint_pack32.input.dont_care.store.self_dep_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_srgb_pack32.input.dont_care.dont_care.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.a8b8g8r8_uint_pack32.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.d24_unorm_s8_uint.input.clear.dont_care.clear_draw_stencil_read_only'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.d24_unorm_s8_uint.input.dont_care.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.d24_unorm_s8_uint.input.load.dont_care.self_dep_clear_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.d32_sfloat_s8_uint.input.clear.dont_care.clear_draw_use_input_aspect_depth_read_only'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16_sfloat.input.clear.dont_care.self_dep_draw_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16_sint.input.dont_care.store.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16_snorm.input.clear.store.clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16_snorm.input.dont_care.store.self_dep_clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16_uint.input.clear.store.self_dep_clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16_uint.input.load.store.self_dep_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16_sfloat.load.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16_sint.input.clear.store.self_dep_draw_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16_uint.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16_unorm.input.dont_care.dont_care.self_dep_clear'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16b16a16_sfloat.input.dont_care.dont_care.self_dep_clear_draw_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r16g16b16a16_snorm.input.load.store.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32_sfloat.input.dont_care.store.self_dep_clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32_sint.input.load.store.self_dep_clear_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32g32_sfloat.input.dont_care.store.self_dep_draw_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32g32_sint.input.clear.store.self_dep_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32g32_uint.clear.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32g32b32a32_uint.input.dont_care.dont_care.self_dep_clear_draw_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r32g32b32a32_uint.input.load.dont_care.self_dep_clear_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r5g6b5_unorm_pack16.input.dont_care.dont_care.self_dep_clear_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8_sint.input.dont_care.dont_care.self_dep_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8_sint.input.load.store.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8_snorm.input.clear.dont_care.self_dep_clear_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8_unorm.input.clear.store.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8_unorm.input.load.store.self_dep_clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8_sint.input.clear.store.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8_snorm.input.dont_care.store.self_dep_clear_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8_uint.input.clear.store.self_dep_clear_draw_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8_uint.load.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8_unorm.input.dont_care.store.self_dep_draw_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8b8a8_snorm.input.dont_care.dont_care.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8b8a8_srgb.input.clear.dont_care.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8b8a8_srgb.input.dont_care.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.dedicated_allocation.formats.r8g8b8a8_uint.input.dont_care.dont_care.self_dep_clear_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.fragment_density_map.1_view.render.divisible_density_size.8_samples.deferred_subsampled_1_2'..
+  NotSupported (VK_EXT_fragment_density_map is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment.1.18'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment.3.310'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment.4.430'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment_allocation.grow_shrink.18'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment_allocation.grow_shrink.54'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment_allocation.input_output_chain.90'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment_allocation.roll.36'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment_allocation.roll.72'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.attachment_allocation.shrink.18'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a2r10g10b10_unorm_pack32.input.load.dont_care.self_dep_clear_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8b8g8r8_sint_pack32.input.clear.dont_care.self_dep_clear_draw_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8b8g8r8_sint_pack32.input.load.dont_care.self_dep_draw_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8b8g8r8_snorm_pack32.input.dont_care.dont_care.self_dep_draw_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8b8g8r8_snorm_pack32.input.load.store.clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8b8g8r8_srgb_pack32.input.load.store.draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.a8b8g8r8_uint_pack32.input.dont_care.store.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.b8g8r8a8_unorm.input.dont_care.store.self_dep_clear_use_input_aspect_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.d32_sfloat.input.dont_care.dont_care.self_dep_clear_draw_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.d32_sfloat_s8_uint.input.clear.dont_care.self_dep_clear_draw_use_input_aspect_stencil_read_only'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.d32_sfloat_s8_uint.input.dont_care.dont_care.self_dep_draw_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16_sint.dont_care.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16_unorm.input.clear.dont_care.self_dep_clear'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16_unorm.input.load.dont_care.self_dep_draw'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16_sfloat.input.dont_care.dont_care.self_dep_clear_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16_sint.input.dont_care.dont_care.self_dep_draw_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16_unorm.input.load.store.self_dep_clear_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16b16a16_sint.input.clear.store.self_dep_clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r16g16b16a16_snorm.load.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32_sfloat.dont_care.draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32_sfloat.input.dont_care.dont_care.clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32_uint.input.clear.dont_care.draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32g32_sfloat.input.clear.dont_care.self_dep_clear_draw_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32g32b32a32_sfloat.input.clear.dont_care.self_dep_draw_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32g32b32a32_sfloat.input.dont_care.store.clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r32g32b32a32_sfloat.input.load.store.self_dep_clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8_sint.input.clear.store.self_dep_clear_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8_snorm.input.clear.store.self_dep_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8_uint.input.load.dont_care.clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8_sint.input.load.dont_care.self_dep_clear_draw_use_input_aspect'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8_unorm.input.load.store.clear'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8b8a8_sint.input.dont_care.dont_care.self_dep_draw_use_input_aspect_ms'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8b8a8_sint.input.load.store.clear_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8b8a8_srgb.input.clear.store.clear_draw'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8b8a8_srgb.input.dont_care.store.draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8b8a8_srgb.input.load.store.self_dep_clear_draw_use_input_aspect'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.formats.r8g8b8a8_unorm.input.dont_care.store.self_dep_clear_ms'..
+  Fail (Result verification failed)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.low_resolution_z.fuzz.9'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample.separate_stencil_usage.d32_sfloat_s8_uint.samples_32.test_depth'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleTests.cpp:258)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.a2r10g10b10_unorm_pack32.samples_2'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.b8g8r8a8_srgb.samples_8_baseLayer1'..
+  Fail (Empty sample mask didn't produce correct pixel values)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_3.a8_unorm.samples_2_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_3.a8b8g8r8_snorm_pack32.samples_8_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_3.r16_sint.samples_8_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_3.r32g32b32a32_uint.samples_2_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_6.a8b8g8r8_snorm_pack32.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_6.r32g32b32a32_sfloat.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_6.r8g8b8a8_sint.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.layers_6.r8g8b8a8_unorm.samples_4_resolve_level_4'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r16_sint.samples_8_resolve_level_2'..
+  Fail (Empty sample mask didn't produce correct pixels)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r16_unorm.samples_8_baseLayer1'..
+  Fail (Full sample mask didn't produce correct pixel values)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r32_sfloat.max_attachments_4_samples_2'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r8_unorm.samples_2_resolve_level_3'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r8g8_snorm.compatibility_samples_4'..
+  Fail (Empty sample mask didn't produce correct pixel values)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.multisample_resolve.r8g8b8a8_unorm.samples_2'..
+  NotSupported (Image type not supported at vktRenderPassMultisampleResolveTests.cpp:3422)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.sampleread.numsamples_16_selected_sample_8'..
+  Fail (Compare failed.)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.sparserendertarget.r16g16_snorm'..
+  NotSupported (sparseResidencyImage2D feature not supported at vktRenderPassSparseRenderTargetTests.cpp:776)
+
+Test case 'dEQP-VK.renderpasses.renderpass1.suballocation.unused_clear_attachments.colorunused_colorused_colorunused_colorunused_nods'..
+  Fail (Attachment 0 with mismatched pixel (0, 0): expecting pixel value [0, 0, 0, 1] and found [0, 0, 0, 0])
+
+Test case 'dEQP-VK.robustness.bind_index_buffer2.offset_0.draw_indexed.oo_index'..
+  Fail ()
+
+Test case 'dEQP-VK.robustness.buffer_access.vertex.vec4_member_copy.r64_sint.oob_storage_read.range_3_bytes'..
+  NotSupported (Requested core feature is not supported: vertexPipelineStoresAndAtomics at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.rgba32f.unroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_1.cube.comp_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktRobustnessExtsTests.cpp:737)
+
+Test case 'dEQP-VK.robustness.image_robustness.bind.notemplate.rgba32i.dontunroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_1.1d_array.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.r32ui.dontunroll.nonvolatile.storage_image.fmt_qual.img.samples_4.2d.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.r64i.unroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_1.cube_array.vert'..
+  NotSupported (VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:611)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.r64ui.unroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_1.1d.comp_compute'..
+  NotSupported (VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:611)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.rg32ui.dontunroll.nonvolatile.storage_image.no_fmt_qual.img.samples_4.2d.comp_compute'..
+  NotSupported (shaderStorageImageMultisample not supported at vktRobustnessExtsTests.cpp:685)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.rg32ui.unroll.nonvolatile.storage_image.no_fmt_qual.img.samples_1.2d_array.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.image_robustness.push.notemplate.rgba32i.dontunroll.nonvolatile.storage_image.fmt_qual.img.samples_1.2d.vert'..
+  NotSupported (Vertex pipeline stores and atomics not supported at vktRobustnessExtsTests.cpp:630)
+
+Test case 'dEQP-VK.robustness.pipeline_robustness.robustness2.bind.notemplate.r64i.dontunroll.nonvolatile.storage_buffer.readwrite.no_fmt_qual.len_8.samples_1.1d.frag_optimized_gpl'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.pipeline_robustness_heap_buffer_access.fragment.vec4_member_copy.r64_sint.oob_uniform_read.range_3_bytes'..
+  NotSupported (VK_EXT_descriptor_heap is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.64b_indexing.bind.notemplate.rgba32f.dontunroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_32.samples_1.1d.frag'..
+  NotSupported (shader64BitIndexing not supported by this implementation at vktRobustnessExtsTests.cpp:733)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32f.dontunroll.nonvolatile.storage_buffer_dynamic.readonly.no_fmt_qual.len_12.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32f.unroll.nonvolatile.storage_buffer_dynamic.readwrite.no_fmt_qual.len_260.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32f.unroll.nonvolatile.uniform_buffer.no_fmt_qual.len_4.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32i.dontunroll.nonvolatile.storage_buffer_dynamic.readonly.no_fmt_qual.len_12.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32i.dontunroll.nonvolatile.storage_texel_buffer.no_fmt_qual.len_252.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32i.unroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_1.2d_array.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32i.unroll.volatile.storage_buffer.readonly.no_fmt_qual.len_32.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32i.unroll.volatile.storage_buffer_dynamic.readwrite.no_fmt_qual.len_16.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32i.unroll.volatile.storage_image.no_fmt_qual.img.samples_4.2d_array.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32ui.dontunroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_4.2d_array.frag'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32ui.dontunroll.nonvolatile.storage_texel_buffer.no_fmt_qual.len_252.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32ui.unroll.nonvolatile.uniform_buffer.no_fmt_qual.len_4.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r32ui.unroll.volatile.storage_buffer.readonly.no_fmt_qual.len_32.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64i.dontunroll.nonvolatile.storage_buffer.readwrite.no_fmt_qual.null_descriptor.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64i.dontunroll.volatile.storage_buffer_dynamic.readonly.no_fmt_qual.len_62.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64i.unroll.nonvolatile.storage_buffer.readwrite.no_fmt_qual.len_520.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64i.unroll.nonvolatile.storage_image.fmt_qual.img.samples_1.1d.frag'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64i.unroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_80.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64ui.unroll.nonvolatile.storage_texel_buffer.no_fmt_qual.len_512.samples_1.1d.rgen_compute'..
+  NotSupported (VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:589)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64ui.unroll.nonvolatile.uniform_texel_buffer.no_fmt_qual.len_40.samples_1.1d.frag'..
+  NotSupported (VK_FORMAT_FEATURE_UNIFORM_TEXEL_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:584)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64ui.unroll.volatile.storage_image.fmt_qual.img.samples_4.2d_array.comp'..
+  NotSupported (VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT is not supported at vktRobustnessExtsTests.cpp:621)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.r64ui.unroll.volatile.storage_texel_buffer.no_fmt_qual.len_24.samples_1.1d.rgen_compute'..
+  NotSupported (VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:589)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32f.dontunroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_1.cube.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32f.dontunroll.volatile.storage_texel_buffer.no_fmt_qual.len_8.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32f.unroll.nonvolatile.storage_image.fmt_qual.img.samples_1.1d.comp'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32i.dontunroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_4.2d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32i.unroll.nonvolatile.sampled_image.no_fmt_qual.null_descriptor.samples_4.2d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rg32ui.unroll.nonvolatile.uniform_buffer_dynamic.no_fmt_qual.len_41.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32f.dontunroll.nonvolatile.storage_image.fmt_qual.img.samples_1.2d_array.frag'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32f.dontunroll.volatile.storage_image.no_fmt_qual.img.samples_1.cube.frag'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32i.dontunroll.nonvolatile.storage_buffer_dynamic.readwrite.no_fmt_qual.null_descriptor.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32i.unroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_252.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32ui.dontunroll.nonvolatile.storage_texel_buffer.fmt_qual.len_256.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32ui.unroll.nonvolatile.sampled_image.no_fmt_qual.null_descriptor.samples_1.3d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32ui.unroll.nonvolatile.storage_buffer_dynamic.readonly.no_fmt_qual.len_260.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32ui.unroll.nonvolatile.uniform_buffer.no_fmt_qual.len_4.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32ui.unroll.volatile.storage_buffer_dynamic.readwrite.no_fmt_qual.len_35.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.notemplate.rgba32ui.unroll.volatile.storage_image.no_fmt_qual.null_descriptor.samples_4.2d_array.comp'..
+  NotSupported (shaderStorageImageMultisample not supported at vktRobustnessExtsTests.cpp:685)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.r32i.dontunroll.volatile.storage_buffer.readwrite.no_fmt_qual.null_descriptor.samples_1.1d.comp_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktRobustnessExtsTests.cpp:737)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.r64i.dontunroll.volatile.storage_image.fmt_qual.null_descriptor.samples_4.2d.rgen'..
+  NotSupported (VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT is not supported at vktRobustnessExtsTests.cpp:621)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.r64ui.dontunroll.nonvolatile.storage_buffer_dynamic.readonly.no_fmt_qual.null_descriptor.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.r64ui.dontunroll.volatile.storage_image.no_fmt_qual.null_descriptor.samples_1.3d.comp_compute'..
+  NotSupported (VK_FORMAT_FEATURE_2_STORAGE_READ_WITHOUT_FORMAT_BIT is not supported at vktRobustnessExtsTests.cpp:600)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.rg32f.unroll.volatile.storage_buffer_dynamic.readwrite.no_fmt_qual.null_descriptor.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.rg32i.dontunroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_4.2d_array.comp'..
+  NotSupported (shaderStorageImageMultisample not supported at vktRobustnessExtsTests.cpp:685)
+
+Test case 'dEQP-VK.robustness.robustness2.bind.template.rg32ui.unroll.volatile.storage_image.fmt_qual.null_descriptor.samples_4.2d_array.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32f.dontunroll.nonvolatile.sampled_image.no_fmt_qual.img.samples_1.1d_array.frag'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32f.dontunroll.nonvolatile.storage_buffer.readwrite.no_fmt_qual.len_35.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32f.unroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_1.3d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32f.unroll.volatile.storage_texel_buffer.no_fmt_qual.null_descriptor.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r32ui.dontunroll.volatile.storage_texel_buffer.fmt_qual.len_12.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r64i.dontunroll.volatile.storage_image.fmt_qual.img.samples_1.cube.comp'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r64i.unroll.nonvolatile.storage_image.no_fmt_qual.img.samples_1.2d.comp'..
+  NotSupported (VK_FORMAT_FEATURE_2_STORAGE_READ_WITHOUT_FORMAT_BIT is not supported at vktRobustnessExtsTests.cpp:600)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r64i.unroll.nonvolatile.uniform_buffer.no_fmt_qual.len_24.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r64ui.dontunroll.nonvolatile.storage_buffer.readonly.no_fmt_qual.len_16.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r64ui.dontunroll.nonvolatile.storage_texel_buffer.no_fmt_qual.len_504.samples_1.1d.comp'..
+  NotSupported (VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT is not supported at vktRobustnessExtsTests.cpp:589)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r64ui.dontunroll.volatile.storage_image.fmt_qual.null_descriptor.samples_1.cube_array.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r64ui.unroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_66.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.r64ui.unroll.volatile.storage_image.no_fmt_qual.null_descriptor.samples_4.2d_array.frag'..
+  NotSupported (VK_FORMAT_FEATURE_2_STORAGE_READ_WITHOUT_FORMAT_BIT is not supported at vktRobustnessExtsTests.cpp:600)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32f.dontunroll.nonvolatile.storage_image.fmt_qual.img.samples_4.2d_array.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32f.dontunroll.nonvolatile.uniform_buffer.no_fmt_qual.len_20.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32f.dontunroll.volatile.storage_image.no_fmt_qual.null_descriptor.samples_1.3d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32i.dontunroll.nonvolatile.storage_buffer.readonly.no_fmt_qual.null_descriptor.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32i.dontunroll.volatile.storage_image.fmt_qual.img.samples_1.cube_array.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32ui.unroll.nonvolatile.sampled_image.no_fmt_qual.null_descriptor.samples_4.2d_array.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rg32ui.unroll.volatile.storage_buffer.readwrite.no_fmt_qual.len_31.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32f.dontunroll.nonvolatile.storage_buffer.readonly.no_fmt_qual.len_32.samples_1.1d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32f.unroll.nonvolatile.storage_buffer.readwrite.no_fmt_qual.len_35.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32f.unroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_4.2d_array.frag'..
+  NotSupported (shaderStorageImageMultisample not supported at vktRobustnessExtsTests.cpp:685)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32f.unroll.volatile.storage_buffer.readonly.no_fmt_qual.len_41.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32ui.dontunroll.volatile.storage_texel_buffer.fmt_qual.len_16.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32ui.unroll.nonvolatile.storage_buffer.readonly.no_fmt_qual.null_descriptor.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.notemplate.rgba32ui.unroll.nonvolatile.storage_image.no_fmt_qual.img.samples_4.2d.frag'..
+  NotSupported (robustImageAccess2 not supported at vktRobustnessExtsTests.cpp:665)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.r32f.unroll.volatile.storage_image.fmt_qual.null_descriptor.samples_1.2d_array.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.r64i.dontunroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_1.2d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.r64ui.unroll.nonvolatile.storage_image.fmt_qual.null_descriptor.samples_1.cube_array.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.rg32ui.unroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_1.1d.rgen_compute'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.rgba32f.dontunroll.nonvolatile.sampled_image.no_fmt_qual.null_descriptor.samples_4.2d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.rgba32f.dontunroll.volatile.storage_image.no_fmt_qual.null_descriptor.samples_1.cube.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.rgba32i.dontunroll.nonvolatile.storage_image.no_fmt_qual.null_descriptor.samples_1.2d.frag'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.robustness2.push.template.rgba32i.unroll.nonvolatile.storage_buffer.readonly.no_fmt_qual.null_descriptor.samples_1.1d.comp'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.robustness.vertex_access.r32g32b32a32_sfloat.draw_indexed.last_index_out_of_bounds'..
+  NotSupported (Stores not supported in vertex stage at vktRobustnessVertexAccessTests.cpp:453)
+
+Test case 'dEQP-VK.spirv_assembly.constant_data.basic.width_1_count_127_comp'..
+  Fail (Unexpected values in output buffer; check log for details -- at vktSpvAsmConstantDataTests.cpp:516)
+
+Test case 'dEQP-VK.spirv_assembly.constant_data.basic.width_4_count_1_force_spec_count_frag'..
+  Fail (Unexpected values in output buffer; check log for details -- at vktSpvAsmConstantDataTests.cpp:516)
+
+Test case 'dEQP-VK.spirv_assembly.constant_data.specialization.count_and_data.width_1_decl_127_actual_262128_comp'..
+stderr:
+-------
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43

@@ -1,0 +1,4 @@
+Notes left by the previous xfb engineer (agy), passed on when the wave-2 xfb work started.
+- Uncommitted part 1: compiler and poly changes, shader variants, pass-through GS cache. Part 2 not started: libpan kernels, JM command path, queries, feature exposure.
+- Bugs to fix with it: (1) src/poly/cl/geometry.cl poly_previous_xfb_primitives(): check order, reads a null address with zero input primitives; (2) panvk_vX_cmd_draw.c never fills poly.rasterization_stream; (3) jm_draw_prepare() returns early for rasterizer-discard draws (no position shader), skipping XFB and query work.
+- Check setup_xfb_buffer() size math (signed overflow; zero size or stride; offset beyond size gives zero primitives) and that primitives-generated counters are not incremented twice or for streams with no bound buffer.

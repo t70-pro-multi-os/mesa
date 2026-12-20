@@ -1,0 +1,77 @@
+## halium-svb-m.log (m -j8 securevideoblitd)
+[ 91% 1372/1494 3m53s remaining] create out/soong/.intermediates/vendor/securevideoblit/vendor.securevideoblit-ndk-source/gen/timestamp
+[ 93% 1399/1494 3m49s remaining] AIDL ndk vendor/securevideoblit/aidl/vendor/securevideoblit/BlitResult.aidl
+[ 93% 1401/1494 3m49s remaining] AIDL ndk vendor/securevideoblit/aidl/vendor/securevideoblit/Capabilities.aidl
+[ 93% 1402/1494 3m49s remaining] AIDL ndk vendor/securevideoblit/aidl/vendor/securevideoblit/Frame.aidl
+[ 93% 1403/1494 3m49s remaining] AIDL ndk vendor/securevideoblit/aidl/vendor/securevideoblit/ISecureVideoBlit.aidl
+[ 94% 1405/1494 3m49s remaining] AIDL ndk vendor/securevideoblit/aidl/vendor/securevideoblit/SessionConfig.aidl
+[ 94% 1408/1494 3m49s remaining] AIDL ndk vendor/securevideoblit/aidl/vendor/securevideoblit/SessionInfo.aidl
+[ 96% 1442/1494 3m45s remaining] //vendor/securevideoblit:vendor.securevideoblit-ndk clang++ vendor/securevideoblit/Frame.cpp
+[ 96% 1443/1494 3m45s remaining] //vendor/securevideoblit:vendor.securevideoblit-ndk clang++ vendor/securevideoblit/BlitResult.cpp
+[ 96% 1449/1494 3m45s remaining] //vendor/securevideoblit:vendor.securevideoblit-ndk clang++ vendor/securevideoblit/Capabilities.cpp
+[ 97% 1450/1494 3m44s remaining] //vendor/securevideoblit:vendor.securevideoblit-ndk clang++ vendor/securevideoblit/SessionConfig.cpp
+[ 97% 1451/1494 3m44s remaining] //vendor/securevideoblit:vendor.securevideoblit-ndk clang++ vendor/securevideoblit/ISecureVideoBlit.cpp
+[ 97% 1452/1494 3m44s remaining] //vendor/securevideoblit:securevideoblitd clang++ service/backend/dp_library.cpp
+[ 97% 1454/1494 3m44s remaining] //vendor/securevideoblit:vendor.securevideoblit-ndk clang++ vendor/securevideoblit/SessionInfo.cpp
+[ 97% 1455/1494 3m44s remaining] //vendor/securevideoblit:vendor.securevideoblit-ndk static link vendor.securevideoblit-ndk.a
+[ 97% 1456/1494 3m44s remaining] Install: out/target/product/halium_arm64/system/system_ext/etc/init/securevideoblitd.rc
+[ 97% 1459/1494 3m43s remaining] //vendor/securevideoblit:securevideoblitd clang++ service/core/svb_core.cpp
+[ 97% 1460/1494 3m43s remaining] //vendor/securevideoblit:securevideoblitd clang++ service/android/main.cpp
+[ 97% 1461/1494 3m43s remaining] //vendor/securevideoblit:securevideoblitd clang++ service/backend/mdp_backend.cpp
+[ 97% 1462/1494 3m43s remaining] //vendor/securevideoblit:securevideoblitd clang++ service/android/blit_service.cpp
+[ 99% 1489/1494 2m12s remaining] //vendor/securevideoblit:securevideoblitd link securevideoblitd
+[ 99% 1490/1494 2m12s remaining] cp out/target/product/halium_arm64/symbols/system/system_ext/bin/hw/securevideoblitd
+[ 99% 1491/1494 2m12s remaining] out/host/linux-arm64/bin/symbols_map -elf out/target/product/halium_arm64/symbols/system/system_ext/bin/hw/securevideoblitd -write_if_changed out/target/product/halium
+[ 99% 1492/1494 2m12s remaining] //vendor/securevideoblit:securevideoblitd strip securevideoblitd
+[ 99% 1493/1494 2m12s remaining] Install: out/target/product/halium_arm64/system/system_ext/bin/hw/securevideoblitd
+[100% 1494/1494 2m12s remaining] target Prebuilt: securevideoblitd (out/target/product/halium_arm64/obj/EXECUTABLES/securevideoblitd_intermediates/securevideoblitd)
+
+#### build completed successfully (09:10 (mm:ss)) ####
+
+exit 0
+
+## halium-svb-image.log (first full run of host/build-halium.sh)
+793:[  1% 742/69107] AIDL metadata: out/soong/.intermediates/system/tools/aidl/build/aidl_metadata_json/metadata_vendor.securevideoblit
+109373:#### build completed successfully (01:45:20 (hh:mm:ss)) ####
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 3A: Optimizing directories
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+
+/: ***** FILE SYSTEM WAS MODIFIED *****
+/: 1636/1664 files (0.4% non-contiguous), 102562/118944 blocks
+resize2fs 1.47.2 (1-Jan-2025)
+Resizing the filesystem on /home/builder/out/halium-svb/w/system/var/lib/lxc/android/android-rootfs.img to 102594 (4k) blocks.
+The filesystem on /home/builder/out/halium-svb/w/system/var/lib/lxc/android/android-rootfs.img is now 102594 (4k) blocks long.
+
+total 164752
+-rw-r--r-- 1 builder builder 154323068 Dec  5 01:01 halium_halium_arm64.tar.xz
+-rw-r--r-- 1 builder builder  14379807 Dec  5 01:01 ramdisk-recovery.img
+exit 0
+
+## halium-svb-control.log (m systemimage, no CUSTOM_MODULES)
+01:17:25 Removed file that is no longer installed:  out/target/product/halium_arm64/system/system_ext/bin/hw/securevideoblitd
+01:17:25 Removed file that is no longer installed:  out/target/product/halium_arm64/system/system_ext/etc/init/securevideoblitd.rc
+[ 98% 60/61 1m25s remaining] Target system fs image: out/target/product/halium_arm64/obj/PACKAGING/system_intermediates/system.img
+[100% 61/61 1m25s remaining] Install system fs image: out/target/product/halium_arm64/system.img
+#### build completed successfully (15:12 (mm:ss)) ####
+
+## halium-svb-image2.log (host/build-halium.sh of afe0680)
+[ 67% 51/76 24s remaining] Install: out/target/product/halium_arm64/system/system_ext/etc/init/securevideoblitd.rc
+[ 68% 52/76 24s remaining] Install: out/target/product/halium_arm64/system/system_ext/bin/hw/securevideoblitd
+#### build completed successfully (05:12 (mm:ss)) ####
+Pass 3A: Optimizing directories
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+
+/: ***** FILE SYSTEM WAS MODIFIED *****
+/: 1636/1664 files (0.4% non-contiguous), 102562/118944 blocks
+resize2fs 1.47.2 (1-Jan-2025)
+Resizing the filesystem on /home/builder/out/halium-svb/w/system/var/lib/lxc/android/android-rootfs.img to 102594 (4k) blocks.
+The filesystem on /home/builder/out/halium-svb/w/system/var/lib/lxc/android/android-rootfs.img is now 102594 (4k) blocks long.
+
+total 164752
+-rw-r--r-- 1 builder builder 154322992 Dec  5 01:24 halium_halium_arm64.tar.xz
+-rw-r--r-- 1 builder builder  14379861 Dec  5 01:24 ramdisk-recovery.img
+exit 0

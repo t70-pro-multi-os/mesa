@@ -1,0 +1,49 @@
+run-shim.sh: 19953 case(s) from /home/builder/src/wt/mesa-feat/caselists/baseline.txt, GPU id 9093, 4 jobs, 120s/case
+  dEQP-VK.api.copy_and_blit.copy_commands2.blit_image.all_formats.color.2d.astc_8x5_srgb_block.r8_srgb.linear_general_nearest,Fail
+  dEQP-VK.api.copy_and_blit.copy_commands2.blit_image.all_formats.color.2d.b8g8r8_srgb.r8_srgb.general_optimal_nearest,Fail
+  ... and more (see failures.csv)
+# 2026-12-02 00:44:20  build=/home/builder/src/wt/mesa-feat/base/build  gpu=9093  cases=19953
+# mesa: f68fa3c5aef panvk: expose nullDescriptor on v9
+Crash          173
+Fail           6279
+Pass           929
+Skip           12571
+Timeout        1
+Crash list (173): /home/builder/src/wt/mesa-feat/baseline-run/Crash.txt
+        8 dEQP-VK.multiview.renderpass2.queries.*
+        8 dEQP-VK.multiview.renderpass2.non_precise_queries_with_availability.*
+        8 dEQP-VK.multiview.renderpass2.non_precise_queries.*
+        8 dEQP-VK.multiview.dynamic_rendering.queries.*
+        8 dEQP-VK.multiview.dynamic_rendering.non_precise_queries_with_availability.*
+        8 dEQP-VK.multiview.dynamic_rendering.non_precise_queries.*
+        5 dEQP-VK.synchronization2.cross_instance.dedicated.*
+        4 dEQP-VK.multiview.queries.get_query_pool_results.*
+        4 dEQP-VK.multiview.queries.cmd_copy_query_pool_results.*
+        4 dEQP-VK.multiview.non_precise_queries_with_availability.get_query_pool_results.*
+        4 dEQP-VK.multiview.non_precise_queries_with_availability.cmd_copy_query_pool_results.*
+        4 dEQP-VK.multiview.non_precise_queries.get_query_pool_results.*
+        4 dEQP-VK.multiview.non_precise_queries.cmd_copy_query_pool_results.*
+        2 dEQP-VK.renderpasses.dynamic_rendering.primary_cmd_buff.*
+        1 dEQP-VK.synchronization2.cross_instance.suballocated.*
+        1 dEQP-VK.query_pool.occlusion_query.stride_max
+        1 dEQP-VK.query_pool.occlusion_query.resolve
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_triangles_no_color_attachments
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_triangles_discard
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_triangles_clear_depth
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_triangles_clear_color
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_triangles
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_points_no_color_attachments
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_points_clear_depth
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_points_clear_color
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_points
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_with_availability_draw_triangles_discard
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_with_availability_draw_triangles
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_with_availability_draw_points
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_32_wait_query_without_availability_draw_triangles_no_color_attachments
+Timeout list (1): /home/builder/src/wt/mesa-feat/baseline-run/Timeout.txt
+  dEQP-VK.spirv_assembly.constant_data.specialization.count_and_data.width_1_decl_127_actual_262128_comp
+output: /home/builder/src/wt/mesa-feat/baseline-run (149M)
+
+real	14m11.422s
+user	33m8.442s
+sys	0m30.974s

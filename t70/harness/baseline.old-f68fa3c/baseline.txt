@@ -1,0 +1,144 @@
+Shim baseline of the base build
+===============================
+
+build     /home/builder/src/wt/mesa-feat/build/base
+mesa      panvk-v9 f68fa3c5aef "panvk: expose nullDescriptor on v9" (11 commits on upstream main 2e12ccf)
+          debugoptimized, asserts on, Kraid (default Valhall compiler)
+gpu       panfrost noop drm-shim, PAN_GPU_ID=9093 (Mali-G57, Valhall v9, JM), PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+cts       VK-GL-CTS vulkan-cts-1.4.7.1 deqp-vk, deqp-runner 0.24.0, 4 jobs, 120 s per case
+caselist  /home/builder/src/wt/mesa-feat/caselists/baseline.txt, 19 953 cases (deterministic sample, see README "dEQP")
+run       2026-12-02 00:30 - 00:44, 14 min 11 s wall clock (33 min CPU) on the shared builder
+command   run-shim.sh build/base caselists/baseline.txt
+files     baseline/results.csv (case,status,seconds)  baseline/failures.csv  baseline/Crash.txt
+          baseline/Timeout.txt  baseline/crash-reasons.txt  baseline/groups.txt  baseline/groups-depth3.txt
+          baseline/crash-logs/ (deqp-runner logs of every process that died)
+
+Counts
+------
+Pass       929
+Fail      6279
+Skip     12571
+Crash      173
+Timeout      1
+total    19953
+
+How to read them
+----------------
+Nothing executes on the shim: readbacks are zero and queries never complete.
+- Fail (6279) means nothing: every case that looks at pixels or compute output
+  fails by construction.
+- Pass (929) is API-only: info, api.*, memory, object lifetime, renderpass
+  creation, descriptor/layout validation. A Pass that turns into anything
+  else is a regression.
+- Skip (12571) is NotSupported. Whole groups are skipped because the feature
+  is hidden on v9 today: geometry (200), tessellation (1114),
+  transform_feedback (669), conditional_rendering (1030),
+  draw.renderpass.multi_draw (752), query_pool.statistics_query (all 470
+  sampled). The rest are unsupported formats and optional features
+  (cooperative matrix, float16 workgroup memory, ...).
+  When your branch exposes a feature these turn into Fail (fine) or Crash
+  (not fine); run-shim.sh lists Skip -> Crash under "worse than the base
+  build" and Skip -> Fail/Pass under "other status changes".
+- Crash/Timeout (174) are classified below. run-shim.sh exits 1 only for
+  crashes/timeouts that are not in this baseline.
+
+The 174 crashes and timeouts (baseline/crash-reasons.txt, one line per case)
+--------------------------------------------------------------------------
+  79  shim:query-never-available   occlusion queries with WAIT: getQueryPoolResults returns
+                                   VK_ERROR_DEVICE_LOST because nothing ever writes availability
+                                   (query_pool.occlusion_query 72, fragment_operations.occlusion_query 6,
+                                   query_pool.frag_invocations 1). Shim artifact.
+   4  shim:device-lost             vkQueueSubmit returns DEVICE_LOST after an earlier lost wait in
+                                   the same process (query_pool.discard 2, occlusion_query.resolve,
+                                   .stride_max). Shim artifact, and ORDER DEPENDENT: these flip
+                                   between Crash and Fail with the shard they land in.
+   6  shim:no-dmabuf-export        synchronization2.cross_instance: getMemoryFdKHR fails on the shim
+                                   (VK_ERROR_OUT_OF_DEVICE_MEMORY), CTS aborts the run and then
+                                   segfaults in its own cleanup (~DeviceWrapper). Shim artifact.
+  10  runner:unparsed-result       fragment_operations.early_fragment.*: the cases finish with Fail
+                                   but print text in front of the result line, so deqp-runner sees
+                                   no result. Not a crash.
+  72  DRIVER:assert                multiview.*queries* (all three render-pass flavours):
+                                   panvk_vX_query_pool.c:75 panvk_v9_CreateQueryPool: UNREACHABLE
+                                   "Unsupported query type". CTS creates VK_QUERY_TYPE_TIMESTAMP
+                                   pools there without looking at timestampValidBits (valid usage),
+                                   and the JM backend has no case for that type. REAL driver bug,
+                                   not v9 specific: PAN_GPU_ID=7212 (G52, v7) asserts the same way.
+   2  DRIVER:rust-panic            renderpasses.dynamic_rendering.primary_cmd_buff.local_read.
+                                   max_attachments_remapped_repeatedly and
+                                   ...m10_feedback_loop.r8g8b8a8_unorm_samples_4_loop_NY_sample_3:
+                                   Kraid kraid/encode_v9.rs:453 "assertion failed: flow.wait <= 0b111".
+                                   With the C compiler (PAN_USE_KRAID=) the same shader hits
+                                   bifrost/valhall/va_insert_flow.c:435
+                                   "!I->wait_resource || ctx->arch >= 10". So a fragment shader that
+                                   reads the tile buffer gets a wait_resource flow-control request
+                                   that v9 cannot encode. REAL v9 bug in the shader path.
+   1  timeout                      spirv_assembly.constant_data.specialization.count_and_data.
+                                   width_1_decl_127_actual_262128_comp: > 120 s in the compiler of a
+                                   debug build (262 128-element constant). Not a hang in the driver.
+
+So the base has 74 cases that are genuine driver problems (72 + 2) and 100
+that are shim/runner artifacts or the slow compile.
+
+Comparing your branch
+---------------------
+  R=/home/builder/src/wt/mesa-feat
+  $R/run-shim.sh $R/build/<key> $R/caselists/baseline.txt        # about 15 min, 4 jobs
+It prints the counts, the crash classes, "worse than the base build" (cases
+that went to Crash/Timeout, or from Pass to Fail/Crash/Timeout),
+"other status changes" and "crashes/timeouts that are not in the base
+build's baseline" (this decides the exit status). The four order-dependent
+shim:device-lost cases can show up in "other status changes"; ignore them.
+For groups outside this list run the same glob on build/base first.
+
+Per group (dEQP-VK.<group>)
+---------------------------
+group                                          total     Pass     Fail     Skip    Crash  Timeout
+dEQP-VK.api                                     1410      505      447      458        0        0
+dEQP-VK.binding_model                            602        0      233      369        0        0
+dEQP-VK.clipping                                 308        3       24      281        0        0
+dEQP-VK.compute                                  752        0       21      731        0        0
+dEQP-VK.conditional_rendering                   1030        0        0     1030        0        0
+dEQP-VK.depth                                      8        0        6        2        0        0
+dEQP-VK.descriptor_indexing                      115        0      115        0        0        0
+dEQP-VK.draw                                    3957        0     1778     2179        0        0
+dEQP-VK.dynamic_state                            671        0      166      505        0        0
+dEQP-VK.fragment_operations                      151       18       71       46       16        0
+dEQP-VK.geometry                                 200        0        0      200        0        0
+dEQP-VK.glsl                                     568        6      389      173        0        0
+dEQP-VK.image                                    423       37      184      202        0        0
+dEQP-VK.info                                      23       22        0        1        0        0
+dEQP-VK.memory                                   213      162       25       26        0        0
+dEQP-VK.multiview                                419        0      213      134       72        0
+dEQP-VK.pipeline                                2328        4      603     1721        0        0
+dEQP-VK.query_pool                               959       33      359      490       77        0
+dEQP-VK.rasterization                            601        2      222      377        0        0
+dEQP-VK.renderpasses                             861      116      485      258        2        0
+dEQP-VK.robustness                               396        3       55      338        0        0
+dEQP-VK.spirv_assembly                           469       12      134      322        0        1
+dEQP-VK.ssbo                                     245        1      243        1        0        0
+dEQP-VK.subgroups                                325        0       41      284        0        0
+dEQP-VK.synchronization2                         273        2       19      246        6        0
+dEQP-VK.tessellation                            1114        0        0     1114        0        0
+dEQP-VK.texture                                  642        3      276      363        0        0
+dEQP-VK.transform_feedback                       669        0        0      669        0        0
+dEQP-VK.ubo                                      221        0      170       51        0        0
+
+Groups with a crash or timeout (three name components)
+------------------------------------------------------
+group                                          total     Pass     Fail     Skip    Crash  Timeout
+dEQP-VK.fragment_operations.early_fragment        54        0       17       27       10        0
+dEQP-VK.fragment_operations.occlusion_query       64       15       43        0        6        0
+dEQP-VK.multiview.dynamic_rendering              137        0       68       45       24        0
+dEQP-VK.multiview.non_precise_queries              8        0        0        0        8        0
+dEQP-VK.multiview.non_precise_queries_with_availability       8        0        0        0        8        0
+dEQP-VK.multiview.queries                          8        0        0        0        8        0
+dEQP-VK.multiview.renderpass2                    141        0       72       45       24        0
+dEQP-VK.query_pool.discard                        32        0       30        0        2        0
+dEQP-VK.query_pool.frag_invocations               12        0        2        9        1        0
+dEQP-VK.query_pool.occlusion_query               441       33      327        7       74        0
+dEQP-VK.renderpasses.dynamic_rendering           366       12      190      162        2        0
+dEQP-VK.spirv_assembly.constant_data              11        0       10        0        0        1
+dEQP-VK.synchronization2.cross_instance          104        0        0       98        6        0
+
+Complete crash/timeout list with the reason class: baseline/crash-reasons.txt

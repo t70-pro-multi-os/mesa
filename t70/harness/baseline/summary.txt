@@ -1,0 +1,7 @@
+# 2026-12-05 04:39:29  build=/home/builder/src/wt/mesa-feat/wt/integration-2/build  gpu=9093  cases=19953
+# mesa: cc29a809e8f panvk: accept the point size a passthrough geometry shader adds
+Crash          115
+Fail           7994
+Pass           1058
+Skip           10785
+Timeout        1

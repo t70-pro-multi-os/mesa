@@ -1,0 +1,17 @@
+ 1/13 poly+asahi+panfrost - mesa:poly_nir_passthrough_gs OK              0.19s
+ 2/13 panfrost - mesa:panfrost_tiling                    OK              0.13s
+ 3/13 panfrost - mesa:panfrost_attribute                 OK              0.02s
+ 4/13 panfrost - mesa:cs_builder_tests                   OK              0.24s
+ 5/13 panfrost - mesa:panfrost_blend                     OK              0.16s
+ 6/13 panfrost - mesa:panfrost_clear                     OK              0.12s
+ 7/13 panfrost - mesa:panfrost_tests                     OK              0.17s
+ 8/13 panfrost - mesa:kraid_test                         OK              0.10s   40 subtests passed
+ 9/13 panfrost - mesa:valhall_disasm                     OK              0.13s
+10/13 panfrost - mesa:valhall_asm                        OK              0.11s
+11/13 panfrost - mesa:bifrost_tests                      OK              0.11s
+12/13 panfrost - mesa:valhall_tests                      OK              0.08s
+13/13 panfrost - mesa:panvk symbols check                OK              0.19s
+Ok:                13  
+Fail:              0   
+Full log written to /home/builder/src/wt/mesa-feat/wt/raster-clip/build/meson-logs/testlog.txt
+exit 0

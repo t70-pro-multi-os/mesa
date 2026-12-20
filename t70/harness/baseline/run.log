@@ -1,0 +1,55 @@
+run-shim.sh: 19953 case(s) from /home/builder/src/wt/mesa-feat/caselists/baseline.txt, GPU id 9093, 4 jobs, 120s/case
+  dEQP-VK.api.copy_and_blit.copy_commands2.blit_image.all_formats.color.1d.a1b5g5r5_unorm_pack16.a1b5g5r5_unorm_pack16.general_general_linear,Fail
+  dEQP-VK.api.copy_and_blit.copy_commands2.blit_image.all_formats.color.1d.b8g8r8_unorm.b8g8r8_unorm.optimal_optimal_linear,Fail
+  ... and more (see failures.csv)
+# 2026-12-05 05:29:19  build=/home/builder/src/wt/mesa-feat/wt/integration-2/build  gpu=9093  cases=19953
+# mesa: cc29a809e8f panvk: accept the point size a passthrough geometry shader adds
+Crash          115
+Fail           7994
+Pass           1058
+Skip           10785
+Timeout        1
+Crash list (115): /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-e/Crash.txt
+        5 dEQP-VK.synchronization2.cross_instance.dedicated.*
+        4 dEQP-VK.multiview.dynamic_rendering.queries.*
+        3 dEQP-VK.query_pool.frag_invocations.occlusion.*
+        2 dEQP-VK.multiview.renderpass2.non_precise_queries_with_availability.*
+        2 dEQP-VK.multiview.queries.get_query_pool_results.*
+        2 dEQP-VK.multiview.queries.cmd_copy_query_pool_results.*
+        1 dEQP-VK.synchronization2.cross_instance.suballocated.*
+        1 dEQP-VK.query_pool.occlusion_query.stride_max
+        1 dEQP-VK.query_pool.occlusion_query.resolve
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_triangles_no_color_attachments
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_triangles_discard
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_triangles_clear_depth
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_triangles_clear_color
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_triangles
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_points_no_color_attachments
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_points_clear_depth
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_points_clear_color
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_without_availability_draw_points
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_with_availability_draw_triangles_discard
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_with_availability_draw_triangles
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_64_wait_query_with_availability_draw_points
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_32_wait_query_without_availability_draw_triangles_no_color_attachments
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_32_wait_query_without_availability_draw_triangles_discard
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_32_wait_query_without_availability_draw_triangles_clear_depth
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_32_wait_query_without_availability_draw_triangles_clear_color
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_32_wait_query_without_availability_draw_triangles
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_32_wait_query_without_availability_draw_points_no_color_attachments
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_32_wait_query_without_availability_draw_points_clear_depth
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_32_wait_query_without_availability_draw_points_clear_color
+        1 dEQP-VK.query_pool.occlusion_query.get_results_precise_size_32_wait_query_without_availability_draw_points
+Timeout list (1): /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-e/Timeout.txt
+  dEQP-VK.spirv_assembly.constant_data.specialization.count_and_data.width_1_decl_127_actual_262128_comp
+crash reasons (only "shim:" and "runner:" are harmless): /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-e/crash-reasons.txt
+       10 runner:unparsed-result
+       19 shim:device-lost
+        6 shim:no-dmabuf-export
+       80 shim:query-never-available
+        1 timeout
+worse than the base build (0): /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-e/worse-than-base.txt
+  (190 cases of /home/builder/src/wt/mesa-feat/baseline/unstable.txt ignored: their status depends on what ran before them)
+other status changes vs base (0): /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-e/changed-other.txt
+crashes/timeouts that are not in the base build's baseline (0): /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-e/new-crashes.txt
+output: /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-e (387M)

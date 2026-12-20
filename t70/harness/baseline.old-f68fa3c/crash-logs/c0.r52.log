@@ -1,0 +1,1821 @@
+command: cd "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" && DEQP_RUNNER_THREAD="0" LD_PRELOAD="/home/builder/src/wt/mesa-feat/base/build/src/panfrost/drm-shim/libpanfrost_noop_drm_shim.so" MESA_DEBUG="silent" "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan/deqp-vk" "--deqp-archive-dir=/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" "--deqp-log-images=disable" "--deqp-log-shader-sources=disable" "--deqp-caselist-file=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c0.r52.caselist.txt" "--deqp-log-filename=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c0.r52.qpa" "--deqp-log-flush=disable" "--deqp-shadercache-filename=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/deqp-t0.shader_cache" "--deqp-shadercache-truncate=disable"
+pid: 1331479
+exit status: exit status: 1
+runtime: 2.7s
+stdout:
+-------
+Writing test log into /home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c0.r52.qpa
+dEQP Core vulkan-cts-1.4.7.1-0-g0d18b347943e5e843529a05c95220e27fe30c538 (0x0d18b347) starting..
+  target implementation = 'Default'
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.discard_early_fragment_tests_depth'..
+Rendered color image is not correct  Fail (Value out of range)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.samplemask_early_fragment_tests_depth_samples_4'..
+Rendered color image is not correct  Fail (Value out of range)
+
+Test case 'dEQP-VK.multiview.renderpass2.readback_explicit_clear.no_queries.5_10_5_10'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.renderpass2.secondary_cmd_buffer.no_queries.5_10_5_10'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.renderpass2.secondary_cmd_buffer_geometry.no_queries.15'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.renderpass2.secondary_cmd_buffer_geometry.no_queries.8_1_1_8'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.renderpass2.stencil.no_queries.3_6_12_9_6_12_9_3_6_12_9_3'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.renderpass2.view_mask_iteration.15_15_15_15'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.multiview.renderpass2.view_mask_iteration.1_2_4_8_general_layout'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.multiview.secondary_cmd_buffer_geometry.no_queries.1_2_4_8_16_32'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.view_mask_iteration.8'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.pipeline.monolithic.attachment_feedback_loop_layout.misc.no_color_draw'..
+  Fail (Unexpected color in first result buffer; check log for details at vktPipelineAttachmentFeedbackLoopLayoutTests.cpp:2823)
+
+Test case 'dEQP-VK.pipeline.monolithic.attachment_feedback_loop_layout.sampler.attachment_feedback_loop_optimal.combined_image_sampler.image_type.2d_unnormalized.format.d16_unorm_depth_read_write_different_areas_dynamic_bad_static'..
+  Fail (Failed depth)
+
+Test case 'dEQP-VK.pipeline.monolithic.attachment_feedback_loop_layout.sampler.general.combined_image_sampler.image_type.1d.format.d16_unorm_depth_read_write_same_pixel_dynamic_bad_static'..
+  Fail (Failed depth)
+
+Test case 'dEQP-VK.pipeline.monolithic.bind_point.compute_raytracing.write_push.setup_rp_rs_cp_cs.cmd_dispatch_tracerays'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.bind_point.graphics_raytracing.template_push_write.setup_gs_rp_gp_rs.cmd_draw_tracerays'..
+  NotSupported (VK_KHR_ray_tracing_pipeline is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.dual_source.format.b4g4r4a4_unorm_pack16.output_array.states.color_1ms1c_o_rsub_alpha_o_sas_max-color_z_1msa_min_alpha_dc_sc_rsub-color_sc_1mda_add_alpha_s1c_cc_max-color_1ms1a_s1c_max_alpha_1mca_o_rsub'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.dual_source.format.r10x6g10x6b10x6a10x6_unorm_4pack16.output_array.states.color_1msa_1mdc_max_alpha_1ms1a_ca_max-color_1mda_cc_min_alpha_sas_dc_sub-color_1ms1c_sc_sub_alpha_z_dc_max-color_sc_dc_sub_alpha_s1a_o_min'..
+  NotSupported (VK_FORMAT_R10X6G10X6B10X6A10X6_UNORM_4PACK16 does not support blending at vktPipelineBlendTests.cpp:73)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.dual_source.format.r16_unorm.output_array.states.color_cc_1mcc_max_alpha_z_o_add-color_sa_1ms1a_max_alpha_1msa_dc_min-color_sc_cc_add_alpha_dc_1msa_sub-color_1ms1c_o_max_alpha_1ms1c_sc_add'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.dual_source.format.r16g16_snorm.output_array.states.color_da_ca_max_alpha_da_1mdc_rsub-color_sa_1msc_sub_alpha_sc_1mca_sub-color_s1c_s1a_add_alpha_s1a_dc_rsub-color_da_1mda_add_alpha_s1a_1msa_sub'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.dual_source.format.r16g16b16_unorm.output_array.states.color_s1a_sa_min_alpha_1msc_dc_min-color_1mdc_1mca_sub_alpha_1ms1a_1msc_max-color_sas_ca_max_alpha_s1c_sas_sub-color_1msc_sas_max_alpha_1mcc_da_add'..
+  NotSupported (VK_FORMAT_R16G16B16_UNORM does not support blending at vktPipelineBlendTests.cpp:73)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.dual_source.format.r32g32b32a32_sfloat.output_variable.states.color_1mca_ca_max_alpha_sa_cc_add-color_o_cc_min_alpha_1mda_s1c_max-color_z_1msa_max_alpha_1mda_da_rsub-color_sc_1mca_add_alpha_sc_1mca_max'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.dual_source.format.r4g4b4a4_unorm_pack16.output_variable.states.color_1mda_1mdc_sub_alpha_1ms1a_s1c_rsub-color_1mca_o_rsub_alpha_1mca_ca_min-color_ca_s1a_add_alpha_dc_s1c_sub-color_ca_1ms1c_min_alpha_sc_sc_add'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.dual_source.format.r8_srgb.output_variable.states.color_1ms1c_ca_add_alpha_1msa_cc_max-color_s1a_z_sub_alpha_sa_sc_add-color_da_da_max_alpha_s1a_cc_rsub-color_da_1ms1a_max_alpha_da_o_max'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.dual_source.format.r8g8_srgb.output_variable.states.color_1msc_1ms1c_sub_alpha_1mda_1mda_sub-color_1ms1c_ca_min_alpha_o_1ms1a_max-color_s1a_da_add_alpha_1ms1c_ca_max-color_sc_sa_add_alpha_z_o_add'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.dual_source.format.r8g8b8_srgb.output_variable.states.color_cc_1mdc_add_alpha_sc_1mda_add-color_sc_1mca_rsub_alpha_z_1mdc_max-color_sa_1mca_sub_alpha_sc_s1a_max-color_sas_1ms1a_min_alpha_da_s1c_sub'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.format.a4b4g4r4_unorm_pack16.states.color_1mcc_o_add_alpha_1mda_1msa_min-color_sa_da_rsub_alpha_da_o_add-color_1msa_1msc_add_alpha_o_sas_sub-color_1msa_sas_min_alpha_1mdc_1msc_rsub'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.format.b10g11r11_ufloat_pack32.states.color_1mcc_o_add_alpha_1mda_1msa_min-color_sa_da_rsub_alpha_da_o_add-color_1msa_1msc_add_alpha_o_sas_sub-color_1msa_sas_min_alpha_1mdc_1msc_rsub'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.format.r16_unorm.states.color_1mcc_o_add_alpha_1mda_1msa_min-color_sa_da_rsub_alpha_da_o_add-color_1msa_1msc_add_alpha_o_sas_sub-color_1msa_sas_min_alpha_1mdc_1msc_rsub'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.format.r16g16b16_sfloat.states.color_1mcc_o_add_alpha_1mda_1msa_min-color_sa_da_rsub_alpha_da_o_add-color_1msa_1msc_add_alpha_o_sas_sub-color_1msa_sas_min_alpha_1mdc_1msc_rsub'..
+  NotSupported (VK_FORMAT_R16G16B16_SFLOAT does not support blending at vktPipelineBlendTests.cpp:73)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.format.r8_snorm.states.color_1mcc_o_add_alpha_1mda_1msa_min-color_sa_da_rsub_alpha_da_o_add-color_1msa_1msc_add_alpha_o_sas_sub-color_1msa_sas_min_alpha_1mdc_1msc_rsub'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.format.r8g8b8_snorm.states.color_1mcc_o_add_alpha_1mda_1msa_min-color_sa_da_rsub_alpha_da_o_add-color_1msa_1msc_add_alpha_o_sas_sub-color_1msa_sas_min_alpha_1mdc_1msc_rsub'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend.format.r8g8b8a8_srgb.states.color_1mcc_o_add_alpha_1mda_1msa_min-color_sa_da_rsub_alpha_da_o_add-color_1msa_1msc_add_alpha_o_sas_sub-color_1msa_sas_min_alpha_1mdc_1msc_rsub'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend_operation_advanced.ops.color_attachments_16_blend_overlap_conjoint_ext_nonpremultipliedsrc_8'..
+  NotSupported (VK_EXT_blend_operation_advanced is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend_operation_advanced.ops.color_attachments_16_blend_overlap_uncorrelated_ext_nonpremultipliedsrc_37_r8g8b8a8_unorm'..
+  NotSupported (VK_EXT_blend_operation_advanced is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend_operation_advanced.ops.color_attachments_1_blend_overlap_conjoint_ext_nonpremultipliedsrc_nonpremultiplieddst_9'..
+  NotSupported (VK_EXT_blend_operation_advanced is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend_operation_advanced.ops.color_attachments_1_blend_overlap_uncorrelated_ext_nonpremultiplieddst_20_r8g8b8a8_unorm'..
+  NotSupported (VK_EXT_blend_operation_advanced is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend_operation_advanced.ops.color_attachments_2_blend_overlap_disjoint_ext_nonpremultiplieddst_0'..
+  NotSupported (VK_EXT_blend_operation_advanced is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend_operation_advanced.ops.color_attachments_4_blend_overlap_uncorrelated_ext_nonpremultipliedsrc_44_r8g8b8a8_unorm'..
+  NotSupported (VK_EXT_blend_operation_advanced is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend_operation_advanced.ops.color_attachments_8_blend_overlap_disjoint_ext_nonpremultipliedsrc_nonpremultiplieddst_10_r8g8b8a8_unorm'..
+  NotSupported (VK_EXT_blend_operation_advanced is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.blend_operation_advanced.ops.color_attachments_8_blend_overlap_uncorrelated_ext_nonpremultipliedsrc_nonpremultiplieddst_35_r8g8b8a8_unorm'..
+  NotSupported (VK_EXT_blend_operation_advanced is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth.format.d24_unorm_s8_uint_separate_layouts.compare_ops.line_list_always_equal_always_never'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth.format.d24_unorm_s8_uint_separate_layouts.compare_ops.point_list_greater_greater_or_equal_less_or_equal_not_equal_depth_bounds_test'..
+  NotSupported (Requested core feature is not supported: depthBounds at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth.format.d32_sfloat_s8_uint.compare_ops.point_list_less_or_equal_less_or_equal_greater_or_equal_never_depth_bounds_test'..
+  NotSupported (Requested core feature is not supported: depthBounds at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth.nocolor.format.d16_unorm_s8_uint_separate_layouts.compare_ops.triangle_list_always_greater_or_equal_greater_or_equal_less_or_equal'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth.nocolor.format.d24_unorm_s8_uint.compare_ops.point_list_less_not_equal_less_greater_or_equal'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth.nocolor.format.d24_unorm_s8_uint_separate_layouts.compare_ops.point_list_equal_greater_or_equal_greater_greater'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth.nocolor.format.d32_sfloat_s8_uint.compare_ops.line_list_greater_less_or_equal_never_greater_or_equal'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth.nocolor.format.d32_sfloat_s8_uint_separate_layouts.compare_ops.point_list_equal_greater_greater_or_equal_not_equal_depth_bounds_test'..
+  NotSupported (Requested core feature is not supported: depthBounds at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth_range_unrestricted.depthbounds.d16_unorm_compare_op_greater_clear_value_-7_dynamic_viewport_min_-12_max_12_dynamic_boundstest_min-4_max_4'..
+  NotSupported (Unsupported feature: depthBounds at vktPipelineDepthRangeUnrestrictedTests.cpp:1371)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth_range_unrestricted.depthbounds.d24_unorm_s8_uint_compare_op_greater_or_equal_clear_value_6_dynamic_viewport_min_-6_max_6_dynamic_boundstest_min-4_max_4'..
+  NotSupported (Unsupported feature: depthBounds at vktPipelineDepthRangeUnrestrictedTests.cpp:1371)
+
+Test case 'dEQP-VK.pipeline.monolithic.depth_range_unrestricted.depthbounds.d24_unorm_s8_uint_compare_op_less_or_equal_clear_value_2_viewport_min_-2_max_2_dynamic_boundstest_min-2_max_2'..
+  NotSupported (Unsupported feature: depthBounds at vktPipelineDepthRangeUnrestrictedTests.cpp:1371)
+
+Test case 'dEQP-VK.pipeline.monolithic.dynamic_offset.compute.single_set.uniform_buffer.numcmdbuffers_2.sameorder.numdescriptorsetbindings_1.numdynamicbindings_1.numnondynamicbindings_1.bind'..
+  Fail (Output mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.extended_dynamic_state.between_pipelines.color_blend_equation_old_color_dynamic_but_logic_op_enable'..
+  Fail (Incorrect value found in attachments; please check logged images)
+
+Test case 'dEQP-VK.pipeline.monolithic.extended_dynamic_state.mesh_shader.before_good_static.provoking_vertex_first_to_last_explicit'..
+  NotSupported (meshShader is not supported at vktPipelineExtendedDynamicStateTests.cpp:3314)
+
+Test case 'dEQP-VK.pipeline.monolithic.extended_dynamic_state.mesh_shader.three_draws_dynamic.depth_bounds_test_disable'..
+  NotSupported (meshShader is not supported at vktPipelineExtendedDynamicStateTests.cpp:3314)
+
+Test case 'dEQP-VK.pipeline.monolithic.extended_dynamic_state.two_draws_static.rasterization_stream_zero_to_one_mismatch_implicit'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d.format.a2b10g10r10_unorm_pack32.count_1.size.pipeline_protected_flag_2x1_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d.format.b4g4r4a4_unorm_pack16.count_4.size.512x1_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d.format.b8g8r8_snorm.count_1.size.pipeline_protected_flag_3x1_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B8G8R8_SNORM)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d.format.r16_sint.count_4.size.pipeline_protected_flag_512x1_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d.format.r16g16b16_sscaled.count_1.size.32x1_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d.format.r16g16b16a16_sfloat.count_1.size.128x1_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d.format.r16g16b16a16_sscaled.count_8.size.512x1_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16A16_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d.format.r8_sint.count_1.size.1x1_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d.format.r8g8b8_snorm.count_1.size.pipeline_protected_flag_2x1_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.a1r5g5b5_unorm_pack16.count_1.size.pipeline_protected_flag_3x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.a2b10g10r10_unorm_pack32.count_1.size.32x1_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.b5g5r5a1_unorm_pack16.count_1.size.pipeline_protected_flag_3x1_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B5G5R5A1_UNORM_PACK16)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.b8g8r8_sint.count_8.size.pipeline_protected_flag_512x1_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B8G8R8_SINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.b8g8r8_unorm.count_1.size.pipeline_protected_flag_13x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.b8g8r8a8_sscaled.count_1.size.128x1_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B8G8R8A8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.b8g8r8a8_unorm.count_1.size.443x1_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.r10x6g10x6_unorm_2pack16.count_4.size.pipeline_protected_flag_512x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.r16g16b16a16_sint.count_4.size.pipeline_protected_flag_512x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.r4g4b4a4_unorm_pack16.count_1.size.128x1_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.1d_array.format.r8g8b8a8_snorm.count_1.size.128x1_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.a2r10g10b10_snorm_pack32.count_1.size.32x16_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_A2R10G10B10_SNORM_PACK32)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.eac_r11g11_unorm_block.count_1.size.pipeline_protected_flag_32x32_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.etc2_r8g8b8a1_unorm_block.count_1.size.pipeline_protected_flag_1x1_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.r16g16_sint.count_4.size.pipeline_protected_flag_32x16_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.r16g16_unorm.count_1.size.pipeline_protected_flag_8x16_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.r32_sfloat.count_1.size.13x23_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.r32g32_sfloat.count_8.size.32x16_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.r8g8_sscaled.count_8.size.pipeline_protected_flag_32x16_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.r8g8b8a8_unorm.count_1.size.pipeline_protected_flag_13x13_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.a2r10g10b10_unorm_pack32.count_1.size.pipeline_protected_flag_32x16_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.astc_6x5_srgb_block.count_1.size.2x2_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.b5g6r5_unorm_pack16.count_4.size.32x16_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.r16_sfloat.count_1.size.8x16_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.r16g16_sfloat.count_1.size.2x2_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.r16g16b16_sfloat.count_1.size.13x13_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_SFLOAT)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.r16g16b16_uint.count_1.size.pipeline_protected_flag_23x8_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.r16g16b16a16_uint.count_1.size.8x16_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.r32g32b32_sfloat.count_1.size.pipeline_protected_flag_13x23_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.r8_snorm.count_4.size.32x16_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.r8g8_snorm.count_1.size.pipeline_protected_flag_32x16_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.r8g8b8_uscaled.count_1.size.13x13_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8B8_USCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d_array.format.r8g8b8a8_snorm.count_1.size.32x32_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.3d.format.a2b10g10r10_sscaled_pack32.count_1.size.32x16x8_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_A2B10G10R10_SSCALED_PACK32)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.3d.format.astc_10x5_srgb_block.count_1.size.pipeline_protected_flag_1x1x1_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.3d.format.astc_10x8_unorm_block.count_8.size.pipeline_protected_flag_16x16x16_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.3d.format.astc_4x4_unorm_block.count_1.size.16x16x16_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.3d.format.astc_4x4x3_srgb_block_ext.count_8.size.16x16x16_compute'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.3d.format.astc_4x4x4_srgb_block_ext.count_4.size.16x16x16_compute'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.3d.format.astc_8x6_unorm_block.count_1.size.32x16x8_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.3d.format.r16_sscaled.count_1.size.16x16x16_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.3d.format.r8g8b8a8_snorm.count_8.size.pipeline_protected_flag_16x16x16_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.cube.format.a1r5g5b5_unorm_pack16.count_4.size.32x32_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.cube.format.astc_8x8_unorm_block.count_4.size.32x32_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.cube.format.b8g8r8_sscaled.count_8.size.32x32_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B8G8R8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.cube.format.r16g16b16_snorm.count_4.size.32x32_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_SNORM)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.cube.format.r16g16b16a16_sscaled.count_8.size.32x32_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16A16_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.cube.format.r8_unorm.count_8.size.32x32_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.cube.format.r8g8b8_sint.count_1.size.32x32_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8B8_SINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.cube_array.format.b8g8r8_srgb.count_1.size.pipeline_protected_flag_13x13_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.cube_array.format.etc2_r8g8b8a1_srgb_block.count_1.size.13x13_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.cube_array.format.r8g8_sscaled.count_4.size.32x32_array_of_36_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d.format.a8b8g8r8_uscaled_pack32.count_8.size.512x1_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_A8B8G8R8_USCALED_PACK32)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d.format.b8g8r8_sscaled.count_1.size.pipeline_protected_flag_3x1_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B8G8R8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d.format.r16g16_uint.count_1.size.pipeline_protected_flag_2x1_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d.format.r16g16b16_sint.count_1.size.pipeline_protected_flag_127x1_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_SINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d.format.r16g16b16_unorm.count_1.size.32x1_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_UNORM)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d.format.r16g16b16a16_snorm.count_1.size.128x1_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d.format.r32g32b32_sfloat.count_1.size.pipeline_protected_flag_3x1_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d.format.r8g8_uscaled.count_1.size.pipeline_protected_flag_512x1_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8_USCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d.format.r8g8b8a8_sint.count_1.size.pipeline_protected_flag_127x1_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.a2b10g10r10_sint_pack32.count_4.size.pipeline_protected_flag_512x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.a2b10g10r10_uint_pack32.count_1.size.1x1_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.a2r10g10b10_uint_pack32.count_8.size.pipeline_protected_flag_512x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.a8_unorm.count_1.size.pipeline_protected_flag_13x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.a8b8g8r8_uint_pack32.count_1.size.128x1_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.a8b8g8r8_uscaled_pack32.count_1.size.443x1_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_A8B8G8R8_USCALED_PACK32)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.r16g16b16_sfloat.count_8.size.pipeline_protected_flag_512x1_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_SFLOAT)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.r16g16b16a16_sscaled.count_1.size.128x1_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16A16_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.r32_sfloat.count_1.size.pipeline_protected_flag_2x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.r32_uint.count_4.size.pipeline_protected_flag_512x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.r8_srgb.count_1.size.pipeline_protected_flag_512x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.r8g8_srgb.count_1.size.pipeline_protected_flag_2x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.1d_array.format.r8g8b8_srgb.count_1.size.pipeline_protected_flag_127x1_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.astc_12x12_srgb_block.count_1.size.3x3_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.astc_5x4_srgb_block.count_1.size.23x8_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.b8g8r8_unorm.count_1.size.32x16_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.r12x4g12x4_unorm_2pack16.count_1.size.3x3_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R12X4G12X4_UNORM_2PACK16)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.r16_uscaled.count_8.size.pipeline_protected_flag_32x16_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16_USCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.r16g16b16_uint.count_1.size.pipeline_protected_flag_2x2_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.r16g16b16a16_unorm.count_1.size.32x16_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.r8_snorm.count_1.size.pipeline_protected_flag_1x1_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.r8g8b8_srgb.count_4.size.pipeline_protected_flag_32x16_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.r8g8b8a8_sscaled.count_1.size.pipeline_protected_flag_2x2_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8B8A8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.a1b5g5r5_unorm_pack16.count_1.size.2x2_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.a2r10g10b10_uint_pack32.count_1.size.pipeline_protected_flag_23x8_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.a2r10g10b10_uscaled_pack32.count_4.size.32x16_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_A2R10G10B10_USCALED_PACK32)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.a8_unorm.count_1.size.1x1_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.a8b8g8r8_sscaled_pack32.count_1.size.pipeline_protected_flag_32x16_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_A8B8G8R8_SSCALED_PACK32)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.astc_12x12_srgb_block.count_1.size.32x32_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.astc_5x4_srgb_block.count_4.size.32x16_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.b10g11r11_ufloat_pack32.count_1.size.pipeline_protected_flag_13x23_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.b8g8r8a8_sint.count_4.size.32x16_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.r16g16_sscaled.count_1.size.pipeline_protected_flag_32x16_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.r16g16_unorm.count_8.size.32x16_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.r16g16b16_unorm.count_1.size.pipeline_protected_flag_3x3_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_UNORM)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.r16g16b16a16_sscaled.count_1.size.32x32_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16A16_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.r32g32_sfloat.count_1.size.1x1_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.r8_sint.count_1.size.pipeline_protected_flag_3x3_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.r8_sscaled.count_1.size.13x13_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.r8g8_sint.count_1.size.pipeline_protected_flag_23x8_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.r8g8_srgb.count_4.size.32x16_array_of_6_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d_array.format.r8g8b8_sint.count_1.size.8x16_array_of_6_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8B8_SINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.a1b5g5r5_unorm_pack16.count_1.size.16x16x16_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.a2b10g10r10_uint_pack32.count_4.size.16x16x16_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.astc_10x5_unorm_block.count_8.size.16x16x16_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.astc_3x3x3_unorm_block_ext.count_8.size.pipeline_protected_flag_16x16x16_compute'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.astc_4x4x4_sfloat_block_ext.count_1.size.8x16x32_compute'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.astc_5x4x4_sfloat_block_ext.count_8.size.16x16x16_compute'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.astc_5x5_srgb_block.count_4.size.16x16x16_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.astc_6x6_unorm_block.count_1.size.pipeline_protected_flag_5x11x17_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.b8g8r8_unorm.count_4.size.pipeline_protected_flag_16x16x16_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.e5b9g9r9_ufloat_pack32.count_1.size.16x16x16_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.eac_r11_unorm_block.count_8.size.16x16x16_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.r12x4_unorm_pack16.count_8.size.pipeline_protected_flag_16x16x16_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R12X4_UNORM_PACK16)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.r16g16b16_sint.count_4.size.16x16x16_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_SINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.r16g16b16a16_snorm.count_8.size.pipeline_protected_flag_16x16x16_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.r32_sint.count_1.size.pipeline_protected_flag_5x11x17_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.r8g8_uscaled.count_1.size.8x16x32_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8_USCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.3d.format.r8g8b8a8_sscaled.count_1.size.pipeline_protected_flag_1x1x1_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8B8A8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.cube.format.a2b10g10r10_uint_pack32.count_8.size.32x32_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.cube.format.astc_5x4_unorm_block.count_1.size.32x32_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.cube.format.b8g8r8a8_snorm.count_1.size.32x32_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.cube.format.r32_sint.count_1.size.32x32_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.cube.format.r8g8_sscaled.count_1.size.32x32_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.cube_array.format.astc_10x8_srgb_block.count_1.size.pipeline_protected_flag_13x13_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.cube_array.format.astc_4x4_srgb_block.count_4.size.32x32_array_of_36_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.cube_array.format.b5g6r5_unorm_pack16.count_1.size.pipeline_protected_flag_13x13_array_of_6_compute'..
+  NotSupported (VK_EXT_pipeline_protected_access is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.cube_array.format.r8g8_uscaled.count_8.size.32x32_array_of_36_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8_USCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d.format.a2r10g10b10_unorm_pack32.subresource_range.array_layer_last_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d.format.b5g5r5a1_unorm_pack16.subresource_range.lod_mip_levels_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B5G5R5A1_UNORM_PACK16)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d.format.b8g8r8a8_uscaled.subresource_range.array_layer_last_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B8G8R8A8_USCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d.format.r16g16_sscaled.subresource_range.lod_base_mip_level_array_layer_second'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d.format.r5g6b5_unorm_pack16.subresource_range.lod_mip_levels_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d.format.r8_uscaled.subresource_range.lod_base_mip_level_array_layer_second'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8_USCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d.format.r8g8b8a8_unorm.subresource_range.lod_base_mip_level_array_layer_second'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d_array.format.b5g5r5a1_unorm_pack16.subresource_range.lod_mip_levels_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B5G5R5A1_UNORM_PACK16)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d_array.format.r16_sfloat.subresource_range.lod_base_mip_level_base_array_layer_remaining_levels_and_layers'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d_array.format.r32_sfloat.subresource_range.base_array_layer_remaining_layers_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d_array.format.r32g32_uint.subresource_range.lod_mip_levels_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d_array.format.r32g32b32a32_uint.subresource_range.lod_base_mip_level_array_size'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.1d_array.format.r8g8b8_sscaled.subresource_range.lod_base_mip_level_remaining_levels_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8B8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.2d.format.a2b10g10r10_uscaled_pack32.component_swizzle.a_r_g_b_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_A2B10G10R10_USCALED_PACK32)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.2d.format.e5b9g9r9_ufloat_pack32.subresource_range.array_layer_last_remaining_layers_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.2d.format.r16_sint.subresource_range.lod_base_mip_level_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.2d.format.r32_sfloat.subresource_range.array_layer_last_remaining_layers_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.2d_array.format.a2r10g10b10_uint_pack32.subresource_range.lod_base_mip_level_array_size'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.2d_array.format.astc_10x8_srgb_block.subresource_range.lod_base_mip_level_base_array_layer_remaining_levels_and_layers'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.2d_array.format.bc5_snorm_block.subresource_range.lod_base_mip_level_array_size'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.2d_array.format.r8_sscaled.subresource_range.lod_base_mip_level_base_array_layer_remaining_levels_and_layers'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.3d.format.astc_6x6_srgb_block.component_swizzle.g_b_a_r_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.3d.format.r32g32_uint.component_swizzle.a_r_g_b_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.3d.format.r8_sint.component_swizzle.b_a_r_g_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube.format.a2r10g10b10_unorm_pack32.subresource_range.array_layer_last_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube.format.astc_5x5_srgb_block.subresource_range.array_layer_last_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube.format.etc2_r8g8b8a8_srgb_block.subresource_range.array_layer_last_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube.format.r8g8b8a8_unorm.subresource_range.lod_base_mip_level_array_layer_second'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube_array.format.astc_6x5_unorm_block.subresource_range.lod_base_mip_level_base_array_layer_remaining_levels_and_layers'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube_array.format.b5g5r5a1_unorm_pack16.subresource_range.lod_base_mip_level_remaining_levels_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B5G5R5A1_UNORM_PACK16)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube_array.format.b8g8r8a8_sscaled.subresource_range.lod_mip_levels_array_size'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B8G8R8A8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube_array.format.r16_unorm.component_swizzle.b_a_r_g_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube_array.format.r16g16b16a16_sfloat.subresource_range.lod_base_mip_level_remaining_levels_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube_array.format.r16g16b16a16_uscaled.subresource_range.array_size_compute'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16A16_USCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube_array.format.r5g6b5_unorm_pack16.subresource_range.lod_mip_levels_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube_array.format.r8_unorm.subresource_range.lod_base_mip_level_array_size'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube_array.format.r8g8_uint.component_swizzle.b_a_r_g_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.image_view.view_type.cube_array.format.r8g8b8a8_snorm.component_swizzle.r_g_b_a_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.m10_resolve.resolve_cmd.r16g16b16_unorm.color.average.region.no_flags'..
+  NotSupported (Format not supported at vktPipelineMultisampleResolveMaint10Tests.cpp:361)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.min_sample_shading.min_0_5.samples_16.primitive_point_sparse'..
+  NotSupported (Unsupported number of rasterization samples at vktPipelineMultisampleTests.cpp:884)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.misc.dynamic_rendering.clear_attachments.r8g8b8a8_unorm_r16g16b16a16_sfloat_r16g16b16a16_sint_d24_unorm_s8_uint.16x.ds_resolve_max.whole_framebuffer'..
+  NotSupported (framebufferColorSampleCounts: sample count not supported at vktPipelineMultisampledRenderToSingleSampledTests.cpp:990)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.misc.input_attachments.render_to.r8g8b8a8_unorm_r16g16b16a16_sfloat_r16g16b16a16_sint_d32_sfloat_s8_uint.2x.ds_resolve_sample_zero.whole_framebuffer'..
+  NotSupported (VK_FORMAT_R8G8B8A8_UNORM: sample count not supported at vktPipelineMultisampledRenderToSingleSampledTests.cpp:1023)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.multisampled_render_to_single_sampled.dynamic_rendering.clear_attachments.r8g8b8a8_unorm_r16g16b16a16_sfloat_r16g16b16a16_sint_d16_unorm.8x.ds_resolve_max.whole_framebuffer'..
+  Fail (Incorrect multisampled rendering for color attachment 1, color attachment 2, color attachment 3, depth attachment)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.multisampled_render_to_single_sampled.multi_renderpass.r8g8b8a8_unorm_r16g16b16a16_sfloat_r32g32b32a32_uint_d16_unorm.random_560'..
+  NotSupported (framebufferColorSampleCounts: sample count not supported at vktPipelineMultisampledRenderToSingleSampledTests.cpp:990)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.multisampled_render_to_single_sampled.multi_renderpass.r8g8b8a8_unorm_r16g16b16a16_sfloat_r32g32b32a32_uint_d24_unorm_s8_uint.random_382'..
+  Fail (Incorrect multisampled rendering for color attachment 1, color attachment 2, depth attachment, stencil attachment)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.raster_samples.samples_2.primitive_point_1px'..
+  NotSupported (Unsupported number of rasterization samples at vktPipelineMultisampleTests.cpp:884)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.sample_locations_ext.draw.stencil.samples_16.separate_renderpass_clear_image_general_layout_event'..
+  NotSupported (VK_EXT_sample_locations is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.sample_locations_ext.verify_interpolation.samples_2_dynamic'..
+  NotSupported (VK_EXT_sample_locations is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.sample_mask.mask_random.samples_2.primitive_point_1px'..
+  NotSupported (Unsupported number of rasterization samples at vktPipelineMultisampleTests.cpp:884)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.std_sample_locations.draw.depth.samples_1.same_subpass_no_clear_same_pattern_secondary_cmd_buf'..
+  Fail (Resolved image has incorrect unique color counts; check log for details -- at vktPipelineMultisampleSampleLocationsExtTests.cpp:2435)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.std_sample_locations.draw.stencil.samples_1.same_subpass_no_clear_same_pattern_secondary_cmd_buf'..
+  Fail (Resolved image has incorrect unique color counts; check log for details -- at vktPipelineMultisampleSampleLocationsExtTests.cpp:2435)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.std_sample_locations.verify_interpolation.samples_4_invariable'..
+  Fail (Fail at vktPipelineMultisampleSampleLocationsExtTests.cpp:1602)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.variable_rate.32_4_fb_1_unused'..
+  NotSupported (Variable multisample rate not supported at vktPipelineMultisampleTests.cpp:5697)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample.variable_rate.64_16_64'..
+  NotSupported (Variable multisample rate not supported at vktPipelineMultisampleTests.cpp:5697)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample_shader_builtin.sample_position.correctness.137_191_1.samples_16'..
+  Pass (Passed)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample_with_fragment_shading_rate.conservative_with_full_coverage.overestimate.samples_4_mask_all_on_fully_covered_rate1x2'..
+  NotSupported (VK_KHR_fragment_shading_rate is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.multisample_with_fragment_shading_rate.variable_rate.4_8_2'..
+  NotSupported (Variable multisample rate not supported at vktPipelineMultisampleTests.cpp:5697)
+
+Test case 'dEQP-VK.pipeline.monolithic.render_to_image.core.2d.mipmap.a2b10g10r10_unorm_pack32_d16_unorm'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.pipeline.monolithic.render_to_image.core.3d.huge.width.r8g8b8a8_unorm_d16_unorm'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.pipeline.monolithic.render_to_image.dedicated_allocation.cube.small.a1r5g5b5_unorm_pack16_d16_unorm'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a1b5g5r5_unorm_pack16.1gba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a1b5g5r5_unorm_pack16.rgbi.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a1r5g5b5_unorm_pack16.igba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a1r5g5b5_unorm_pack16.rgb0.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a2b10g10r10_snorm_pack32.1gba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a2b10g10r10_snorm_pack32.rg1a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a2b10g10r10_snorm_pack32.rgia.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a2b10g10r10_unorm_pack32.rg0a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a2r10g10b10_snorm_pack32.argb.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a2r10g10b10_unorm_pack32.r0ba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a2r10g10b10_unorm_pack32.rgb1.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a8_unorm.rgb0.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.a8b8g8r8_unorm_pack32.barg.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b5g5r5a1_unorm_pack16.igba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b5g5r5a1_unorm_pack16.r1ba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b5g6r5_unorm_pack16.r0ba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b5g6r5_unorm_pack16.rgia.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8_sint.rg0a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8_sint.rgb0.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8_snorm.rg1a.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8_uint.r1ba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8_uint.riba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8_unorm.r0ba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8a8_sint.0gba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8a8_sint.barg.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8a8_sint.igba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8a8_sint.rgb0.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8a8_sint.riba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8a8_snorm.rg1a.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8a8_uint.rgba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.b8g8r8a8_unorm.rgb1.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.d16_unorm.1gba.custom.gather_0.with_swizzle_hint'..
+  Fail (Ref:(1, 1, 1, 1) Threshold:(0, 0, 0, 0) Color:(0, 0, 0, 0) at vktPipelineSamplerBorderSwizzleTests.cpp:1321)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.d16_unorm_s8_uint.0gba.custom.gather_0.with_swizzle_hint'..
+  NotSupported (Format not supported for sampling at vktPipelineSamplerBorderSwizzleTests.cpp:216)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.d16_unorm_s8_uint.igba.custom.gather_0.with_swizzle_hint'..
+  NotSupported (Format not supported for sampling at vktPipelineSamplerBorderSwizzleTests.cpp:216)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.d16_unorm_s8_uint.rgb0.custom.gather_0.with_swizzle_hint'..
+  NotSupported (Format not supported for sampling at vktPipelineSamplerBorderSwizzleTests.cpp:216)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.d16_unorm_s8_uint.riba.custom.gather_0.with_swizzle_hint'..
+  NotSupported (Format not supported for sampling at vktPipelineSamplerBorderSwizzleTests.cpp:216)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.d32_sfloat.rgb1.custom.gather_0.with_swizzle_hint'..
+  Fail (Ref:(0.658165, 0.658165, 0.658165, 0.658165) Threshold:(1.4013e-44, 1.4013e-44, 1.4013e-44, 1.4013e-44) Color:(0, 0, 0, 0) at vktPipelineSamplerBorderSwizzleTests.cpp:1321)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.d32_sfloat_s8_uint_stencil.rg1a.custom.gather_0.with_swizzle_hint'..
+  Fail (Ref:(186, 186, 186, 186) Threshold:(1, 1, 1, 1) Color:(0, 0, 0, 0) at vktPipelineSamplerBorderSwizzleTests.cpp:1321)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16_sfloat.1gba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16_sint.0gba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16_sint.rg0a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16_sint.rgbi.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16_snorm.rg1a.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16_uint.rg0a.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16_unorm.rgb0.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16_sint.rgb0.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16_snorm.rgia.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16_uint.rgbi.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16_unorm.argb.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16_unorm.rgb0.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16_unorm.riba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16_sfloat.rgia.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16_sint.igba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16_snorm.argb.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16_snorm.rgba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16_uint.1gba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16_uint.r0ba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16_unorm.0gba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16a16_sfloat.rg1a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16a16_sint.barg.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16a16_sint.riba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16a16_snorm.rgba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16a16_uint.r0ba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16a16_unorm.argb.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r16g16b16a16_unorm.riba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32_sfloat.gbar.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32_sfloat.r0ba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32_sfloat.rgb1.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32_sint.igba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32_uint.argb.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32_uint.gbar.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32_uint.rgba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32_uint.rgia.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32_sint.0gba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32_uint.gbar.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32_uint.rg1a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32_sfloat.rg0a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32_sfloat.rgbi.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32_sint.rgba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32_sint.rgia.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32_uint.barg.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32_uint.rgbi.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32a32_sfloat.0gba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32a32_sfloat.r1ba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32a32_sfloat.rgba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32a32_sfloat.riba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32a32_sint.gbar.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32a32_sint.rg1a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32a32_uint.0gba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32a32_uint.rg0a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r32g32b32a32_uint.rgbi.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r4g4b4a4_unorm_pack16.1gba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r4g4b4a4_unorm_pack16.gbar.transparent_black.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r5g5b5a1_unorm_pack16.r0ba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r5g5b5a1_unorm_pack16.rgia.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r5g6b5_unorm_pack16.igba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r5g6b5_unorm_pack16.rgb0.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r5g6b5_unorm_pack16.riba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_sint.r1ba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_sint.rgba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_snorm.1gba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_snorm.rg0a.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_srgb.0gba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_srgb.argb.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_uint.rg1a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_uint.rgb1.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_unorm.0gba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_unorm.igba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_unorm.rgb0.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8_unorm.riba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8_sint.gbar.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8_sint.rg1a.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8_sint.rgba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8_snorm.rg0a.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8_srgb.rgba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8_uint.gbar.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8_uint.rgb1.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8_unorm.rg0a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8_unorm.rgb0.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8_sint.gbar.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8_sint.r1ba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8_sint.rg1a.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8_sint.rgia.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8_snorm.rgbi.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8_uint.1gba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8_uint.rg1a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8_uint.rgb1.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8_unorm.0gba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_sint.argb.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_sint.gbar.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_snorm.rg0a.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_srgb.0gba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_srgb.igba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_srgb.rgba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_srgb.riba.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_uint.r0ba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_uint.rg1a.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_uint.rgia.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_unorm.rgbi.custom.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.r8g8b8a8_unorm.riba.opaque_white.gather_0.no_swizzle_hint_compute'..
+  NotSupported (No matching queue found: findQueueFamilyIndexWithCaps(requiredCaps=0x2, excludedCaps=0x1) at vktTestCase.cpp:522)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.s8_uint_stencil.gbar.custom.gather_0.with_swizzle_hint'..
+  Fail (Ref:(0, 0, 0, 0) Threshold:(0, 0, 0, 0) Color:(390072354, 983055, 7008, 0) at vktPipelineSamplerBorderSwizzleTests.cpp:1321)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.s8_uint_stencil.rg1a.custom.gather_0.with_swizzle_hint'..
+  Fail (Ref:(106, 106, 106, 106) Threshold:(1, 1, 1, 1) Color:(0, 0, 0, 0) at vktPipelineSamplerBorderSwizzleTests.cpp:1321)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.x8_d24_unorm_pack32.barg.custom.gather_0.with_swizzle_hint'..
+  Fail (Ref:(0, 0, 0, 0) Threshold:(0, 0, 0, 0) Color:(6.20488e-25, 1.37755e-39, 9.8203e-42, 0) at vktPipelineSamplerBorderSwizzleTests.cpp:1321)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.border_swizzle.x8_d24_unorm_pack32.rgbi.custom.gather_0.with_swizzle_hint'..
+  Fail (Ref:(0.42466, 0.42466, 0.42466, 0.42466) Threshold:(5.96047e-08, 5.96047e-08, 5.96047e-08, 5.96047e-08) Color:(0, 0, 0, 0) at vktPipelineSamplerBorderSwizzleTests.cpp:1321)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d.format.a8_unorm.mipmap.linear.lod.select_max_4'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d.format.b8g8r8_sint.mag_reduce.comp_identity_zero_zero_zero.max'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B8G8R8_SINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d.format.r16_sfloat.mipmap.nearest.lod.select_max_4'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d.format.r16g16_sint.address_modes.uvw_mode_mirror_clamp_to_edge_mode_repeat_mode_clamp_to_edge'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d.format.r32_sfloat.min_reduce.comp_identity_zero_zero_zero.max'..
+  NotSupported (Unsupported format for min/max filtering: VK_FORMAT_R32_SFLOAT)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d.format.r32_uint.address_modes.all_mode_clamp_to_border_opaque_white'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d.format.r32g32b32_uint.min_reduce.comp_r_zero_zero_zero.min'..
+  NotSupported (Unsupported format for min/max filtering: VK_FORMAT_R32G32B32_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d.format.r4g4b4a4_unorm_pack16.mag_reduce.comp_b_g_r_a.min'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d.format.r8_uint.min_reduce.comp_b_g_r_a.min'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d.format.r8g8_srgb.mag_reduce.comp_r_g_b_a.average'..
+  NotSupported (VK_EXT_sampler_filter_minmax is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_array.format.a4b4g4r4_unorm_pack16.mipmap.linear.lod.select_bias_3_1'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_array.format.a8_unorm.address_modes.all_mode_clamp_to_border_custom_1011'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_array.format.b8g8r8_srgb.address_modes.uvw_mode_clamp_to_border_mode_mirrored_repeat_mode_mirror_clamp_to_edge'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_array.format.r16_unorm.mag_reduce.comp_b_g_r_a.min'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_array.format.r16g16b16_sfloat.address_modes.uvw_mode_mirror_clamp_to_edge_mode_clamp_to_border_mode_mirrored_repeat'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_SFLOAT)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_array.format.r4g4b4a4_unorm_pack16.min_reduce.comp_r_zero_zero_zero.max'..
+  NotSupported (Unsupported format for min/max filtering: VK_FORMAT_R4G4B4A4_UNORM_PACK16)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_array.format.r5g5b5a1_unorm_pack16.mipmap.nearest.lod.select_min_1'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R5G5B5A1_UNORM_PACK16)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_array.format.r8g8_unorm.address_modes.uvw_mode_mirror_clamp_to_edge_mode_clamp_to_edge_mode_mirror_clamp_to_edge'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_array.format.r8g8b8a8_sscaled.address_modes.all_mode_clamp_to_border_custom_1011'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8B8A8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_unnormalized.format.a4b4g4r4_unorm_pack16.address_modes.all_mode_clamp_to_border_opaque_white'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_unnormalized.format.r8g8_srgb.address_modes.all_mode_clamp_to_border_custom_1011_formatless'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.1d_unnormalized.format.r8g8b8a8_sscaled.address_modes.all_mode_clamp_to_border_opaque_white'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R8G8B8A8_SSCALED)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.a1b5g5r5_unorm_pack16.min_reduce.comp_one_r_r_r.max'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.a2r10g10b10_uscaled_pack32.mag_reduce.comp_one_r_r_r.max'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.a4b4g4r4_unorm_pack16.mipmap.linear.lod.select_max_4'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.astc_5x4_sfloat_block.address_modes.uvw_mode_clamp_to_edge_mode_mirrored_repeat_mode_clamp_to_edge'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.astc_5x5_sfloat_block.address_modes.uvw_mode_clamp_to_border_mode_mirrored_repeat_mode_mirror_clamp_to_edge'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.astc_6x6_srgb_block.mag_filter.nearest'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.b5g5r5a1_unorm_pack16.min_reduce.comp_b_g_r_a.max'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.d32_sfloat_s8_uint.mag_reduce.comp_r_g_b_a.max'..
+  NotSupported (Unsupported format for min/max filtering: VK_FORMAT_D32_SFLOAT_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.eac_r11g11_snorm_block.mag_reduce.comp_identity_zero_zero_zero.max'..
+  NotSupported (Unsupported format for min/max filtering: VK_FORMAT_EAC_R11G11_SNORM_BLOCK)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.etc2_r8g8b8_srgb_block.address_modes.all_mode_clamp_to_border_custom_1101_formatless'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d.format.x8_d24_unorm_pack32.mipmap.linear.lod.select_bias_3_7'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.a2b10g10r10_unorm_pack32.address_modes.uvw_mode_clamp_to_edge_mode_mirrored_repeat_mode_clamp_to_edge'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.a4b4g4r4_unorm_pack16.address_modes.all_mode_clamp_to_border_custom_1011_formatless'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.a8_unorm.address_modes.uvw_mode_repeat_mode_mirror_clamp_to_edge_mode_mirror_clamp_to_edge'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.astc_12x12_srgb_block.mag_reduce.comp_one_r_r_r.max'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.b5g5r5a1_unorm_pack16.address_modes.all_mode_clamp_to_border_custom_1000'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B5G5R5A1_UNORM_PACK16)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.b8g8r8_sint.address_modes.uvw_mode_clamp_to_edge_mode_clamp_to_border_mode_repeat'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_B8G8R8_SINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.d16_unorm.mag_reduce.comp_one_r_r_r.min'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.d32_sfloat_s8_uint.address_modes.uvw_mode_clamp_to_border_mode_mirror_clamp_to_edge_mode_repeat_stencil'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.eac_r11_snorm_block.address_modes.uvw_mode_mirror_clamp_to_edge_mode_mirror_clamp_to_edge_mode_clamp_to_border'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.etc2_r8g8b8_srgb_block.mipmap.linear.lod.equal_min_3_max_3'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.etc2_r8g8b8a1_srgb_block.address_modes.uvw_mode_clamp_to_border_mode_repeat_mode_mirrored_repeat'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.r16_sfloat.mag_reduce.comp_one_r_r_r.max'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.r32g32_sfloat.address_modes.all_mode_clamp_to_border_custom_1101'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.r32g32b32a32_sint.min_reduce.comp_r_g_b_a.max'..
+  NotSupported (Unsupported format for min/max filtering: VK_FORMAT_R32G32B32A32_SINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.r4g4b4a4_unorm_pack16.address_modes.all_mode_clamp_to_border_custom_1011'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.r5g6b5_unorm_pack16.address_modes.uvw_mode_repeat_mode_clamp_to_edge_mode_mirrored_repeat'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.r8g8_sint.mipmap.nearest.lod.select_bias_3_1'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_array.format.r8g8b8a8_snorm.address_modes.all_mode_clamp_to_border_opaque_white'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_unnormalized.format.d32_sfloat_s8_uint.address_modes.all_mode_clamp_to_border_custom_1001_stencil'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_unnormalized.format.r16_sfloat.address_modes.all_mode_clamp_to_border_custom_0000'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.2d_unnormalized.format.r8_sint.address_modes.uvw_mode_clamp_to_border_mode_clamp_to_edge_mode_clamp_to_edge'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.astc_4x4x3_unorm_block_ext.address_modes.uvw_mode_clamp_to_border_mode_mirror_clamp_to_edge_mode_repeat'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.astc_4x4x4_unorm_block_ext.address_modes.all_mode_mirror_clamp_to_edge'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.astc_5x4x4_srgb_block_ext.address_modes.all_mode_clamp_to_border_opaque_black'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.astc_6x5x5_srgb_block_ext.address_modes.uvw_mode_mirror_clamp_to_edge_mode_repeat_mode_clamp_to_edge'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.astc_6x6x5_sfloat_block_ext.address_modes.uvw_mode_mirror_clamp_to_edge_mode_clamp_to_border_mode_mirrored_repeat'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.b8g8r8_srgb.mipmap.nearest.lod.equal_min_3_max_3'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.d16_unorm_s8_uint.address_modes.uvw_mode_repeat_mode_mirrored_repeat_mode_clamp_to_border'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.d32_sfloat_s8_uint.address_modes.uvw_mode_clamp_to_edge_mode_mirror_clamp_to_edge_mode_mirrored_repeat_stencil'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.e5b9g9r9_ufloat_pack32.address_modes.uvw_mode_clamp_to_edge_mode_mirror_clamp_to_edge_mode_mirrored_repeat'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.eac_r11g11_unorm_block.address_modes.uvw_mode_mirrored_repeat_mode_repeat_mode_clamp_to_border'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.etc2_r8g8b8_srgb_block.mipmap.nearest.lod.select_bias_3_1'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.r16_sfloat.min_reduce.comp_b_g_r_a.average'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.r16_snorm.mipmap.linear.lod.equal_min_3_max_3'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.r16g16b16_sfloat.min_reduce.comp_r_zero_zero_zero.max'..
+  NotSupported (Unsupported format for sampling: VK_FORMAT_R16G16B16_SFLOAT)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.r32_sfloat.address_modes.uvw_mode_repeat_mode_clamp_to_border_mode_clamp_to_edge'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.r8_srgb.address_modes.all_mode_clamp_to_border_opaque_black'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.r8_uint.address_modes.uvw_mode_clamp_to_edge_mode_repeat_mode_mirror_clamp_to_edge'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.3d.format.r8g8_snorm.address_modes.all_mode_clamp_to_border_custom_1101'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube.format.a4b4g4r4_unorm_pack16.mipmap.nearest.lod.select_bias_3_7'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube.format.astc_10x6_unorm_block.mag_filter.nearest'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube.format.astc_8x8_srgb_block.mipmap.linear.lod.select_max_4'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube.format.etc2_r8g8b8a1_srgb_block.mipmap.linear.lod.select_min_1'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube.format.r4g4b4a4_unorm_pack16.mag_reduce.comp_r_g_b_a.max'..
+  NotSupported (Unsupported format for min/max filtering: VK_FORMAT_R4G4B4A4_UNORM_PACK16)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube.format.r8_unorm.mag_reduce.comp_r_zero_zero_zero.average'..
+  NotSupported (VK_EXT_sampler_filter_minmax is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube.format.r8g8b8a8_uint.mag_reduce.comp_r_zero_zero_zero.min'..
+  NotSupported (Unsupported format for min/max filtering: VK_FORMAT_R8G8B8A8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube_array.format.a2r10g10b10_uscaled_pack32.min_reduce.comp_b_g_r_a.max'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube_array.format.astc_4x4_unorm_block.mag_reduce.comp_r_zero_zero_zero.max'..
+  NotSupported (Unsupported format for min/max filtering: VK_FORMAT_ASTC_4x4_UNORM_BLOCK)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube_array.format.r16_unorm.mipmap.nearest.lod.equal_min_3_max_3'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube_array.format.r8_sint.mag_reduce.comp_one_r_r_r.min'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.sampler.view_type.cube_array.format.r8g8b8_uint.mag_reduce.comp_b_g_r_a.min'..
+  NotSupported (filterMinmaxImageComponentMapping is not supported (R mapping is not IDENTITY) at vktPipelineImageSamplingInstance.cpp:250)
+
+Test case 'dEQP-VK.pipeline.monolithic.shader_module_identifier.pipeline_from_id.graphics.1_variants.no_spec_constants.no_pipeline_cache.use_id.no_exec_properties.vert'..
+  NotSupported (Requested core feature is not supported: vertexPipelineStoresAndAtomics at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.pipeline.monolithic.shader_module_identifier.pipeline_from_id.ray_tracing.1_variants.use_spec_constants.no_pipeline_cache.zero_len_id_null_ptr.no_exec_properties.rgen_call'..
+  NotSupported (VK_KHR_acceleration_structure is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint.states.fail_decc.pass_decw.dfail_wrap.comp_greater_or_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint.states.fail_decw.pass_decc.dfail_decc.comp_greater_or_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint.states.fail_incc.pass_decw.dfail_inv.comp_greater_or_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint.states.fail_incc.pass_zero.dfail_repl.comp_greater_or_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint.states.fail_inv.pass_incc.dfail_wrap.comp_greater_or_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint.states.fail_repl.pass_incc.dfail_decc.comp_always.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint.states.fail_wrap.pass_wrap.dfail_decc.comp_less_or_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint.states.fail_zero.pass_decw.dfail_decw.comp_less_or_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint_separate_layouts.states.fail_decw.pass_inv.dfail_keep.comp_greater.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint_separate_layouts.states.fail_inv.pass_inv.dfail_decw.comp_greater.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint_separate_layouts.states.fail_keep.pass_keep.dfail_keep.comp_equal.general'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint_separate_layouts.states.fail_repl.pass_repl.dfail_incc.comp_never.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint_separate_layouts.states.fail_wrap.pass_decc.dfail_decw.comp_less.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint_separate_layouts.states.fail_zero.pass_decw.dfail_keep.comp_less.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d16_unorm_s8_uint_separate_layouts.states.fail_zero.pass_zero.dfail_keep.comp_equal.general'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint.states.fail_decc.pass_repl.dfail_repl.comp_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint.states.fail_decw.pass_zero.dfail_decc.comp_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint.states.fail_incc.pass_incc.dfail_decw.comp_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint.states.fail_inv.pass_inv.dfail_keep.comp_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint.states.fail_repl.pass_incc.dfail_repl.comp_never.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint.states.fail_wrap.pass_inv.dfail_repl.comp_greater_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint.states.fail_zero.pass_decw.dfail_zero.comp_greater_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint_separate_layouts.states.fail_decc.pass_wrap.dfail_decc.comp_always.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint_separate_layouts.states.fail_decw.pass_keep.dfail_incc.comp_always.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint_separate_layouts.states.fail_decw.pass_zero.dfail_inv.comp_always.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint_separate_layouts.states.fail_incc.pass_repl.dfail_repl.comp_always.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint_separate_layouts.states.fail_repl.pass_inv.dfail_decc.comp_less_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint_separate_layouts.states.fail_wrap.pass_decc.dfail_zero.comp_greater.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint_separate_layouts.states.fail_wrap.pass_keep.dfail_decc.comp_greater.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d24_unorm_s8_uint_separate_layouts.states.fail_zero.pass_incc.dfail_incc.comp_greater.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d32_sfloat_s8_uint.states.fail_decc.pass_decc.dfail_decc.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d32_sfloat_s8_uint.states.fail_decc.pass_inv.dfail_decw.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d32_sfloat_s8_uint.states.fail_decw.pass_keep.dfail_keep.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d32_sfloat_s8_uint.states.fail_incc.pass_repl.dfail_zero.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d32_sfloat_s8_uint.states.fail_repl.pass_wrap.dfail_incc.comp_greater.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d32_sfloat_s8_uint_separate_layouts.states.fail_decc.pass_wrap.dfail_repl.comp_never.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d32_sfloat_s8_uint_separate_layouts.states.fail_inv.pass_keep.dfail_keep.comp_never.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d32_sfloat_s8_uint_separate_layouts.states.fail_keep.pass_repl.dfail_repl.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d32_sfloat_s8_uint_separate_layouts.states.fail_repl.pass_inv.dfail_wrap.comp_greater_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.d32_sfloat_s8_uint_separate_layouts.states.fail_repl.pass_wrap.dfail_repl.comp_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.s8_uint.states.fail_incc.pass_decc.dfail_inv.comp_less_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.s8_uint.states.fail_keep.pass_wrap.dfail_decc.comp_greater_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.s8_uint.states.fail_repl.pass_decw.dfail_decc.comp_greater.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.s8_uint.states.fail_repl.pass_zero.dfail_decc.comp_always.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.format.s8_uint.states.fail_wrap.pass_repl.dfail_decc.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint.states.fail_incc.pass_decc.dfail_keep.comp_greater.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint.states.fail_inv.pass_decw.dfail_zero.comp_greater.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint.states.fail_keep.pass_wrap.dfail_decw.comp_always.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint.states.fail_zero.pass_decc.dfail_incc.comp_less.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint_separate_layouts.states.fail_decc.pass_decw.dfail_incc.comp_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint_separate_layouts.states.fail_decw.pass_incc.dfail_repl.comp_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint_separate_layouts.states.fail_decw.pass_repl.dfail_wrap.comp_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint_separate_layouts.states.fail_incc.pass_keep.dfail_decc.comp_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint_separate_layouts.states.fail_inv.pass_incc.dfail_incc.comp_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint_separate_layouts.states.fail_repl.pass_keep.dfail_keep.comp_less.general'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint_separate_layouts.states.fail_wrap.pass_incc.dfail_inv.comp_greater_or_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d16_unorm_s8_uint_separate_layouts.states.fail_zero.pass_wrap.dfail_repl.comp_equal.any'..
+  NotSupported (Unsupported depth/stencil format: VK_FORMAT_D16_UNORM_S8_UINT)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint.states.fail_decc.pass_zero.dfail_zero.comp_always.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint.states.fail_incc.pass_decw.dfail_incc.comp_always.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint.states.fail_repl.pass_keep.dfail_wrap.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint.states.fail_repl.pass_zero.dfail_repl.comp_never.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint_separate_layouts.states.fail_decc.pass_repl.dfail_decc.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint_separate_layouts.states.fail_decw.pass_decc.dfail_decw.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint_separate_layouts.states.fail_decw.pass_inv.dfail_incc.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint_separate_layouts.states.fail_incc.pass_keep.dfail_repl.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint_separate_layouts.states.fail_inv.pass_incc.dfail_zero.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint_separate_layouts.states.fail_keep.pass_decw.dfail_decw.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint_separate_layouts.states.fail_repl.pass_repl.dfail_decw.comp_greater_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint_separate_layouts.states.fail_zero.pass_decw.dfail_inv.comp_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d24_unorm_s8_uint_separate_layouts.states.fail_zero.pass_keep.dfail_keep.comp_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint.states.fail_inv.pass_wrap.dfail_inv.comp_never.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint.states.fail_keep.pass_keep.dfail_repl.comp_greater.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint.states.fail_keep.pass_zero.dfail_keep.comp_greater_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint.states.fail_repl.pass_incc.dfail_keep.comp_greater_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint.states.fail_wrap.pass_decc.dfail_inv.comp_always.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint.states.fail_wrap.pass_inv.dfail_keep.comp_always.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint.states.fail_zero.pass_decw.dfail_wrap.comp_always.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint_separate_layouts.states.fail_decc.pass_repl.dfail_wrap.comp_less_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint_separate_layouts.states.fail_decw.pass_decc.dfail_zero.comp_less_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint_separate_layouts.states.fail_repl.pass_incc.dfail_zero.comp_greater.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint_separate_layouts.states.fail_wrap.pass_decc.dfail_repl.comp_not_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.d32_sfloat_s8_uint_separate_layouts.states.fail_zero.pass_zero.dfail_zero.comp_less_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.s8_uint.states.fail_decw.pass_keep.dfail_inv.comp_less.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.s8_uint.states.fail_inv.pass_decc.dfail_zero.comp_less.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.s8_uint.states.fail_keep.pass_repl.dfail_incc.comp_greater_or_equal.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.stencil.nocolor.format.s8_uint.states.fail_wrap.pass_zero.dfail_incc.comp_never.any'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.timestamp.advanced_graphics_tests.tessellation_control_shader_stage_in_render_pass_with_availability_bit'..
+  NotSupported (Queue does not support timestamps)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.legacy_vertex_attributes.single_binding.r16_snorm.shader_int_stride_0_dac'..
+  NotSupported (VK_EXT_legacy_vertex_attributes is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.legacy_vertex_attributes.single_binding.r16_unorm.shader_uint_stride_1_attribute_offset_1_dac_with_stride'..
+  NotSupported (VK_EXT_legacy_vertex_attributes is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.legacy_vertex_attributes.single_binding.r16g16_uint.shader_uint_stride_4_dac'..
+  NotSupported (VK_EXT_legacy_vertex_attributes is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.legacy_vertex_attributes.single_binding.r16g16b16a16_snorm.shader_float_stride_15_attribute_offset_1_dac'..
+  NotSupported (VK_EXT_legacy_vertex_attributes is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.legacy_vertex_attributes.single_binding.r32g32b32_uint.shader_uint_stride_12_memory_offset_1_dac'..
+  NotSupported (VK_EXT_legacy_vertex_attributes is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.legacy_vertex_attributes.single_binding.r32g32b32a32_uint.shader_uint_stride_31_attribute_offset_1_dac_with_stride'..
+  NotSupported (VK_EXT_legacy_vertex_attributes is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.legacy_vertex_attributes.single_binding.r8g8b8_snorm.shader_uint_stride_5_dac_with_stride'..
+  NotSupported (VK_EXT_legacy_vertex_attributes is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.binding_one_to_many.attributes.uvec3.vec4.mat4'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.binding_one_to_one.attributes.int.f16vec4.mat4'..
+  NotSupported (shaderFloat16 not supported at vktPipelineVertexInputTests.cpp:507)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.layout_skip.binding_one_to_many.attributes.int.ivec2.vec2'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.layout_skip.binding_one_to_many.attributes.ivec2.uvec3.f16vec2'..
+  NotSupported (shaderFloat16 not supported at vktPipelineVertexInputTests.cpp:507)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.layout_skip.binding_one_to_many.attributes.vec3.f16vec2.f16vec4'..
+  NotSupported (shaderFloat16 not supported at vktPipelineVertexInputTests.cpp:507)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.layout_skip.binding_one_to_many.attributes_sequential.vec4.f16vec2.mat4'..
+  NotSupported (shaderFloat16 not supported at vktPipelineVertexInputTests.cpp:507)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.layout_skip.binding_one_to_one.attributes.ivec4.vec3.mat3'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.layout_skip.binding_one_to_one.attributes.uvec3.float.vec3'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.out_of_order.binding_one_to_many.attributes.int.vec2.mat4'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.out_of_order.binding_one_to_many.attributes.uvec3.vec3.f16vec2'..
+  NotSupported (shaderFloat16 not supported at vktPipelineVertexInputTests.cpp:507)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.out_of_order.binding_one_to_many.attributes_sequential.float.vec2.mat3'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.out_of_order.binding_one_to_many.attributes_sequential.uint.uvec3.mat4'..
+  Fail (Image mismatch)
+
+Test case 'dEQP-VK.pipeline.monolithic.vertex_input.multiple_attributes.out_of_order.binding_one_to_one.attributes.ivec2.ivec4.f16vec2'..
+  NotSupported (shaderFloat16 not supported at vktPipelineVertexInputTests.cpp:507)
+
+Test case 'dEQP-VK.query_pool.concurrent_queries.secondary_command_buffer'..
+  NotSupported (Device does not support multiple query types)
+
+Test case 'dEQP-VK.query_pool.discard.early.with_depth.precise.alpha_to_coverage'..
+  Fail (Unexpected query result)
+
+Test case 'dEQP-VK.query_pool.discard.normal.no_depth.none.sample_mask'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.query_pool.discard.normal.with_depth.none.discard'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.query_pool.frag_invocations.occlusion.primary_with_atomic_counter'..
+  DeviceLost (ctx.vkd.getQueryPoolResults(ctx.device, queryPool.get(), 0u, 1u, sizeof(queryResult), &queryResult, static_cast<VkDeviceSize>(sizeof(queryResult)), VK_QUERY_RESULT_WAIT_BIT): VK_ERROR_DEVICE_LOST at vktQueryPoolFragInvocationTests.cpp:364)
+
+DONE!
+
+Test run totals:
+  Passed:        1/597 (0.2%)
+  Failed:        171/597 (28.6%)
+  Not supported: 425/597 (71.2%)
+  Warnings:      0/597 (0.0%)
+  Waived:        0/597 (0.0%)
+Test run was ABORTED!
+stderr:
+-------
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43

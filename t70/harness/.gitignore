@@ -1,0 +1,7 @@
+# The scripts write nothing into this folder: Mesa builds, the compiler
+# cache, run outputs, locks, logs and the built test programs live in
+# ~/work/mesa-harness (MESA_HARNESS_WORK; see README.md).
+
+# Editor leftovers.
+*~
+.*.swp

@@ -1,0 +1,42 @@
+# Follows smoothcolor.vert and smoothcolor.frag of the Qt 5 Quick scene-graph shaders (qtdeclarative src/quick/scenegraph/shaders).
+[require]
+GLSL ES >= 1.00
+
+[vertex shader]
+attribute highp vec4 vertex;
+attribute lowp vec4 vcolor;
+attribute highp vec2 offset;
+uniform highp mat4 matrix;
+uniform highp vec2 pixel_size;
+uniform lowp float opacity;
+varying lowp vec4 v_color;
+void main()
+{
+   highp vec4 pos = matrix * vertex;
+   gl_Position = pos;
+   if (offset.x != 0.0) {
+      highp vec4 delta = matrix[0] * offset.x;
+      highp vec2 dir = delta.xy * pos.w - pos.xy * delta.w;
+      highp vec2 ndir = 0.5 * dir * pixel_size;
+      highp float dirlen = length(ndir);
+      highp float t = dirlen > 0.0 ? 1.0 / dirlen : 0.0;
+      gl_Position += t * delta;
+   }
+   if (offset.y != 0.0) {
+      highp vec4 delta = matrix[1] * offset.y;
+      highp vec2 dir = delta.xy * pos.w - pos.xy * delta.w;
+      highp vec2 ndir = 0.5 * dir * pixel_size;
+      highp float dirlen = length(ndir);
+      highp float t = dirlen > 0.0 ? 1.0 / dirlen : 0.0;
+      gl_Position += t * delta;
+   }
+   bool on_edge = any(notEqual(offset, vec2(0.0)));
+   v_color = vcolor * (on_edge ? 0.0 : opacity);
+}
+
+[fragment shader]
+varying lowp vec4 v_color;
+void main()
+{
+   gl_FragColor = v_color;
+}

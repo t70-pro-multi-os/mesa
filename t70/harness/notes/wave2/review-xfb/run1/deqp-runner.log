@@ -1,0 +1,137 @@
+dEQP version: vulkan-cts-1.4.7.1-0-g0d18b347943e5e843529a05c95220e27fe30c538 (0x0d18b347)
+deviceName: Mali-G57 MC4
+Running dEQP on 3 threads in 29-test groups
+Pass: 0, Duration: 0
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - Test dEQP-VK.transform_feedback.simple.depth_clip_control_geometry_ptsz: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_beginqueryindexed_streamid_0_244: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_buffer_offset_244: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_offset_244: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.holes_extra_draw_vert: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.holes_geom: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r1.log"
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - Test dEQP-VK.transform_feedback.simple.depth_clip_control_geometry_ptsz: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_beginqueryindexed_streamid_0_244: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_buffer_offset_244: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_offset_244: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.holes_extra_draw_vert: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.holes_geom: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c2.r2.log"
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_endqueryindexed_streamid_0: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_indirect: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_indirect_endqueryindexed_streamid_0: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_indirect_no_offset_array: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.depth_clip_control_geometry: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.depth_clip_control_vertex: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_16: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_beginqueryindexed_streamid_0_16: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_beginqueryindexed_streamid_0_508: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_buffer_offset_16: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_endqueryindexed_streamid_0_508: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.holes_vert: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.max_output_components_64: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r1.log"
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_endqueryindexed_streamid_0: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_indirect: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_indirect_endqueryindexed_streamid_0: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_indirect_no_offset_array: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.depth_clip_control_geometry: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.depth_clip_control_vertex: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_16: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_beginqueryindexed_streamid_0_16: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_beginqueryindexed_streamid_0_508: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_buffer_offset_16: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_endqueryindexed_streamid_0_508: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.holes_vert: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.max_output_components_64: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c0.r2.log"
+Pass: 0, Fail: 20, Skip: 37, Duration: 2, Remaining: 1
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_beginqueryindexed_streamid_0: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_indirect_beginqueryindexed_streamid_0: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_no_offset_array: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_244: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_508: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_buffer_offset_508: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_offset_16: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_offset_508: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_endqueryindexed_streamid_0_16: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_endqueryindexed_streamid_0_244: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.holes_extra_draw_geom: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.max_output_components_128: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r1.log"
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - dEQP error: WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+ERROR - dEQP error: Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_beginqueryindexed_streamid_0: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_indirect_beginqueryindexed_streamid_0: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.backward_dependency_no_offset_array: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_244: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_508: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_buffer_offset_508: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_offset_16: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_offset_508: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_endqueryindexed_streamid_0_16: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.draw_indirect_multiview_endqueryindexed_streamid_0_244: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.holes_extra_draw_geom: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+ERROR - Test dEQP-VK.transform_feedback.simple.max_output_components_128: Fail: See "/home/builder/src/wt/mesa-feat/notes/wave2/review-xfb/run1/deqp-runner/c1.r2.log"
+Pass: 0, Fail: 32, Skip: 54, Duration: 3, Remaining: 0
+
+Slowest tests:
+  dEQP-VK.transform_feedback.simple.max_output_components_128 (1.52s)
+  dEQP-VK.transform_feedback.simple.max_output_components_64 (0.61s)
+  dEQP-VK.transform_feedback.simple.depth_clip_control_geometry_ptsz (0.37s)
+  dEQP-VK.transform_feedback.simple.holes_extra_draw_vert (0.26s)
+  dEQP-VK.transform_feedback.simple.backward_dependency (0.23s)
+
+Unexpected results:
+  dEQP-VK.transform_feedback.simple.backward_dependency,Fail
+  dEQP-VK.transform_feedback.simple.backward_dependency_beginqueryindexed_streamid_0,Fail
+  dEQP-VK.transform_feedback.simple.backward_dependency_endqueryindexed_streamid_0,Fail
+  dEQP-VK.transform_feedback.simple.backward_dependency_indirect,Fail
+  dEQP-VK.transform_feedback.simple.backward_dependency_indirect_beginqueryindexed_streamid_0,Fail
+  dEQP-VK.transform_feedback.simple.backward_dependency_indirect_endqueryindexed_streamid_0,Fail
+  dEQP-VK.transform_feedback.simple.backward_dependency_indirect_no_offset_array,Fail
+  dEQP-VK.transform_feedback.simple.backward_dependency_no_offset_array,Fail
+  dEQP-VK.transform_feedback.simple.depth_clip_control_geometry,Fail
+  dEQP-VK.transform_feedback.simple.depth_clip_control_geometry_ptsz,Fail
+  dEQP-VK.transform_feedback.simple.depth_clip_control_vertex,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_16,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_244,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_508,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_beginqueryindexed_streamid_0_16,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_beginqueryindexed_streamid_0_244,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_beginqueryindexed_streamid_0_508,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_buffer_offset_16,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_buffer_offset_244,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_buffer_offset_508,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_offset_16,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_offset_244,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_counter_offset_508,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_endqueryindexed_streamid_0_16,Fail
+  dEQP-VK.transform_feedback.simple.draw_indirect_multiview_endqueryindexed_streamid_0_244,Fail
+  ... and more (see failures.csv)

@@ -1,0 +1,167 @@
+Shim baseline of the integrated build (feat/integration-2)
+==========================================================
+
+build     /home/builder/src/wt/mesa-feat/build/integration-2 (worktree wt/integration-2)
+mesa      feat/integration-2 cc29a809e8f "panvk: accept the point size a passthrough geometry shader adds"
+          debugoptimized, asserts on, Kraid (default Valhall compiler), default driconf
+          (panvk_enable_gs_xfb off)
+gpu       panfrost noop drm-shim, PAN_GPU_ID=9093 (Mali-G57, Valhall v9, JM), PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+cts       VK-GL-CTS vulkan-cts-1.4.7.1 deqp-vk, deqp-runner 0.24.0, 4 jobs, 120 s per case
+caselist  /home/builder/src/wt/mesa-feat/caselists/baseline.txt, 19 953 cases (deterministic sample, see README "dEQP")
+run       11 to 12 min wall clock on the shared builder
+command   run-shim.sh wt/integration-2/build caselists/baseline.txt
+files     baseline/results.csv (case,status,seconds)  baseline/failures.csv  baseline/Crash.txt
+          baseline/Timeout.txt  baseline/crash-reasons.txt  baseline/groups.txt  baseline/groups-depth3.txt
+          baseline/crash-logs/ (deqp-runner logs of every process that died)
+          baseline/results-rerun.csv, results-rerun2.csv (two more runs of the same list)
+          baseline/rerun-changes.txt (status changes between them: none)
+          baseline/results-reversed.csv, results-shuffled.csv (the same cases in two other orders)
+          baseline/order-changes.txt (the 263 status changes of those two runs)
+          baseline/unstable.txt (the 190 cases they involve)  baseline/run.log
+
+The reference before this one (panvk-v9, f68fa3c5aef) is baseline.old-f68fa3c/.
+
+Counts
+------
+Pass      1058
+Fail      7994
+Skip     10785
+Crash      115
+Timeout      1
+total    19953
+
+How to read them
+----------------
+Nothing executes on the shim: readbacks are zero and queries never complete.
+- Fail (7994) means nothing: every case that looks at pixels or compute output
+  fails by construction.
+- Pass (1058) is API-only: info, api.*, memory, object lifetime, renderpass
+  creation, descriptor/layout validation, and cases that agree with zeros.
+  A Pass that turns into anything else is a
+  regression, unless the case is in unstable.txt.
+- Skip (10785) is NotSupported. Whole groups are skipped because the feature
+  is behind panvk_enable_gs_xfb, which is off by default: geometry (200),
+  tessellation (1114), transform_feedback (669). draw.renderpass.multi_draw (752) and
+  query_pool.statistics_query (all 470 sampled) are skipped completely.
+  The rest are unsupported formats and optional features (cooperative
+  matrix, float16 workgroup memory, ...).
+  When your branch exposes a feature these turn into Fail (fine) or Crash
+  (not fine); run-shim.sh lists Skip -> Crash under "worse than the base
+  build" and Skip -> Fail/Pass under "other status changes".
+- Crash/Timeout (116) are classified below. run-shim.sh exits 1 only for
+  crashes/timeouts that are not in this baseline.
+
+The 116 crashes and timeouts (baseline/crash-reasons.txt, one line per case)
+--------------------------------------------------------------------------
+  80  shim:query-never-available   occlusion queries with WAIT: getQueryPoolResults returns
+                                   VK_ERROR_DEVICE_LOST because nothing ever writes availability
+                                   (query_pool.occlusion_query 72, fragment_operations.occlusion_query 6,
+                                   query_pool.frag_invocations 2). Shim artifact.
+  19  shim:device-lost             vkQueueSubmit or a wait returns DEVICE_LOST after an earlier lost
+                                   wait in the same process (multiview query and readback cases 16,
+                                   query_pool.occlusion_query.resolve and .stride_max,
+                                   query_pool.frag_invocations 1). Shim artifact, and ORDER
+                                   DEPENDENT: these flip between Crash and Fail with the process
+                                   they land in.
+   6  shim:no-dmabuf-export        synchronization2.cross_instance: getMemoryFdKHR fails on the shim
+                                   (VK_ERROR_OUT_OF_DEVICE_MEMORY), CTS aborts the run and then
+                                   segfaults in its own cleanup (~DeviceWrapper). Shim artifact.
+  10  runner:unparsed-result       fragment_operations.early_fragment.*: the cases finish with Fail
+                                   but print text in front of the result line, so deqp-runner sees
+                                   no result. Not a crash.
+   1  timeout                      spirv_assembly.constant_data.specialization.count_and_data.
+                                   width_1_decl_127_actual_262128_comp: > 120 s in the compiler of a
+                                   debug build (262 128-element constant). Not a hang in the driver.
+
+No DRIVER: class: every crash of this baseline is a shim or runner artifact
+or the slow compile.
+
+Order dependence (unstable.txt)
+-------------------------------
+deqp-runner shuffles the list with a fixed seed and cuts it into deqp
+processes, so two runs of the same build and list put every case behind the
+same earlier cases: the second and third run of this list give the same
+status for every case (rerun-changes.txt is empty).
+A case can still change status with what ran before it in its process: a
+device lost by a query wait makes the following cases of that process Crash
+or Fail, and cases that read memory an earlier case left Pass or Fail by
+accident. The cut changes whenever a branch exposes a feature (cases that
+were Skip now create devices and submit), so such flips show up as "worse
+than the base build" without any change in the driver.
+To find them the same cases ran in two other orders on the same build
+(`tac caselists/baseline.txt` and `shuf --random-source=<(yes)
+caselists/baseline.txt`): 139 and 124 status changes against results.csv
+(order-changes.txt: Fail -> Pass 92, Pass -> Fail 62, Fail -> Crash 57,
+Crash -> Fail 37, Crash -> Pass 7, Pass -> Crash 6, Fail -> Flake 2), no
+DRIVER: crash class in either run. The 190 cases involved are unstable.txt
+(in results.csv: 121 Fail, 43 Pass, 26 Crash): occlusion query cases 87
+(fragment_operations.occlusion_query 46, query_pool.occlusion_query 41),
+multiview 44, api.image_clearing 22, query_pool.discard 7,
+image.host_image_copy 6, and a few of query_pool.frag_invocations,
+pipeline.monolithic, glsl, renderpasses, rasterization.depth_bias_control,
+conditional_rendering.conditional_ignore, dynamic_state.
+run-shim.sh never counts a case of unstable.txt as worse or as a new crash,
+unless crash-reasons.sh puts its crash in a DRIVER: class. Two orders do not
+find every order-dependent case: when a case outside the list flips, run it
+alone on both builds (`run-shim.sh <build> <case>`) before blaming the branch.
+
+Comparing a build
+-----------------
+  H=~/src/mesa/t70/harness W=~/work/mesa-harness
+  $H/run-shim.sh $W/build/<name> $H/caselists/baseline.txt      # about 12 min, 4 jobs
+It prints the counts, the crash classes, "worse than the base build" (cases
+that went to Crash/Timeout, or from Pass to Fail/Crash/Timeout),
+"other status changes" and "crashes/timeouts that are not in the base
+build's baseline" (this decides the exit status). Cases of unstable.txt are
+left out of the first and the last.
+For groups outside this list run the same glob on a build of cc29a809e8f
+first (feat/integration-2 is merged into t70pro; its build directory is gone).
+
+Per group (dEQP-VK.<group>)
+---------------------------
+group                                          total     Pass     Fail     Skip    Crash  Timeout
+dEQP-VK.api                                     1410      512      452      446        0        0
+dEQP-VK.binding_model                            602        0      233      369        0        0
+dEQP-VK.clipping                                 308        3       68      237        0        0
+dEQP-VK.compute                                  752        0       22      730        0        0
+dEQP-VK.conditional_rendering                   1030      131      848       51        0        0
+dEQP-VK.depth                                      8        0        6        2        0        0
+dEQP-VK.descriptor_indexing                      115        0      115        0        0        0
+dEQP-VK.draw                                    3957        0     2280     1677        0        0
+dEQP-VK.dynamic_state                            671        1      165      505        0        0
+dEQP-VK.fragment_operations                      151       10       82       43       16        0
+dEQP-VK.geometry                                 200        0        0      200        0        0
+dEQP-VK.glsl                                     568        4      402      162        0        0
+dEQP-VK.image                                    423       40      181      202        0        0
+dEQP-VK.info                                      23       22        0        1        0        0
+dEQP-VK.memory                                   213      162       25       26        0        0
+dEQP-VK.multiview                                419       11      270      122       16        0
+dEQP-VK.pipeline                                2328        5      628     1695        0        0
+dEQP-VK.query_pool                               959       14      381      487       77        0
+dEQP-VK.rasterization                            601        2      227      372        0        0
+dEQP-VK.renderpasses                             861      118      525      218        0        0
+dEQP-VK.robustness                               396        3      154      239        0        0
+dEQP-VK.spirv_assembly                           469       14      174      280        0        1
+dEQP-VK.ssbo                                     245        1      243        1        0        0
+dEQP-VK.subgroups                                325        0       42      283        0        0
+dEQP-VK.synchronization2                         273        2       25      240        6        0
+dEQP-VK.tessellation                            1114        0        0     1114        0        0
+dEQP-VK.texture                                  642        3      276      363        0        0
+dEQP-VK.transform_feedback                       669        0        0      669        0        0
+dEQP-VK.ubo                                      221        0      170       51        0        0
+
+Groups with a crash or timeout (three name components)
+------------------------------------------------------
+group                                          total     Pass     Fail     Skip    Crash  Timeout
+dEQP-VK.fragment_operations.early_fragment        54        0       17       27       10        0
+dEQP-VK.fragment_operations.occlusion_query       64        7       51        0        6        0
+dEQP-VK.multiview.dynamic_rendering              137        6       83       41        7        0
+dEQP-VK.multiview.non_precise_queries_with_availability       8        0        6        0        2        0
+dEQP-VK.multiview.queries                          8        0        4        0        4        0
+dEQP-VK.multiview.renderpass2                    141        3       94       41        3        0
+dEQP-VK.query_pool.frag_invocations               12        0        3        6        3        0
+dEQP-VK.query_pool.occlusion_query               441       14      346        7       74        0
+dEQP-VK.spirv_assembly.constant_data              11        0       10        0        0        1
+dEQP-VK.synchronization2.cross_instance          104        0        0       98        6        0
+
+Complete crash/timeout list with the reason class: baseline/crash-reasons.txt

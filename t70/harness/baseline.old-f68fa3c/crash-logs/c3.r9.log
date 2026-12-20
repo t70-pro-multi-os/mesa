@@ -1,0 +1,101 @@
+command: cd "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" && DEQP_RUNNER_THREAD="3" LD_PRELOAD="/home/builder/src/wt/mesa-feat/base/build/src/panfrost/drm-shim/libpanfrost_noop_drm_shim.so" MESA_DEBUG="silent" "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan/deqp-vk" "--deqp-archive-dir=/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" "--deqp-log-images=disable" "--deqp-log-shader-sources=disable" "--deqp-caselist-file=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c3.r9.caselist.txt" "--deqp-log-filename=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c3.r9.qpa" "--deqp-log-flush=disable" "--deqp-shadercache-filename=/home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/deqp-t3.shader_cache" "--deqp-shadercache-truncate=disable"
+pid: 1332175
+exit status: signal: 6 (SIGABRT)
+runtime: 0.1s
+stdout:
+-------
+Writing test log into /home/builder/src/wt/mesa-feat/baseline-run/deqp-runner/c3.r9.qpa
+dEQP Core vulkan-cts-1.4.7.1-0-g0d18b347943e5e843529a05c95220e27fe30c538 (0x0d18b347) starting..
+  target implementation = 'Default'
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.discard_early_fragment_tests_stencil'..
+Rendered color image is not correct  Fail (Rendered stencil value [ 0, 0, 0] is not correct: 0 != 2 at vktFragmentOperationsEarlyFragmentTests.cpp:957)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.discard_no_early_fragment_tests_depth'..
+Rendered color image is not correct  Fail (Rendered depth value [ 0, 0, 0] is not correct: 0 != 0.5f at vktFragmentOperationsEarlyFragmentTests.cpp:945)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.samplemask_no_early_fragment_tests_depth_samples_4'..
+Rendered color image is not correct  Fail (Rendered depth value [ 0, 0, 0] is not correct: 0 != 0.5f at vktFragmentOperationsEarlyFragmentTests.cpp:1725)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.queries_and_timestamps.cmd_copy_query_pool_results.15'..
+  NotSupported (Timestamps not supported at vktMultiViewRenderTests.cpp:4715)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.queries_and_timestamps.cmd_copy_query_pool_results.1_2_4_8'..
+  NotSupported (Timestamps not supported at vktMultiViewRenderTests.cpp:4715)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.queries_and_timestamps.get_query_pool_results.5_10_5_10'..
+  NotSupported (Timestamps not supported at vktMultiViewRenderTests.cpp:4715)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.queries_and_timestamps.get_query_pool_results.8_1_1_8'..
+  NotSupported (Timestamps not supported at vktMultiViewRenderTests.cpp:4715)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.readback_explicit_clear.no_queries.5_10_5_10'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.readback_explicit_clear.no_queries.8_1_1_8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.secondary_cmd_buffer.no_queries.1_2_4_8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.secondary_cmd_buffer.no_queries.5_10_5_10'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.secondary_cmd_buffer.no_queries.8_1_1_8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.secondary_cmd_buffer_geometry.no_queries.15'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.secondary_cmd_buffer_geometry.no_queries.1_2_4_8'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.secondary_cmd_buffer_geometry.no_queries.5_10_5_10'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.secondary_cmd_buffer_geometry.no_queries.8_1_1_8'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.index.fragment_shader.no_queries.max_multi_view_view_count'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.index.geometry_shader.no_queries.1_2_4_8_16_32'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.index.tessellation_shader.no_queries.15_15_15_15'..
+  NotSupported (multiviewTessellationShader not supported at vktMultiViewRenderTests.cpp:4658)
+
+Test case 'dEQP-VK.multiview.index.tessellation_shader.no_queries.1_2_4_8_16_32'..
+  NotSupported (multiviewTessellationShader not supported at vktMultiViewRenderTests.cpp:4658)
+
+Test case 'dEQP-VK.multiview.input_attachments.no_queries.max_multi_view_view_count'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.input_instance.no_queries.max_multi_view_view_count'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.instanced.no_queries.1_2_4_8_16_32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.masks.no_queries.8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.masks.no_queries.max_multi_view_view_count'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.multisample.no_queries.1_2_4_8_16_32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.multisample_resolve.no_queries.1_2_4_8_16_32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.non_precise_queries.cmd_copy_query_pool_results.max_multi_view_view_count'..
+stderr:
+-------
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+deqp-vk: ../src/panfrost/vulkan/panvk_vX_query_pool.c:75: panvk_v9_CreateQueryPool: Assertion `!"Unsupported query type"' failed.

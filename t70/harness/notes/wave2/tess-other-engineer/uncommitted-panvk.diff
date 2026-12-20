@@ -1,0 +1,197 @@
+diff --git a/src/panfrost/vulkan/panvk_cmd_draw.h b/src/panfrost/vulkan/panvk_cmd_draw.h
+index 463d2a28663..a4f21aaf47a 100644
+--- a/src/panfrost/vulkan/panvk_cmd_draw.h
++++ b/src/panfrost/vulkan/panvk_cmd_draw.h
+@@ -23,6 +23,7 @@
+ #include "vk_format.h"
+ #include "vk_meta.h"
+ #include "poly/geometry.h"
++#include "poly/tessellator.h"
+ #include "util/u_tristate.h"
+ 
+ #include "pan_fb.h"
+@@ -231,6 +232,9 @@ struct panvk_cmd_graphics_state {
+ 
+       struct poly_geometry_params gp;
+       uint64_t gp_addr;
++
++      struct poly_tess_params tp;
++      uint64_t tp_addr;
+    } poly;
+ 
+    struct {
+@@ -384,7 +388,7 @@ panvk_gfx_state_get_hw_vs(const struct panvk_cmd_graphics_state *gfx)
+    if (gfx->gs.shader)
+       return panvk_rast_gs_variant(gfx->gs.shader);
+    else if (gfx->tes.shader)
+-      UNREACHABLE("Tessellation not yet supported");
++      return panvk_hw_tes_variant(gfx->tes.shader);
+    else
+       return panvk_hw_vs_variant(gfx->vs.shader);
+ }
+diff --git a/src/panfrost/vulkan/panvk_shader.h b/src/panfrost/vulkan/panvk_shader.h
+index 5d0c5440598..4d97a467dba 100644
+--- a/src/panfrost/vulkan/panvk_shader.h
++++ b/src/panfrost/vulkan/panvk_shader.h
+@@ -168,6 +168,9 @@ struct panvk_graphics_sysvals {
+       /* Address of geometry param buffer if GS is used, else 0 */
+       uint64_t geometry_params;
+ 
++      /* Address of tessellation param buffer if TCS/TES is used, else 0 */
++      uint64_t tess_params;
++
+       /* Pipeline statistics queries. This is a base address with flags. */
+       uint64_t pipeline_stats;
+       VkQueryPipelineStatisticFlags pipeline_stats_flags;
+@@ -550,11 +553,52 @@ enum panvk_gs_variant {
+    PANVK_GS_VARIANTS,
+ };
+ 
++enum panvk_tes_variant {
++   /* Hardware vertex shader, when next stage is fragment */
++   PANVK_TES_VARIANT_HW,
++
++   /* Compute shader, when next stage is geometry */
++   PANVK_TES_VARIANT_SW,
++
++   PANVK_TES_VARIANTS,
++};
++
++struct panvk_tess_info {
++   enum tess_primitive_mode mode : 8;
++   enum gl_tess_spacing spacing  : 8;
++   bool points                   : 1;
++   bool ccw                      : 1;
++   uint16_t pad                  : 14;
++};
++static_assert(sizeof(struct panvk_tess_info) == 4, "packed");
++
++static inline struct panvk_tess_info
++panvk_tess_info_merge(struct panvk_tess_info a, struct panvk_tess_info b)
++{
++   return (struct panvk_tess_info){
++      .mode = a.mode ? a.mode : b.mode,
++      .spacing = a.spacing ? a.spacing : b.spacing,
++      .points = a.points | b.points,
++      .ccw = a.ccw | b.ccw,
++   };
++}
++
++struct panvk_shader_tess_info {
++   struct panvk_tess_info info;
++   uint64_t tcs_per_vertex_outputs;
++   uint32_t tcs_output_patch_size;
++   uint32_t tcs_nr_patch_outputs;
++   uint32_t tcs_output_stride;
++};
++
+ struct panvk_shader {
+    struct vk_shader vk;
+ 
+    struct panvk_shader_desc_info desc_info;
+-   struct poly_gs_info gs_info;
++   union {
++      struct poly_gs_info gs_info;
++      struct panvk_shader_tess_info tess_info;
++   };
+ 
+    struct panvk_shader_variant variants[];
+ };
+@@ -565,6 +609,9 @@ panvk_shader_num_variants(mesa_shader_stage stage)
+    if (stage == MESA_SHADER_VERTEX)
+       return PANVK_VS_VARIANTS;
+ 
++   if (stage == MESA_SHADER_TESS_EVAL)
++      return PANVK_TES_VARIANTS;
++
+    if (stage == MESA_SHADER_GEOMETRY)
+       return PANVK_GS_VARIANTS;
+ 
+@@ -590,7 +637,8 @@ panvk_shader_variant_name(const struct panvk_shader *shader,
+    unsigned i = variant - shader->variants;
+    assert(i < panvk_shader_num_variants(shader->vk.stage));
+ 
+-   if (shader->vk.stage == MESA_SHADER_VERTEX) {
++   if (shader->vk.stage == MESA_SHADER_VERTEX ||
++       shader->vk.stage == MESA_SHADER_TESS_EVAL) {
+       assert(i < ARRAY_SIZE(panvk_vs_shader_variant_name));
+       return panvk_vs_shader_variant_name[i];
+    }
+@@ -631,6 +679,35 @@ panvk_sw_vs_variant(const struct panvk_shader *shader)
+    return &shader->variants[PANVK_VS_VARIANT_SW];
+ }
+ 
++static inline const struct panvk_shader_variant *
++panvk_hw_tes_variant(const struct panvk_shader *shader)
++{
++   assert(shader);
++   assert(shader->vk.stage == MESA_SHADER_TESS_EVAL);
++   return &shader->variants[PANVK_TES_VARIANT_HW];
++}
++
++static inline const struct panvk_shader_variant *
++panvk_sw_tes_variant(const struct panvk_shader *shader)
++{
++   assert(shader);
++   assert(shader->vk.stage == MESA_SHADER_TESS_EVAL);
++   return &shader->variants[PANVK_TES_VARIANT_SW];
++}
++
++static inline struct panvk_tess_info
++panvk_shader_merged_tess_info(const struct panvk_shader *tcs,
++                              const struct panvk_shader *tes)
++{
++   struct panvk_tess_info info = {0};
++
++   if (tcs)
++      info = panvk_tess_info_merge(info, tcs->tess_info.info);
++   if (tes)
++      info = panvk_tess_info_merge(info, tes->tess_info.info);
++   return info;
++}
++
+ static const struct panvk_shader_variant *
+ panvk_main_gs_variant(const struct panvk_shader *shader)
+ {
+diff --git a/src/panfrost/vulkan/panvk_vX_cmd_draw.c b/src/panfrost/vulkan/panvk_vX_cmd_draw.c
+index 19aaf18d5ef..1c5f457498a 100644
+--- a/src/panfrost/vulkan/panvk_vX_cmd_draw.c
++++ b/src/panfrost/vulkan/panvk_vX_cmd_draw.c
+@@ -986,10 +986,12 @@ panvk_per_arch(cmd_prepare_draw_sysvals)(struct panvk_cmd_buffer *cmdbuf,
+    if (dyn_gfx_state_dirty(cmdbuf, INPUT_ATTACHMENT_MAP))
+       prepare_iam_sysvals(cmdbuf, dirty_sysvals);
+ 
+-    set_gfx_sysval(cmdbuf, dirty_sysvals, poly.vertex_params,
+-                   cmdbuf->state.gfx.poly.vp_addr);
+-    set_gfx_sysval(cmdbuf, dirty_sysvals, poly.geometry_params,
+-                   cmdbuf->state.gfx.poly.gp_addr);
++   set_gfx_sysval(cmdbuf, dirty_sysvals, poly.vertex_params,
++                  cmdbuf->state.gfx.poly.vp_addr);
++   set_gfx_sysval(cmdbuf, dirty_sysvals, poly.geometry_params,
++                  cmdbuf->state.gfx.poly.gp_addr);
++   set_gfx_sysval(cmdbuf, dirty_sysvals, poly.tess_params,
++                  cmdbuf->state.gfx.poly.tp_addr);
+ 
+    if (dyn_gfx_state_dirty(cmdbuf, IA_PRIMITIVE_TOPOLOGY) ||
+        dyn_gfx_state_dirty(cmdbuf, RS_PROVOKING_VERTEX)) {
+diff --git a/src/panfrost/vulkan/panvk_vX_cmd_push_constant.c b/src/panfrost/vulkan/panvk_vX_cmd_push_constant.c
+index bfe83276eed..e55ba9f5bc2 100644
+--- a/src/panfrost/vulkan/panvk_vX_cmd_push_constant.c
++++ b/src/panfrost/vulkan/panvk_vX_cmd_push_constant.c
+@@ -118,6 +118,16 @@ panvk_per_arch(CmdPushConstants2KHR)(
+    if (pPushConstantsInfo->stageFlags & VK_SHADER_STAGE_VERTEX_BIT)
+       gfx_state_set_dirty(cmdbuf, VS_PUSH_UNIFORMS);
+ 
++   if (pPushConstantsInfo->stageFlags & VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT)
++      gfx_state_set_dirty(cmdbuf, TCS_PUSH_UNIFORMS);
++
++   if (pPushConstantsInfo->stageFlags &
++       VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT)
++      gfx_state_set_dirty(cmdbuf, TES_PUSH_UNIFORMS);
++
++   if (pPushConstantsInfo->stageFlags & VK_SHADER_STAGE_GEOMETRY_BIT)
++      gfx_state_set_dirty(cmdbuf, GS_PUSH_UNIFORMS);
++
+    if (pPushConstantsInfo->stageFlags & VK_SHADER_STAGE_FRAGMENT_BIT)
+       gfx_state_set_dirty(cmdbuf, FS_PUSH_UNIFORMS);
+ 

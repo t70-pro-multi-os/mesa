@@ -1,0 +1,2262 @@
+command: cd "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" && DEQP_RUNNER_THREAD="2" LD_PRELOAD="/home/builder/src/wt/mesa-feat/wt/integration-2/build/src/panfrost/drm-shim/libpanfrost_noop_drm_shim.so" MESA_DEBUG="silent" "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan/deqp-vk" "--deqp-archive-dir=/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" "--deqp-log-images=disable" "--deqp-log-shader-sources=disable" "--deqp-caselist-file=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c3.r45.caselist.txt" "--deqp-log-filename=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c3.r45.qpa" "--deqp-log-flush=disable" "--deqp-shadercache-filename=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/deqp-t2.shader_cache" "--deqp-shadercache-truncate=disable"
+pid: 3234224
+exit status: exit status: 1
+runtime: 3.5s
+stdout:
+-------
+Writing test log into /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c3.r45.qpa
+dEQP Core vulkan-cts-1.4.7.1-0-g0d18b347943e5e843529a05c95220e27fe30c538 (0x0d18b347) starting..
+  target implementation = 'Default'
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.discard_early_fragment_tests_stencil'..
+Rendered color image is not correct  Fail (Rendered stencil value [ 0, 0, 0] is not correct: 0 != 2 at vktFragmentOperationsEarlyFragmentTests.cpp:957)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.discard_no_early_fragment_tests_depth'..
+Rendered color image is not correct  Fail (Rendered depth value [ 0, 0, 0] is not correct: 0 != 0.5f at vktFragmentOperationsEarlyFragmentTests.cpp:945)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.samplemask_no_early_fragment_tests_depth_samples_4'..
+Rendered color image is not correct  Fail (Rendered depth value [ 0, 0, 0] is not correct: 0 != 0.5f at vktFragmentOperationsEarlyFragmentTests.cpp:1725)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_draw_read_image_compute.image_128x128_r16_uint_timeline_semaphore_fd'..
+  NotSupported (Exporting and importing semaphore type not supported at vktSynchronizationCrossInstanceSharingTests.cpp:1176)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_image_compute_indirect_read_image_vertex.image_128x128_r8g8b8a8_unorm_binary_semaphore_dma_buf'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_image_tess_control_read_blit_image.image_128x128_r8g8b8a8_unorm_binary_semaphore_fence_fd'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_image_tess_eval_read_copy_image_to_buffer.image_128x128_r32g32b32a32_sfloat_binary_semaphore_dma_buf'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_image_vertex_read_blit_image.image_128x128_r16_uint_timeline_semaphore_dma_buf'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_image_vertex_read_image_compute_indirect.image_128_r32_uint_timeline_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_ssbo_compute_indirect_read_ssbo_geometry.buffer_16384_binary_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.dedicated.write_ssbo_tess_control_read_ssbo_geometry.buffer_16384_timeline_semaphore_win32'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_blit_image_read_image_geometry.image_128x128_r8g8b8a8_unorm_binary_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_clear_attachments_read_image_tess_eval.image_128x128_r8g8b8a8_unorm_binary_semaphore_fence_fd'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_clear_depth_stencil_image_read_copy_image_to_buffer.image_128x128_s8_uint_binary_semaphore_dma_buf'..
+  NotSupported (Image format not supported at vktSynchronizationCrossInstanceSharingTests.cpp:1094)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_copy_buffer_to_image_read_image_vertex.image_128x128_r8g8b8a8_unorm_binary_semaphore_fd'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_copy_image_read_image_geometry.image_128x128_r8_unorm_timeline_semaphore_fd'..
+  NotSupported (Geometry shader not supported)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_draw_read_copy_image_to_buffer.image_128x128_r16_uint_timeline_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_fill_buffer_read_ssbo_tess_eval.buffer_262144_binary_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_image_compute_indirect_read_image_fragment.image_128_r32_uint_timeline_semaphore_zircon_handle'..
+  NotSupported (VK_FUCHSIA_external_semaphore is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_image_compute_read_copy_image_to_buffer.image_128x128_r8g8b8a8_unorm_binary_semaphore_zircon_handle'..
+  NotSupported (VK_FUCHSIA_external_semaphore is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_image_fragment_read_image_compute_indirect.image_128x128_r32g32b32a32_sfloat_binary_semaphore_win32'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_image_tess_control_read_blit_image.image_128_r32_uint_binary_semaphore_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_image_tess_control_read_image_tess_control.image_128x128_r8g8b8a8_unorm_timeline_semaphore_zircon_handle'..
+  NotSupported (VK_FUCHSIA_external_semaphore is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_image_tess_eval_read_copy_image.image_128x128_r8g8b8a8_unorm_binary_semaphore_fence_fd'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_image_tess_eval_read_image_vertex.image_128x128_r32g32b32a32_sfloat_timeline_semaphore_win32'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_ssbo_compute_indirect_read_ssbo_compute.buffer_262144_timeline_semaphore_dma_buf'..
+  NotSupported (Exporting and importing semaphore type not supported at vktSynchronizationCrossInstanceSharingTests.cpp:1176)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_ssbo_tess_control_read_ssbo_compute.buffer_262144_timeline_semaphore_zircon_handle'..
+  NotSupported (VK_FUCHSIA_external_semaphore is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_ssbo_vertex_read_ubo_compute_indirect.buffer_16384_timeline_semaphore_win32'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.cross_instance.suballocated.write_update_buffer_read_ubo_tess_control.buffer_16384_binary_semaphore_dma_buf'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.implicit.timeline_semaphore.write_ssbo_vertex_read_ssbo_vertex.buffer_16384.3110'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.binary_semaphore.write_blit_image_read_image_fragment.image_128x128_r8_unorm_concurrent'..
+  NotSupported (Concurrent requires more than 1 queue family at vktSynchronizationOperationMultiQueueTests.cpp:1237)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.binary_semaphore.write_fill_buffer_read_ubo_tess_eval.buffer_16384_exclusive'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.binary_semaphore.write_image_tess_control_read_copy_image.image_128x128_r16_uint_exclusive'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.binary_semaphore.write_image_tess_eval_read_copy_image.image_64x64x8_r32_sfloat_exclusive'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.binary_semaphore.write_image_vertex_read_copy_image_to_buffer.image_128x128_r8_unorm_exclusive'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.binary_semaphore.write_update_buffer_read_ssbo_vertex.buffer_16384_concurrent_maintenance9'..
+  NotSupported (Concurrent requires more than 1 queue family at vktSynchronizationOperationMultiQueueTests.cpp:1237)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.fence.write_image_compute_indirect_read_copy_image.image_128x128_r8g8b8a8_unorm_concurrent'..
+  NotSupported (Concurrent requires more than 1 queue family at vktSynchronizationOperationMultiQueueTests.cpp:1237)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.fence.write_image_compute_read_image_fragment.image_64x64x8_r32_sfloat_concurrent'..
+  NotSupported (Concurrent requires more than 1 queue family at vktSynchronizationOperationMultiQueueTests.cpp:1237)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.fence.write_ssbo_geometry_read_ssbo_vertex.buffer_16384_concurrent'..
+  NotSupported (Concurrent requires more than 1 queue family at vktSynchronizationOperationMultiQueueTests.cpp:1237)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.intermediate_barrier_use_all.write_copy_buffer_read_ubo_compute_indirect_buffer_16384.read_ubo_compute_write_ssbo_compute_maintenance9'..
+  NotSupported (No suitable queue pairs found at vktSynchronizationOperationMultiQueueTests.cpp:659)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.intermediate_barrier_use_all.write_copy_buffer_read_ubo_texel_tess_eval_buffer_16384.read_ubo_fragment_write_ssbo_compute_maintenance9'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.intermediate_barrier_use_all.write_copy_image_to_buffer_read_ubo_texel_compute_buffer_16384.read_ubo_fragment_write_ssbo_compute_maintenance9'..
+  NotSupported (No suitable queue pairs found at vktSynchronizationOperationMultiQueueTests.cpp:659)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.intermediate_barrier_use_all.write_image_compute_indirect_read_image_geometry_image_128x128_r8g8b8a8_unorm.read_image_fragment_write_clear_color_image_maintenance9'..
+  NotSupported (Geometry shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.intermediate_barrier_use_all.write_image_fragment_read_image_compute_image_128x128_r8g8b8a8_unorm.read_image_fragment_write_draw_indexed_maintenance9'..
+  NotSupported (No suitable queue pairs found at vktSynchronizationOperationMultiQueueTests.cpp:659)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.intermediate_barrier_use_all.write_ssbo_geometry_read_copy_buffer_buffer_16384.read_ubo_vertex_write_ssbo_compute_maintenance9'..
+  NotSupported (Geometry shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.intermediate_barrier_use_all.write_ssbo_geometry_read_ubo_compute_indirect_buffer_16384.read_vertex_input_write_ssbo_compute_maintenance9'..
+  NotSupported (Geometry shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.intermediate_barrier_use_all.write_ssbo_tess_control_read_ssbo_tess_eval_buffer_16384.read_ubo_vertex_write_ssbo_compute_maintenance9'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.intermediate_barrier_use_all.write_ssbo_tess_eval_read_ubo_texel_compute_buffer_16384.read_copy_buffer_write_ssbo_compute_maintenance9'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.intermediate_barrier_use_all.write_ssbo_vertex_read_ubo_vertex_buffer_16384.read_copy_buffer_write_ssbo_compute_maintenance9'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.timeline_semaphore.write_draw_indirect_read_image_compute_indirect.image_128x128_r8_unorm_concurrent'..
+  NotSupported (Concurrent requires more than 1 queue family at vktSynchronizationOperationMultiQueueTests.cpp:1237)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.timeline_semaphore.write_fill_buffer_read_ubo_tess_eval.buffer_16384_concurrent'..
+  NotSupported (Concurrent requires more than 1 queue family at vktSynchronizationOperationMultiQueueTests.cpp:1237)
+
+Test case 'dEQP-VK.synchronization2.op.multi_queue.timeline_semaphore.write_image_tess_control_read_copy_image.image_128x128_r16_uint_concurrent'..
+  NotSupported (Concurrent requires more than 1 queue family at vktSynchronizationOperationMultiQueueTests.cpp:1237)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.barrier.write_ssbo_tess_eval_read_ubo_tess_control.buffer_16384'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.binary_semaphore.write_draw_indexed_indirect_read_image_fragment.image_128x128_r16_uint_specialized_access_flag'..
+  Fail (Memory contents don't match)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.event.write_clear_color_image_read_image_tess_control.image_128x128_r32g32b32a32_sfloat_specialized_access_flag'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.event.write_draw_read_image_compute_indirect.image_128x128_r8g8b8a8_unorm'..
+  Fail (Memory contents don't match)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.event.write_image_compute_indirect_read_image_compute_indirect.image_128x128_r16g16b16a16_uint_cq'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.event.write_image_tess_control_read_image_fragment.image_128x128_r32g32b32a32_sfloat_specialized_access_flag'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.event.write_ssbo_geometry_read_ssbo_vertex.buffer_16384_maintenance9'..
+  NotSupported (Geometry shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.fence.write_copy_buffer_to_image_read_image_compute_indirect.image_128x128_r32g32b32a32_sfloat_specialized_access_flag'..
+  Fail (Memory contents don't match)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.fence.write_draw_read_image_vertex.image_128x128_r8_unorm'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.fence.write_image_compute_read_image_geometry.image_128x128_r8_unorm_specialized_access_flag'..
+  NotSupported (Geometry shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.fence.write_image_tess_eval_read_image_vertex.image_128x128_r32g32b32a32_sfloat_specialized_access_flag'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.timeline_semaphore.write_copy_image_read_blit_image.image_128x128_r16_uint'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.timeline_semaphore.write_image_compute_indirect_read_blit_image.image_64x64x8_r32_sfloat'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.op.single_queue.timeline_semaphore.write_image_vertex_read_image_fragment.image_128_r32_uint_specialized_access_flag'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.synchronization2.signal_order.shared_binary_semaphore.write_image_tess_eval_read_image_tess_eval.image_128x128_r16_uint_opaque_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.signal_order.shared_binary_semaphore.write_ssbo_tess_control_read_ssbo_fragment.buffer_262144_opaque_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.signal_order.shared_timeline_semaphore.write_image_geometry_read_image_geometry.image_128_r32_uint_opaque_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.signal_order.shared_timeline_semaphore.write_image_tess_eval_read_blit_image.image_128x128_r16g16b16a16_uint_opaque_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.signal_order.shared_timeline_semaphore.write_ssbo_vertex_read_copy_buffer.buffer_16384_opaque_win32_kmt'..
+  NotSupported (VK_KHR_external_semaphore_win32 is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.synchronization2.signal_order.timeline_semaphore.write_ssbo_fragment_read_copy_buffer.buffer_262144'..
+  Fail (Memory contents don't match)
+
+Test case 'dEQP-VK.synchronization2.timeline_semaphore.device_host.write_copy_buffer_to_image_read_image_tess_control.image_128x128_r32g32b32a32_sfloat'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.timeline_semaphore.one_to_n.write_image_compute_read_image_tess_control.image_128x128_r8g8b8a8_unorm'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.timeline_semaphore.wait_before_signal.write_image_tess_eval_read_copy_image.image_128x128_r8g8b8a8_unorm'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.synchronization2.timeline_semaphore.wait_before_signal.write_ssbo_vertex_read_ssbo_geometry.buffer_16384'..
+  NotSupported (SSBO and image writes not supported in vertex pipeline)
+
+Test case 'dEQP-VK.tessellation.common_edge.quads_fractional_even_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.common_edge.triangles_fractional_even_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.geometry_interaction.point_size.vertex_set'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.inner_triangle_set.quads_equal_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.inner_triangle_set.quads_fractional_even_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.inner_triangle_set.triangles_equal_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.inner_triangle_set.triangles_fractional_odd_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.isolines_equal_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.isolines_equal_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.isolines_equal_spacing_cw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.isolines_fractional_even_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.isolines_fractional_odd_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.quads_equal_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.quads_equal_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.quads_equal_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.quads_fractional_even_spacing_cw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.quads_fractional_odd_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.quads_fractional_odd_spacing_cw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.triangles_equal_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.one_minus_tess_coord_component.triangles_equal_spacing_cw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_division.triangles_fractional_even_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_division.triangles_fractional_odd_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_index_independence.quads_fractional_odd_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_index_independence.triangles_fractional_even_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_index_independence.triangles_fractional_odd_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_symmetry.isolines_equal_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_symmetry.isolines_fractional_even_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_symmetry.isolines_fractional_odd_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_symmetry.quads_fractional_even_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_symmetry.quads_fractional_even_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_symmetry.triangles_equal_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.outer_edge_symmetry.triangles_fractional_odd_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.isolines_equal_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.isolines_fractional_odd_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.quads_equal_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.quads_fractional_even_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.quads_fractional_even_spacing_cw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.quads_fractional_odd_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.quads_fractional_odd_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.quads_fractional_odd_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.triangles_equal_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.triangles_fractional_even_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.triangles_fractional_odd_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.primitive_set.triangles_fractional_odd_spacing_cw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.isolines_equal_spacing_cw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.isolines_fractional_even_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.isolines_fractional_odd_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.quads_equal_spacing_cw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.quads_fractional_even_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.quads_fractional_even_spacing_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.quads_fractional_odd_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.quads_fractional_odd_spacing_cw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.triangles_equal_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.triangles_fractional_even_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.tess_coord_component_range.triangles_fractional_odd_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.invariance.triangle_set.quads_fractional_odd_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.limits.max_tessellation_control_per_vertex_input_components'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.limits.max_tessellation_generation_level'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.misc_draw.fill_cover_quads_fractional_odd_spacing_draw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.misc_draw.fill_cover_triangles_equal_spacing_draw_indirect'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.misc_draw.fill_cover_triangles_fractional_even_spacing_draw_indirect'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.misc_draw.fill_overlap_quads_fractional_even_spacing_draw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.misc_draw.fill_overlap_triangles_equal_spacing_draw_indirect'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.misc_draw.isolines_equal_spacing_draw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_domain_origin_lower_left_to_upper_left'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_domain_origin_upper_left_to_lower_left'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_out_vertices_3_to_4_fast_lib'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_out_vertices_3_to_4_shader_objects'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_primitive_quads_to_triangles_with_geom_shader'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_primitive_quads_to_triangles_with_geom_shader_fast_lib'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_primitive_triangles_to_quads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_spacing_mode_equal_spacing_to_fractional_even_spacing_fast_lib'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_spacing_mode_equal_spacing_to_fractional_even_spacing_with_geom_shader_shader_objects'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_spacing_mode_equal_spacing_to_fractional_odd_spacing'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_spacing_mode_fractional_even_spacing_to_equal_spacing_fast_lib'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_spacing_mode_fractional_even_spacing_to_equal_spacing_with_geom_shader'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_spacing_mode_fractional_odd_spacing_to_equal_spacing_with_geom_shader_fast_lib'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.switch_spacing_mode_fractional_odd_spacing_to_equal_spacing_with_geom_shader_shader_objects'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.misc_draw.triangles_no_patches'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.isolines_fractional_odd_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.isolines_fractional_odd_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.isolines_fractional_odd_spacing_cw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.quads_equal_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.quads_equal_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.quads_fractional_even_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.quads_fractional_even_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.quads_fractional_odd_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.quads_fractional_odd_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.triangles_fractional_even_spacing_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.primitive_discard.triangles_fractional_even_spacing_ccw_point_mode'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.shader_input_output.cross_invocation_per_patch_mat4x3'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.shader_input_output.cross_invocation_per_vertex_mat4x3'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.shader_input_output.cross_invocation_per_vertex_vec3'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.shader_input_output.patch_vertices_in_tes'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.shader_input_output.tess_level_inner_0_tes'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.shader_input_output.tess_level_outer_0_tes'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.shader_input_output.tess_level_outer_2_tes'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.tess_io.level_io.tcs_writes0_inner_1'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.level_io.tcs_writes0_outer_all'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.level_io.tes_reads_both'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_0.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_0.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_0.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_0.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_1.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_1.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_1.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_2.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_2.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_2.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_2.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_3.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_4.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_5.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_6.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_6.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_6.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_7.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_7.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_7.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_8.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_8.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_8.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.32_bits_only.permutation_8.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_0.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_1.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_2.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_2.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_3.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_3.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_3.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_5.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_5.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_5.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_6.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_6.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_6.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_6.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_6.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_7.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_7.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_7.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_8.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_8.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_8.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_but_16_bits.permutation_9.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_0.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_0.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_1.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_1.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_2.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_3.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_4.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_5.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_5.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_6.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_6.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_6.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_7.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_8.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_8.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_8.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_9.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.all_types.permutation_9.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_0.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_1.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_1.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_1.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_2.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_3.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_4.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_5.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_5.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_6.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_6.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_6.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_6.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_7.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_7.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_7.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_8.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_9.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_9.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_9.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f16.permutation_9.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_0.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_1.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_1.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_1.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_1.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_2.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_2.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_3.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_3.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_4.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_4.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_4.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_4.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_5.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_5.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_6.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_6.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_7.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_7.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_7.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_8.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_8.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_9.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_f64.permutation_9.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_0.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_0.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_1.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_1.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_1.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_2.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_2.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_3.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_3.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_3.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_3.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_4.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_4.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_5.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_5.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_7.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_7.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_8.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_8.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_8.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_8.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_9.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i16.permutation_9.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_1.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_1.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_1.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_2.tcs_patch_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_2.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_2.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_2.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_2.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_4.tcs_patch_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_4.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_5.tcs_vert_writes_reads_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_6.tcs_patch_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_6.tcs_patch_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_6.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_7.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_8.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_8.tcs_vert_writes_tes_na'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_9.tcs_vert_writes_reads_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tess_io.max_in_out.with_i64.permutation_9.tcs_vert_writes_tes_reads'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.tesscoord.isolines_equal_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.tesscoord.isolines_fractional_even_spacing_execution_mode_in_tesc'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.tesscoord.isolines_fractional_odd_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.tesscoord.isolines_fractional_odd_spacing_execution_mode_in_tesc'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.tesscoord.quads_fractional_odd_spacing'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.unused_builtin_outputs.point_size_vertex_to_tesc'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.unused_builtin_outputs.point_size_vertex_to_tesc_shader_objects'..
+  NotSupported (Requested core feature is not supported: tessellationShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_patch.vertex_io_array_size_implicit.quads'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_patch_array.vertex_io_array_size_shader_builtin.quads'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_patch_array.vertex_io_array_size_shader_builtin.triangles'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_patch_array.vertex_io_array_size_spec_min.quads'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_patch_array.vertex_io_array_size_spec_min.triangles'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_patch_block.vertex_io_array_size_implicit.quads'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_patch_block.vertex_io_array_size_shader_builtin.triangles'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_patch_block.vertex_io_array_size_spec_min.isolines'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_patch_block_array.vertex_io_array_size_shader_builtin.triangles'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_patch_block_array.vertex_io_array_size_spec_min.isolines'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_vertex.vertex_io_array_size_shader_builtin.triangles'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_vertex.vertex_io_array_size_spec_min.isolines'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.user_defined_io.per_vertex_block.vertex_io_array_size_shader_builtin.isolines'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.winding.default_domain.glsl_quads_ccw_yflip'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.winding.default_domain.hlsl_quads_ccw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.winding.default_domain.hlsl_quads_cw_yflip'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.winding.lower_left_domain.glsl_triangles_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.winding.lower_left_domain.glsl_triangles_cw_yflip'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.winding.lower_left_domain.hlsl_quads_cw_yflip'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.winding.upper_left_domain.glsl_triangles_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.winding.upper_left_domain.hlsl_quads_cw'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.tessellation.winding.upper_left_domain.hlsl_quads_cw_yflip'..
+  NotSupported (Tessellation shader not supported)
+
+Test case 'dEQP-VK.texture.compressed.astc_10x8_srgb_block_voidextent_2d_npot_mip1_sparse'..
+  NotSupported (Format not supported: VK_FORMAT_ASTC_10x8_SRGB_BLOCK at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.compressed.astc_12x10_srgb_block_2d_npot_mip1_sparse'..
+  NotSupported (Format not supported: VK_FORMAT_ASTC_12x10_SRGB_BLOCK at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.compressed.astc_6x6_unorm_block_voidextent_2d_npot_mip1_sparse'..
+  NotSupported (Format not supported: VK_FORMAT_ASTC_6x6_UNORM_BLOCK at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.compressed.astc_8x8_srgb_block_voidextent_2d_npot_mip1_sparse'..
+  NotSupported (Format not supported: VK_FORMAT_ASTC_8x8_SRGB_BLOCK at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.compressed.bc1_rgb_srgb_block_2d_npot_mip1_sparse'..
+  NotSupported (Format not supported: VK_FORMAT_BC1_RGB_SRGB_BLOCK at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.compressed.bc2_srgb_block_2d_compute_npot_compute'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.compressed.etc2_r8g8b8a8_srgb_block_2d_compute_npot_compute'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.compressed_3D.astc_10x10_unorm_block_3d_npot_mip1_sparse'..
+  NotSupported (Format not supported: VK_FORMAT_ASTC_10x10_UNORM_BLOCK at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.compressed_3D.astc_4x3x3_unorm_block_ext_3d_npot_mip1_sparse'..
+  NotSupported (VK_EXT_texture_compression_astc_3d is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.texture.compressed_3D.bc7_unorm_block_3d_npot'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.explicit_lod.2d.formats.r8_snorm_linear'..
+  Fail (Verification failed)
+
+Test case 'dEQP-VK.texture.explicit_lod.2d.sizes.32x64_nearest_linear_mipmap_linear_clamp'..
+  Fail (Verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d.combinations.cubic.cubic.repeat.repeat'..
+  NotSupported (VK_EXT_filter_cubic is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.texture.filtering.2d.combinations.cubic.nearest.mirror_clamp_to_edge.repeat'..
+  NotSupported (VK_EXT_filter_cubic is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.texture.filtering.2d.combinations.cubic_mipmap_nearest.linear.clamp_to_edge.repeat'..
+  NotSupported (VK_EXT_filter_cubic is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.texture.filtering.2d.combinations.cubic_mipmap_nearest.nearest.repeat.repeat'..
+  NotSupported (VK_EXT_filter_cubic is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.texture.filtering.2d.combinations.linear.linear.mirror_clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d.combinations.linear_mipmap_linear.cubic.repeat.repeat'..
+  NotSupported (VK_EXT_filter_cubic is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.texture.filtering.2d.combinations.linear_mipmap_nearest.linear.clamp_to_border.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d.combinations.nearest.nearest.clamp_to_border.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d.combinations.nearest_mipmap_nearest.nearest.mirror_clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d.formats.r8g8b8a8_snorm.nearest_mipmap_nearest'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d.sizes.4x8.linear_mipmap_linear'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d_array.combinations.linear.nearest.mirror_clamp_to_edge.clamp_to_border'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d_array.combinations.linear_mipmap_linear.nearest.repeat.clamp_to_border'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d_array.combinations.nearest_mipmap_linear.linear.mirrored_repeat.clamp_to_border'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d_array.combinations.nearest_mipmap_linear.nearest.mirror_clamp_to_edge.clamp_to_border'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.2d_array.formats.r8g8b8a8_unorm.r8g8b8a8_unorm_linear_mipmap_linear'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear.linear.clamp_to_border.repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear.linear.mirrored_repeat.clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear.linear.repeat.repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear.nearest.mirror_clamp_to_edge.clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear_mipmap_linear.linear.mirror_clamp_to_edge.clamp_to_border.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear_mipmap_linear.linear.repeat.mirror_clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear_mipmap_linear.nearest.repeat.clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear_mipmap_nearest.linear.clamp_to_border.clamp_to_border.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear_mipmap_nearest.linear.clamp_to_edge.mirrored_repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear_mipmap_nearest.linear.repeat.repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear_mipmap_nearest.nearest.clamp_to_edge.mirror_clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.linear_mipmap_nearest.nearest.repeat.mirrored_repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest.nearest.clamp_to_edge.clamp_to_border.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest.nearest.clamp_to_edge.repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest.nearest.mirror_clamp_to_edge.mirrored_repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest_mipmap_linear.linear.clamp_to_border.clamp_to_border.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest_mipmap_linear.linear.clamp_to_border.repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest_mipmap_linear.linear.clamp_to_edge.mirrored_repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest_mipmap_linear.nearest.clamp_to_edge.mirror_clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest_mipmap_linear.nearest.mirror_clamp_to_edge.clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest_mipmap_linear.nearest.mirrored_repeat.repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest_mipmap_nearest.linear.mirror_clamp_to_edge.clamp_to_border.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest_mipmap_nearest.linear.repeat.mirror_clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest_mipmap_nearest.nearest.clamp_to_edge.repeat.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.combinations.nearest_mipmap_nearest.nearest.mirrored_repeat.mirror_clamp_to_edge.repeat'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.3d.formats.r16g16b16a16_sfloat.r16g16b16a16_sfloat_linear'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.combinations.linear.linear.mirrored_repeat.clamp_to_edge.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.combinations.linear_mipmap_linear.nearest.clamp_to_border.clamp_to_edge.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.combinations.linear_mipmap_nearest.linear.clamp_to_edge.clamp_to_edge.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.combinations.nearest.linear.clamp_to_edge.clamp_to_edge.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.combinations.nearest_mipmap_linear.nearest.clamp_to_border.clamp_to_edge.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.combinations.nearest_mipmap_linear.nearest.mirror_clamp_to_edge.clamp_to_edge.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.combinations.nearest_mipmap_linear.nearest.repeat.clamp_to_edge.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.combinations.nearest_mipmap_nearest.linear.mirrored_repeat.clamp_to_edge.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.combinations.nearest_mipmap_nearest.nearest.clamp_to_border.clamp_to_edge.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.combinations.nearest_mipmap_nearest.nearest.mirror_clamp_to_edge.clamp_to_edge.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.filtering.cube.formats.a4b4g4r4_unorm.linear.seamless'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.mipmap.2d.basic.linear_nearest_clamp'..
+  Fail (fail)
+
+Test case 'dEQP-VK.texture.mipmap.cubemap.projected.linear_nearest_nearest_clamp'..
+  Fail (fail)
+
+Test case 'dEQP-VK.texture.shadow.2d.linear.less_or_equal_d24_unorm_s8_uint'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.2d.linear.sparse_equal_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.2d.linear.sparse_never_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.2d.linear_mipmap_linear.greater_x8_d24_unorm_pack32'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.2d.linear_mipmap_linear.sparse_less_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.2d.nearest_mipmap_linear.less_x8_d24_unorm_pack32'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.2d.nearest_mipmap_linear.sparse_not_equal_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.2d.nearest_mipmap_nearest.sparse_never_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.2d_array.linear.sparse_always_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.2d_array.linear_mipmap_nearest.never_x8_d24_unorm_pack32'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.2d_array.linear_mipmap_nearest.sparse_greater_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.2d_array.nearest_mipmap_linear.less_or_equal_d24_unorm_s8_uint'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.cube.linear.non_seamless_less_x8_d24_unorm_pack32'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.cube.linear_mipmap_linear.always_x8_d24_unorm_pack32'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.cube.linear_mipmap_linear.sparse_non_seamless_not_equal_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.cube.linear_mipmap_nearest.sparse_non_seamless_always_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.cube.nearest.never_x8_d24_unorm_pack32'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.cube.nearest.sparse_less_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.cube.nearest.sparse_non_seamless_greater_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.cube.nearest_mipmap_nearest.non_seamless_less_x8_d24_unorm_pack32'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.cube.nearest_mipmap_nearest.sparse_equal_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.cube.nearest_mipmap_nearest.sparse_never_x8_d24_unorm_pack32'..
+  NotSupported (Requested core feature is not supported: sparseBinding at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.texture.shadow.cube_array.linear.non_seamless_greater_x8_d24_unorm_pack32'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.cube_array.linear_mipmap_linear.sparse_non_seamless_less_x8_d24_unorm_pack32'..
+  NotSupported (Format not supported: VK_FORMAT_X8_D24_UNORM_PACK32 at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.shadow.cube_array.linear_mipmap_nearest.non_seamless_less_or_equal_d24_unorm_s8_uint'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.cube_array.linear_mipmap_nearest.sparse_always_x8_d24_unorm_pack32'..
+  NotSupported (Format not supported: VK_FORMAT_X8_D24_UNORM_PACK32 at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.shadow.cube_array.linear_mipmap_nearest.sparse_less_x8_d24_unorm_pack32'..
+  NotSupported (Format not supported: VK_FORMAT_X8_D24_UNORM_PACK32 at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.shadow.cube_array.linear_mipmap_nearest.sparse_non_seamless_greater_x8_d24_unorm_pack32'..
+  NotSupported (Format not supported: VK_FORMAT_X8_D24_UNORM_PACK32 at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.shadow.cube_array.nearest.non_seamless_not_equal_x8_d24_unorm_pack32'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.shadow.cube_array.nearest.sparse_non_seamless_equal_x8_d24_unorm_pack32'..
+  NotSupported (Format not supported: VK_FORMAT_X8_D24_UNORM_PACK32 at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.shadow.cube_array.nearest_mipmap_linear.sparse_never_x8_d24_unorm_pack32'..
+  NotSupported (Format not supported: VK_FORMAT_X8_D24_UNORM_PACK32 at vktTextureTestUtil.cpp:845)
+
+Test case 'dEQP-VK.texture.shadow.cube_array.nearest_mipmap_nearest.less_x8_d24_unorm_pack32'..
+  Fail (Image verification failed)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.a4r4g4b4_unorm_pack16_2d_pot_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_10x10_unorm_block_2d_pot_sparse_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_10x6_unorm_block_2d_pot_sparse_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_12x12_unorm_block_2d_pot_sparse_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_4x4_unorm_block_2d_npot_abgr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_5x5_unorm_block_2d_npot_zzzz_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_6x5_srgb_block_2d_npot_abgr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_6x6_srgb_block_2d_pot_sparse_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_8x5_unorm_block_2d_pot_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_8x6_srgb_block_2d_npot_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_8x6_srgb_block_2d_pot_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_8x8_srgb_block_2d_pot_sparse_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.astc_8x8_unorm_block_2d_npot_zzzz_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.b4g4r4a4_unorm_pack16_2d_npot_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.b5g5r5a1_unorm_pack16_2d_pot_sparse_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.eac_r11_unorm_block_2d_pot_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.etc2_r8g8b8_srgb_block_2d_npot_sparse_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.etc2_r8g8b8_srgb_block_2d_pot_sparse_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.etc2_r8g8b8_unorm_block_2d_npot_zzzz_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.etc2_r8g8b8a1_srgb_block_2d_npot_abgr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.etc2_r8g8b8a1_unorm_block_2d_pot_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.etc2_r8g8b8a8_srgb_block_2d_pot_sparse_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r16_sint_2d_npot_abgr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r16_uint_2d_npot_sparse_abgr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r16_unorm_2d_npot_sparse_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r16_unorm_2d_pot_sparse_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r16g16_snorm_2d_pot_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r16g16_uint_2d_pot_sparse_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r16g16b16_sint_2d_pot_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r16g16b16a16_sfloat_2d_npot_zzzz_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r32g32_sint_2d_npot_sparse_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r32g32b32_uint_2d_npot_sparse_abgr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r32g32b32_uint_2d_pot_sparse_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r32g32b32a32_sfloat_2d_npot_sparse_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r32g32b32a32_sfloat_2d_pot_sparse_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r32g32b32a32_sint_2d_npot_zzzz_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r5g5b5a1_unorm_pack16_2d_npot_sparse_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r5g5b5a1_unorm_pack16_2d_pot_sparse_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8_sint_2d_npot_abgr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8_snorm_2d_pot_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8_uint_2d_npot_sparse_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8_uint_2d_pot_sparse_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8_unorm_2d_npot_zzzz_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8g8_sint_2d_pot_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8g8_uint_2d_npot_sparse_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8g8_uint_2d_pot_sparse_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8g8b8_uint_2d_npot_sparse_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8g8b8_uint_2d_pot_sparse_rrrr_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8g8b8a8_srgb_2d_pot_sparse_gggg_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.color.r8g8b8a8_unorm_2d_npot_zzzz_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.component_mapping.depth.x8_d24_unorm_pack32_2d_npot_sparse_oooo_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.texture_coordinate.astc_10x5_srgb_block_2d_pot_xx_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.texture_coordinate.astc_5x5_srgb_block_2d_npot_sparse_yx_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.texture_coordinate.astc_5x5_unorm_block_2d_pot_xx_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.texture_coordinate.eac_r11_snorm_block_2d_pot_xx_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.texture_coordinate.etc2_r8g8b8_unorm_block_2d_pot_xx_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.texture_coordinate.r32g32_sint_2d_npot_sparse_yx_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.texture_coordinate.r32g32b32a32_sfloat_2d_npot_sparse_yx_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.texture_coordinate.r5g6b5_unorm_pack16_2d_pot_xx_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.texture_coordinate.r8_uint_2d_npot_sparse_yx_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.texture.swizzle.texture_coordinate.r8g8b8_snorm_2d_npot_yy_compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTextureTestUtil.cpp:766)
+
+Test case 'dEQP-VK.transform_feedback.fuzz.random_geometry.scalar_types.4'..
+  NotSupported (transformFeedback feature is not supported at vktTransformFeedbackFuzzLayoutCase.cpp:1721)
+
+Test case 'dEQP-VK.transform_feedback.fuzz.random_vertex.nested_structs_instance_arrays.4'..
+  NotSupported (transformFeedback feature is not supported at vktTransformFeedbackFuzzLayoutCase.cpp:1721)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.concurrent.pipeline_statistics_2.pgq_64bit_xfb_32bit.point_list.draw'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.geom.xfb.no_rast.line_list.pgq_0_xfb_1.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.geom.xfb.no_rast.line_list.pgq_default_xfb_0.single_draw.xfbq_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.geom.xfb.no_rast.triangle_fan.pgq_0_xfb_default.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.geom.xfb.no_rast.triangle_list.pgq_default_xfb_0.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.geom.xfb.no_rast.triangle_list_with_adjacency.pgq_1_xfb_1.two_draws.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.geom.xfb.rast.line_list_with_adjacency.pgq_1_xfb_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.geom.xfb.rast.line_strip.pgq_1_xfb_default.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.geom.xfb.rast.line_strip_with_adjacency.pgq_1_xfb_1.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.geom.xfb.rast.triangle_list.pgq_0_xfb_1.single_draw.xfbq_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.geom.xfb.rast.triangle_list.pgq_default_xfb_1.single_draw.pqg_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.tese.xfb.rast.patch_list.pgq_default_xfb_default.single_draw.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.32bit.vert.xfb.no_rast.line_list.pgq_default_xfb_default.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.64bit.geom.xfb.no_rast.triangle_fan.pgq_1_xfb_0.two_draws.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.64bit.geom.xfb.no_rast.triangle_list_with_adjacency.pgq_default_xfb_0.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.64bit.geom.xfb.rast.line_list.pgq_0_xfb_default.two_draws.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.64bit.geom.xfb.rast.point_list.pgq_1_xfb_default.two_draws.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.64bit.geom.xfb.rast.triangle_list_with_adjacency.pgq_default_xfb_1.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.line_list_with_adjacency.pgq_default_xfb_default.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.line_strip.pgq_default_xfb_1.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.triangle_strip_with_adjacency.pgq_default_xfb_0.two_draws.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_32bit_xfb_64bit.geom.xfb.rast.line_list.pgq_1_xfb_0.two_draws.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_32bit_xfb_64bit.geom.xfb.rast.line_strip_with_adjacency.pgq_default_xfb_1.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_32bit_xfb_64bit.geom.xfb.rast.triangle_strip.pgq_default_xfb_default.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_32bit_xfb_64bit.vert.xfb.rast.triangle_list.pgq_default_xfb_default.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_64bit_xfb_32bit.geom.xfb.no_rast.triangle_fan.pgq_default_xfb_1.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.line_list_with_adjacency.pgq_0_xfb_default.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.line_strip_with_adjacency.pgq_0_xfb_1.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.host_reset.pgq_64bit_xfb_32bit.vert.xfb.no_rast.triangle_list.pgq_default_xfb_default.two_draws.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.32bit.geom.no_xfb.no_rast.point_list.pgq_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.32bit.geom.no_xfb.rast.triangle_fan.pgq_0.single_draw.pqg_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.32bit.geom.xfb.no_rast.line_list_with_adjacency.pgq_1_xfb_0.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.32bit.geom.xfb.no_rast.line_strip.pgq_0_xfb_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.32bit.geom.xfb.no_rast.triangle_list_with_adjacency.pgq_1_xfb_0.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.32bit.geom.xfb.rast.line_list.pgq_default_xfb_0.single_draw.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.32bit.geom.xfb.rast.line_strip_with_adjacency.pgq_1_xfb_0.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.32bit.geom.xfb.rast.triangle_list.pgq_default_xfb_0.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.32bit.geom.xfb.rast.triangle_list_with_adjacency.pgq_1_xfb_1.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.32bit.geom.xfb.rast.triangle_strip_with_adjacency.pgq_0_xfb_default.two_draws.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.64bit.geom.no_xfb.no_rast.triangle_list.pgq_0.single_draw.pqg_first.before_2_queries_with_availability'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.64bit.geom.no_xfb.rast.line_list.pgq_default.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.64bit.geom.no_xfb.rast.triangle_list.pgq_0.single_draw.pqg_first.none_2_queries_with_availability'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.64bit.geom.xfb.no_rast.line_list_with_adjacency.pgq_1_xfb_default.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.64bit.geom.xfb.no_rast.line_strip_with_adjacency.pgq_1_xfb_0.two_draws.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.64bit.geom.xfb.rast.point_list.pgq_1_xfb_1.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.64bit.geom.xfb.rast.triangle_list.pgq_default_xfb_1.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.64bit.geom.xfb.rast.triangle_strip.pgq_1_xfb_default.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.line_list.pgq_0_xfb_default.single_draw.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.line_list_with_adjacency.pgq_default_xfb_0.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.pgq_32bit_xfb_64bit.vert.xfb.no_rast.point_list.pgq_default_xfb_default.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.no_rast.line_strip.pgq_default_xfb_1.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.no_rast.triangle_list.pgq_default_xfb_default.two_draws.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.no_rast.triangle_strip_with_adjacency.pgq_default_xfb_0.two_draws.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.line_strip.pgq_default_xfb_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.triangle_strip.pgq_0_xfb_0.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.triangle_strip.pgq_default_xfb_default.two_draws.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.copy.queue_reset.pgq_64bit_xfb_32bit.vert.xfb.no_rast.triangle_fan.pgq_default_xfb_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.32bit.geom.xfb.no_rast.line_list.pgq_1_xfb_1.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.32bit.geom.xfb.no_rast.triangle_fan.pgq_default_xfb_1.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.32bit.geom.xfb.no_rast.triangle_strip.pgq_0_xfb_1.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.32bit.geom.xfb.rast.line_list.pgq_1_xfb_default.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.32bit.geom.xfb.rast.line_list_with_adjacency.pgq_1_xfb_0.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.32bit.geom.xfb.rast.line_strip_with_adjacency.pgq_0_xfb_1.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.32bit.vert.no_xfb.rast.line_strip.pgq_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.64bit.geom.xfb.no_rast.line_strip_with_adjacency.pgq_0_xfb_default.two_draws.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.64bit.geom.xfb.no_rast.triangle_strip_with_adjacency.pgq_0_xfb_default.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.64bit.geom.xfb.rast.line_list.pgq_default_xfb_0.two_draws.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.64bit.geom.xfb.rast.line_strip.pgq_1_xfb_1.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.64bit.geom.xfb.rast.point_list.pgq_0_xfb_default.two_draws.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.64bit.geom.xfb.rast.triangle_list.pgq_0_xfb_1.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.64bit.geom.xfb.rast.triangle_list_with_adjacency.pgq_1_xfb_1.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.64bit.tese.xfb.no_rast.patch_list.pgq_default_xfb_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.64bit.vert.no_xfb.rast.triangle_strip.pgq_default.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.line_list.pgq_0_xfb_1.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.triangle_fan.pgq_0_xfb_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.triangle_list_with_adjacency.pgq_1_xfb_default.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_32bit_xfb_64bit.geom.xfb.rast.line_list.pgq_0_xfb_default.single_draw.pqg_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_32bit_xfb_64bit.geom.xfb.rast.line_list_with_adjacency.pgq_default_xfb_0.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_32bit_xfb_64bit.geom.xfb.rast.triangle_list.pgq_0_xfb_default.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_32bit_xfb_64bit.geom.xfb.rast.triangle_list.pgq_default_xfb_1.single_draw.xfbq_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_64bit_xfb_32bit.geom.xfb.no_rast.line_list.pgq_0_xfb_default.single_draw.xfbq_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_64bit_xfb_32bit.geom.xfb.no_rast.line_strip_with_adjacency.pgq_1_xfb_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.line_list.pgq_default_xfb_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.line_strip.pgq_default_xfb_1.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.host_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.triangle_strip.pgq_default_xfb_1.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.no_xfb.color_write_disable_dynamic.triangle_strip_with_adjacency.pgq_0.two_draws.pqg_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.no_xfb.empty_frag.triangle_strip.pgq_0.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.no_xfb.no_attachment.line_strip_with_adjacency.pgq_0.two_draws.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.color_write_disable_dynamic.line_strip_with_adjacency.pgq_1_xfb_1.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.color_write_disable_dynamic.triangle_strip.pgq_0_xfb_0.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.color_write_disable_dynamic_ds.line_list.pgq_default_xfb_1.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.color_write_disable_dynamic_ds.line_strip.pgq_default_xfb_0.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.color_write_disable_dynamic_ds.triangle_list.pgq_1_xfb_0.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.color_write_disable_dynamic_ds.triangle_list_with_adjacency.pgq_1_xfb_0.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.color_write_disable_static.line_list_with_adjacency.pgq_0_xfb_0.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.color_write_disable_static.triangle_fan.pgq_default_xfb_0.single_draw.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.color_write_disable_static_ds.line_list.pgq_0_xfb_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.color_write_disable_static_ds.line_strip.pgq_0_xfb_1.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.empty_frag.line_list_with_adjacency.pgq_1_xfb_0.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.empty_frag.triangle_strip_with_adjacency.pgq_default_xfb_0.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.no_attachment.point_list.pgq_default_xfb_1.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.no_attachment.triangle_list.pgq_1_xfb_0.two_draws.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.no_rast.line_list_with_adjacency.pgq_0_xfb_1.two_draws.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.no_rast.triangle_fan.pgq_default_xfb_1.two_draws.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.no_rast.triangle_strip_with_adjacency.pgq_0_xfb_0.single_draw.xfbq_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.geom.xfb.rast.line_strip_with_adjacency.pgq_0_xfb_1.two_draws.pqg_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.vert.no_xfb.color_write_disable_static_ds.triangle_list.pgq_default.two_draws.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.vert.xfb.no_attachment.triangle_list.pgq_default_xfb_default.two_draws.xfbq_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.32bit.vert.xfb.rast.line_list.pgq_default_xfb_default.single_draw.pqg_first.before_2_queries_with_availability'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.64bit.geom.no_xfb.rast.triangle_list.pgq_0.single_draw.pqg_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.64bit.geom.xfb.no_rast.line_list.pgq_0_xfb_1.single_draw.pqg_first.none_2_queries_with_availability'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.64bit.geom.xfb.no_rast.line_list.pgq_default_xfb_0.two_draws.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.64bit.geom.xfb.no_rast.triangle_fan.pgq_0_xfb_default.single_draw.xfbq_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.64bit.geom.xfb.no_rast.triangle_strip.pgq_1_xfb_1.single_draw.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.64bit.geom.xfb.rast.triangle_fan.pgq_1_xfb_0.single_draw.xfbq_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.64bit.geom.xfb.rast.triangle_list.pgq_0_xfb_1.two_draws.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.64bit.tese.xfb.rast.patch_list.pgq_default_xfb_default.single_draw.xfbq_first.none_2_queries_with_availability'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.line_list.pgq_default_xfb_1.two_draws.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.point_list.pgq_1_xfb_1.two_draws.pqg_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.triangle_list.pgq_0_xfb_default.single_draw.pqg_first.before_2_queries_with_availability'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.triangle_list.pgq_default_xfb_1.two_draws.pqg_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_32bit_xfb_64bit.geom.xfb.no_rast.triangle_strip.pgq_1_xfb_default.two_draws.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.no_rast.point_list.pgq_default_xfb_0.single_draw.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.no_rast.triangle_fan.pgq_1_xfb_default.two_draws.pqg_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.no_rast.triangle_list.pgq_default_xfb_default.two_draws.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.line_list.pgq_1_xfb_1.single_draw.pqg_first.after_2_queries_with_availability'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.line_strip_with_adjacency.pgq_default_xfb_1.two_draws.xfbq_first.none'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.point_list.pgq_default_xfb_1.single_draw.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.triangle_fan.pgq_default_xfb_0.two_draws.pqg_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.triangle_strip.pgq_0_xfb_0.single_draw.pqg_first.before'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.primitives_generated_query.get.queue_reset.pgq_64bit_xfb_32bit.geom.xfb.rast.triangle_strip_with_adjacency.pgq_default_xfb_1.two_draws.xfbq_first.after'..
+  NotSupported (VK_EXT_primitives_generated_query is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple.host_query_reset_line_list_with_adjacency_0_60_32bits'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple.query_copy_line_strip_with_adjacency_0_509_64bits_query_with_availability_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple.query_copy_stride_zero_triangle_fan_0_509_64bits_query_with_availability_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple.query_copy_stride_zero_triangle_list_with_adjacency_0_504_64bits_query_with_availability_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple.query_copy_triangle_list_0_507_64bits_query_with_availability_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple.query_copy_triangle_strip_with_adjacency_0_508_64bits_query_with_availability_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple.query_omit_write_line_list_with_adjacency_3_124_64bits_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple.query_triangle_strip_0_61_64bits_beginqueryindexed_streamid_0'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple.query_triangle_strip_with_adjacency_3_126_64bits_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple.xfb_clip_and_cull_8_256'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.host_query_reset_triangle_fan_0_6_64bits_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.host_query_reset_triangle_list_with_adjacency_0_6_64bits_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.host_query_reset_triangle_strip_with_adjacency_0_6_64bits_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_copy_line_strip_3_127_64bits_query_with_availability'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_copy_stride_zero_3_127_64bits_query_with_availability'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_copy_stride_zero_triangle_list_3_126_64bits_query_with_availability'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_copy_stride_zero_triangle_strip_3_127_64bits_query_with_availability'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_copy_stride_zero_triangle_strip_with_adjacency_3_126_64bits_query_with_availability'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_copy_triangle_list_with_adjacency_3_126_64bits_query_with_availability'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_line_strip_with_adjacency_3_251_64bits'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_omit_write_line_strip_3_251_64bits'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_omit_write_triangle_fan_3_251_64bits'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_triangle_list_0_507_32bits_beginqueryindexed_streamid_0_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.query_triangle_list_with_adjacency_1_246_64bits'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_fast_gpl.streams_pointsize_1'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_optimized_gpl.host_query_reset_line_strip_with_adjacency_14_509_32bits'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_optimized_gpl.multiquery_6_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_optimized_gpl.query_copy_stride_zero_line_list_0_6_32bits_query_with_availability_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_optimized_gpl.query_copy_stride_zero_line_strip_with_adjacency_0_6_32bits_query_with_availability_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_optimized_gpl.query_copy_triangle_fan_0_6_32bits_query_with_availability_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_optimized_gpl.query_copy_triangle_strip_0_6_32bits_query_with_availability_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_optimized_gpl.query_line_list_0_508_64bits_ptsz'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.transform_feedback.simple_optimized_gpl.xfb_clip_and_cull_endqueryindexed_streamid_0_1_256'..
+  NotSupported (VK_EXT_transform_feedback is not supported at vktTestCase.cpp:1395)
+
+Test case 'dEQP-VK.ubo.2_level_array.scalar.column_major_mat3.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.2_level_array.scalar.mat2.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.2_level_array.scalar.mat4x2.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.2_level_array.std430.bvec2.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.2_level_array.std430.mat2x3.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.3_level_array.scalar.mat4.vertex'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.3_level_array.scalar.row_major_mat3x4.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.3_level_array.scalar.u8vec2.vertex'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.3_level_array.scalar.uvec4.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.3_level_array.std140.uint8_t.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.3_level_array.std430.column_major_mat3x2.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.3_level_array.std430.mat2.vertex'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.scalar.column_major_mat2x3.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.scalar.column_major_mat4x3.vertex'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.scalar.ivec2.vertex'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.scalar.u16vec4.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.std140.row_major_mat4x3.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.std140.uint.vertex'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.std140.vec4.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.std430.column_major_mat2x4.vertex'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.std430.i8vec2.vertex'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.std430.ivec4.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.std430.row_major_mat3x4.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.std430.u8vec2.vertex'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.instance_array_basic_type.std430.uvec4.compute'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.multi_nested_struct.single_buffer.std140_instance_array_both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.random.16bit.all_shared_buffer.6'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.random.16bit.basic_types.23'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.random.16bit.scalar_types_compute.19'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.random.16bit.vector_types_compute.6'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.random.8bit.nested_structs.14'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.random.8bit.nested_structs_arrays_compute.23'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.random.8bit.nested_structs_instance_arrays_compute.19'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.random.8bit.vector_types.23'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.random.basic_types.23'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.random.scalar.78'..
+  NotSupported (Exclusive compute queue not supported. at vktTestCase.cpp:981)
+
+Test case 'dEQP-VK.ubo.single_basic_array.scalar.column_major_mat3.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_array.scalar.uvec4.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_array.std140.column_major_mat2.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_array.std140.mat3x2.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_array.std140.row_major_mat2x4.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_array.std140.u16vec3.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_array.std430.i8vec4.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_array.std430.u8vec4.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.scalar.highp.column_major_mat3x4.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.scalar.highp.ivec3.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.scalar.highp.mat4.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.scalar.highp.row_major_mat3x2.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.scalar.lowp.column_major_mat3.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.scalar.uint8_t.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.std140.lowp.column_major_mat3x2.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.std140.lowp.uvec3.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.std140.mediump.column_major_mat3.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.std140.mediump.row_major_mat2x4.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.std140.mediump.uvec2.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.std430.highp.mat2x3.fragment'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.std430.highp.row_major_mat2.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.std430.lowp.vec2.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.single_basic_type.std430.mediump.row_major_mat3x2.both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.unsized_array.scalar.f16vec3_both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.unsized_array.std140.mat4x3_both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.unsized_array.std140.row_major_mat4x2_both'..
+  Fail (Detected non-white pixels)
+
+Test case 'dEQP-VK.ubo.unsized_array.std430.row_major_mat3x2_both'..
+  Fail (Detected non-white pixels)
+
+DONE!
+
+Test run totals:
+  Passed:        0/745 (0.0%)
+  Failed:        121/745 (16.2%)
+  Not supported: 624/745 (83.8%)
+  Warnings:      0/745 (0.0%)
+  Waived:        0/745 (0.0%)
+stderr:
+-------
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43

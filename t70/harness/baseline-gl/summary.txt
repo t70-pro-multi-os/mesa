@@ -1,0 +1,8 @@
+# 2026-12-05 04:26:24  build=/home/builder/src/wt/mesa-feat/wt/integration-2/build  gpu=9093  cases=18147  62 s
+# mesa: cc29a809e8f panvk: accept the point size a passthrough geometry shader adds
+# OpenGL ES 3.1 Mesa 27.0.0-devel (git-cc29a809e8)
+# jobs=4 group<=250 fraction=1 cases/group: gles2:1486/250 gles3:5306/250 gles31:7462/250 khr-gles2:131/33 khr-gles3:1625/250 khr-gles31:1026/250 khr-glesext:1097/250 khr-noctx:14/4
+Fail           6783
+Pass           7533
+Skip           3790
+Warn           41

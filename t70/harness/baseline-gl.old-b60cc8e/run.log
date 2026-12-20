@@ -1,0 +1,28 @@
+run-shim-gl.sh: Mali-G57 MC4 (Panfrost), OpenGL ES 3.1 Mesa 27.0.0-devel (git-00f6eb93fd)
+run-shim-gl.sh: 19552 case(s) from /home/builder/src/wt/mesa-feat/caselists/gl-baseline.txt, GPU id 9093, 4 jobs, 120s/case
+run-shim-gl.sh: 1405 case(s) not run, their package needs a newer GLES than 3.1: /home/builder/src/wt/mesa-feat/runs/gl-baseline-b/not-run.txt
+run-shim-gl.sh: both shim slots busy, waiting...
+  KHR-GLES2.core.internalformat.texture2d.rgba_float_rgba,Fail
+  KHR-GLES2.core.internalformat.texture2d.rgba_float_rgba_linear,Fail
+  ... and more (see failures.csv)
+# 2026-12-02 21:55:58  build=/home/builder/src/wt/mesa-feat/wt/jm-query-core/build  gpu=9093  cases=18147  111 s
+# mesa: b60cc8efcf9 panvk/jm: implement timestamp queries on v9
+# OpenGL ES 3.1 Mesa 27.0.0-devel (git-00f6eb93fd)
+# jobs=4 group<=250 fraction=1 cases/group: gles2:1486/250 gles3:5306/250 gles31:7462/250 khr-gles2:131/33 khr-gles3:1625/250 khr-gles31:1026/250 khr-glesext:1097/250 khr-noctx:14/4
+Fail           6782
+Flake          1
+Pass           7534
+Skip           3790
+Warn           40
+Crash list (0): /home/builder/src/wt/mesa-feat/runs/gl-baseline-b/Crash.txt
+Timeout list (0): /home/builder/src/wt/mesa-feat/runs/gl-baseline-b/Timeout.txt
+Missing list (0): /home/builder/src/wt/mesa-feat/runs/gl-baseline-b/Missing.txt
+worse than the base (/home/builder/src/wt/mesa-feat/baseline-gl/results.csv) (0): /home/builder/src/wt/mesa-feat/runs/gl-baseline-b/worse-than-base.txt
+  (16 cases of /home/builder/src/wt/mesa-feat/baseline-gl/unstable.txt ignored: their readback result flips between identical runs)
+other status changes vs base (1): /home/builder/src/wt/mesa-feat/runs/gl-baseline-b/changed-other.txt
+        1 Warn -> Flake
+extensions and limits vs the base (/home/builder/src/wt/mesa-feat/baseline-gl/gl-info.txt): 0 change(s), 0 lost: /home/builder/src/wt/mesa-feat/runs/gl-baseline-b/gl-info-diff.txt
+crashes/timeouts/missing results that are not in the base's results (0): /home/builder/src/wt/mesa-feat/runs/gl-baseline-b/new-crashes.txt
+output: /home/builder/src/wt/mesa-feat/runs/gl-baseline-b (63M)
+run-shim-gl.sh: exit status 0
+run b exit 0 wall 522 s

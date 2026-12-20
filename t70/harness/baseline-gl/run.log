@@ -1,0 +1,24 @@
+run-shim-gl.sh: Mali-G57 MC4 (Panfrost), OpenGL ES 3.1 Mesa 27.0.0-devel (git-cc29a809e8)
+run-shim-gl.sh: 19552 case(s) from /home/builder/src/wt/mesa-feat/caselists/gl-baseline.txt, GPU id 9093, 4 jobs, 120s/case
+run-shim-gl.sh: 1405 case(s) not run, their package needs a newer GLES than 3.1: /home/builder/src/wt/mesa-feat/runs/baseline-i2-gl-e/not-run.txt
+  KHR-GLES2.core.internalformat.texture2d.rgba_half_float_oes_rgba_linear,Fail
+  KHR-GLES2.core.internalformat.texture2d.rgba_unsigned_byte_rgb5_a1,Fail
+  ... and more (see failures.csv)
+# 2026-12-05 05:18:30  build=/home/builder/src/wt/mesa-feat/wt/integration-2/build  gpu=9093  cases=18147  62 s
+# mesa: cc29a809e8f panvk: accept the point size a passthrough geometry shader adds
+# OpenGL ES 3.1 Mesa 27.0.0-devel (git-cc29a809e8)
+# jobs=4 group<=250 fraction=1 cases/group: gles2:1486/250 gles3:5306/250 gles31:7462/250 khr-gles2:131/33 khr-gles3:1625/250 khr-gles31:1026/250 khr-glesext:1097/250 khr-noctx:14/4
+Fail           6783
+Pass           7533
+Skip           3790
+Warn           41
+Crash list (0): /home/builder/src/wt/mesa-feat/runs/baseline-i2-gl-e/Crash.txt
+Timeout list (0): /home/builder/src/wt/mesa-feat/runs/baseline-i2-gl-e/Timeout.txt
+Missing list (0): /home/builder/src/wt/mesa-feat/runs/baseline-i2-gl-e/Missing.txt
+worse than the base (/home/builder/src/wt/mesa-feat/baseline-gl/results.csv) (0): /home/builder/src/wt/mesa-feat/runs/baseline-i2-gl-e/worse-than-base.txt
+  (223 cases of /home/builder/src/wt/mesa-feat/baseline-gl/unstable.txt ignored: their readback result flips between identical runs)
+other status changes vs base (0): /home/builder/src/wt/mesa-feat/runs/baseline-i2-gl-e/changed-other.txt
+extensions and limits vs the base (/home/builder/src/wt/mesa-feat/baseline-gl/gl-info.txt): 0 change(s), 0 lost: /home/builder/src/wt/mesa-feat/runs/baseline-i2-gl-e/gl-info-diff.txt
+crashes/timeouts/missing results that are not in the base's results (0): /home/builder/src/wt/mesa-feat/runs/baseline-i2-gl-e/new-crashes.txt
+output: /home/builder/src/wt/mesa-feat/runs/baseline-i2-gl-e (63M)
+run-shim-gl.sh: exit status 0

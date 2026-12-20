@@ -1,0 +1,123 @@
+command: cd "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" && DEQP_RUNNER_THREAD="0" LD_PRELOAD="/home/builder/src/wt/mesa-feat/wt/integration-2/build/src/panfrost/drm-shim/libpanfrost_noop_drm_shim.so" MESA_DEBUG="silent" "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan/deqp-vk" "--deqp-archive-dir=/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" "--deqp-log-images=disable" "--deqp-log-shader-sources=disable" "--deqp-caselist-file=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c0.r20.caselist.txt" "--deqp-log-filename=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c0.r20.qpa" "--deqp-log-flush=disable" "--deqp-shadercache-filename=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/deqp-t0.shader_cache" "--deqp-shadercache-truncate=disable"
+pid: 3234041
+exit status: exit status: 1
+runtime: 2.1s
+stdout:
+-------
+Writing test log into /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c0.r20.qpa
+dEQP Core vulkan-cts-1.4.7.1-0-g0d18b347943e5e843529a05c95220e27fe30c538 (0x0d18b347) starting..
+  target implementation = 'Default'
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.discard_early_fragment_tests_depth'..
+Rendered color image is not correct  Fail (Value out of range)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.samplemask_early_fragment_tests_depth_samples_4'..
+Rendered color image is not correct  Fail (Value out of range)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.queries_and_timestamps.cmd_copy_query_pool_results.8_1_1_8'..
+  NotSupported (Timestamps not supported at vktMultiViewRenderTests.cpp:4715)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.readback_explicit_clear.no_queries.15'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.readback_explicit_clear.no_queries.1_2_4_8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.readback_implicit_clear.no_queries.5_10_5_10'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.readback_implicit_clear.no_queries.8_1_1_8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.stencil.no_queries.3_6_12_9_6_12_9_3_6_12_9_3'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.view_mask_iteration.1_2_4_8_16_32'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.multiview.dynamic_rendering.view_mask_iteration.8_1_1_8'..
+  Fail (Invalid value found in verification buffers; check log for details)
+
+Test case 'dEQP-VK.multiview.index.fragment_shader.no_queries.1_2_4_8_16_32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.index.geometry_shader.no_queries.15_15_15_15'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.index.geometry_shader.no_queries.max_multi_view_view_count'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.index.tessellation_shader.no_queries.max_multi_view_view_count'..
+  NotSupported (multiviewTessellationShader not supported at vktMultiViewRenderTests.cpp:4658)
+
+Test case 'dEQP-VK.multiview.index.vertex_shader.no_queries.1_2_4_8_16_32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.input_attachments_geometry.no_queries.15_15_15_15'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.input_attachments_geometry.no_queries.1_2_4_8_16_32'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.input_attachments_geometry.no_queries.8'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.input_attachments_geometry.no_queries.max_multi_view_view_count'..
+  NotSupported (Requested core feature is not supported: geometryShader at vktTestCase.cpp:1498)
+
+Test case 'dEQP-VK.multiview.input_instance.no_queries.1_2_4_8_16_32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.input_instance.no_queries.8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.instanced.no_queries.8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.instanced.no_queries.max_multi_view_view_count'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.masks.no_queries.1_2_4_8_16_32'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.multisample_resolve.no_queries.15_15_15_15'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.nested_cmd_buffer.no_queries.8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.non_precise_queries.cmd_copy_query_pool_results.1_2_4_8_16_32'..
+  Pass (Pass)
+
+Test case 'dEQP-VK.multiview.non_precise_queries.cmd_copy_query_pool_results.8'..
+  Fail (occlusion, result: 0, expected non zero value)
+
+Test case 'dEQP-VK.multiview.non_precise_queries.get_query_pool_results.1_2_4_8_16_32'..
+  Fail (occlusion, result: 0, expected non zero value)
+
+Test case 'dEQP-VK.multiview.non_precise_queries_and_timestamps.cmd_copy_query_pool_results.8'..
+  NotSupported (Timestamps not supported at vktMultiViewRenderTests.cpp:4715)
+
+Test case 'dEQP-VK.multiview.non_precise_queries_and_timestamps.get_query_pool_results.1_2_4_8_16_32'..
+  NotSupported (Timestamps not supported at vktMultiViewRenderTests.cpp:4715)
+
+Test case 'dEQP-VK.multiview.non_precise_queries_with_availability.cmd_copy_query_pool_results.15_15_15_15'..
+  DeviceLost (vk.queueSubmit(queue, 1u, &submitInfo, *fence): VK_ERROR_DEVICE_LOST at vkCmdUtil.cpp:338)
+
+DONE!
+
+Test run totals:
+  Passed:        1/32 (3.1%)
+  Failed:        21/32 (65.6%)
+  Not supported: 10/32 (31.2%)
+  Warnings:      0/32 (0.0%)
+  Waived:        0/32 (0.0%)
+Test run was ABORTED!
+stderr:
+-------
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43

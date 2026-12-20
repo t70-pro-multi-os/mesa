@@ -1,0 +1,118 @@
+GLES shim baseline of the feat/queries build
+============================================
+
+build     /home/builder/src/wt/mesa-feat/build/jm-query-core (worktree wt/jm-query-core, branch feat/queries,
+          b60cc8efcf9 "panvk/jm: implement timestamp queries on v9"; GL_VERSION says git-00f6eb93fd, an
+          earlier commit with the same tree)
+          debugoptimized, asserts on, gallium panfrost + surfaceless EGL (glvnd vendor library)
+gpu       panfrost noop drm-shim, PAN_GPU_ID=9093 (Mali-G57 MC4, Valhall v9, JM)
+          GL_VERSION "OpenGL ES 3.1 Mesa 27.0.0-devel", GLSL ES 3.10, 140 GL extensions
+cts       VK-GL-CTS vulkan-cts-1.4.7.1 deqp-gles2/3/31 and glcts (surfaceless, build-cts-gles.sh),
+          deqp-runner 0.24.0 suite, one entry per binary and KHR package, 256x256 pbuffer
+          rgba8888d24s8ms0, 120 s per case
+caselist  caselists/gl-baseline.txt, 19 552 cases (deterministic sample of the aosp gles2/3/31
+          mustpass and the khronos gles khr lists, caselists/make-gl-caselists.sh; README
+          "GLES on the shim"); 1 405 KHR-GLES32 cases are not run (the driver exposes ES 3.1,
+          not-run.txt), 18 147 run
+run       JOBS=4, GROUP=250 (summary.txt: "# jobs=4 group<=250 fraction=1 cases/group: ...");
+          100 s in deqp-runner (a second identical run: 111 s), about 2 min with the checks
+command   run-shim-gl.sh build/jm-query-core caselists/gl-baseline.txt
+files     baseline-gl/results.csv (case,status,seconds)  results-rerun.csv (the second run)
+          rerun-changes.txt (the 17 status changes between them)
+          failures.csv  Crash.txt  Timeout.txt  Missing.txt  summary.txt  not-run.txt  suite.toml
+          gl-info.txt (gles-smoke --info: driver path, limits, every GL/EGL extension; run-shim-gl.sh
+          diffs branches against it)  run.log  groups.txt (depth 3)  groups-depth4.txt  unstable.txt
+
+Counts
+------
+Pass       7523
+Fail       6779
+Skip       3790
+Warn         39
+Flake        16
+Crash         0
+Timeout       0
+Missing       0
+total     18147 run (+ 1405 KHR-GLES32 not run)
+
+How to read them
+----------------
+Nothing executes on the shim: readbacks come from memory nothing wrote.
+- Fail means nothing by itself: every case that looks at pixels, compute
+  output or transform feedback fails by construction.
+- Pass is API-only or happens to agree with zeros/stale memory. The API-only
+  groups are the part of the list whose results mean something here:
+    state_query (dEQP-GLES2/3/31)       2309 Pass  370 Skip
+    negative_api (dEQP-GLES2/3)          560 Pass
+    debug (dEQP-GLES31)                 1502 Pass  115 Skip
+    implementation_limits (GLES2/3)       65 Pass
+    program_interface_query (1/4)        782 Pass  406 Skip
+    uniform_api (1/4)                    613 Pass  249 Fail (value checks that render)
+    layout_binding                        39 Pass   84 Skip   45 Fail (they render)
+    separate_shader (1/2)                 45 Pass   20 Skip   64 Fail + 3 Flake (they render)
+    default_vertex_attrib                 80 Fail (they render)
+    info (dEQP-GLES2/3/31)                18 Pass
+  KHR (glcts): KHR-GLES2 61 Pass / 65 Fail / 5 Skip, KHR-GLES3 674 / 896 /
+  55, KHR-GLES31 228 / 484 / 314, KHR-GLESEXT 7 / 4 / 1086 (fragment
+  shading rate, viewport array: not exposed), KHR-NoContext 0 / 9 / 5
+  (the es32 cases cannot create an ES 3.2 context).
+  A Pass that turns into anything else is a regression (unless the case is
+  in unstable.txt).
+- Skip is NotSupported. GLES 3.1 has no geometry or tessellation shaders on
+  v9 today, and no cube map arrays: that is most of it (tessellation,
+  geometry_shading, primitive_bounding_box, android_extension_pack, the
+  stage-specific state_query/program_interface_query/debug/layout_binding/
+  separate_shader cases, cube map array formats and fbo/state queries,
+  KHR-GLES31.core.tessellation_shader/geometry_shader). Others: draw_indirect
+  .compute_interop.large (18: vertex buffers bigger than
+  MAX_SHADER_STORAGE_BLOCK_SIZE = 128 MiB), default framebuffer with samples
+  (the pbuffer config has none), GLES2 fbo.render with DEPTH_COMPONENT16 +
+  separate STENCIL_INDEX8 (20), KHR-GLESEXT fragment_shading_rate (1067).
+  When a branch exposes a feature these turn into Fail (fine) or Crash (not
+  fine); a case that goes from anything to Skip is "lost support" and counts
+  as worse (run-shim-gl.sh).
+- Warn are QualityWarning results of precision tests computed from zeros;
+  Flake are cases whose result changed when deqp-runner reran them. Both
+  come from readbacks of stale memory.
+- No Crash, Timeout or Missing in this cut. The order-dependent crash of
+  draw_indirect.compute_interop.*compute_cmd* (shim:gpu-written-indirect in
+  crash-reasons-gl.sh) shows up in other cuts, e.g. a glob run of
+  dEQP-GLES31.functional.draw_indirect.* with PAN_GPU_ID=7212 (2 cases,
+  pipe_buffer_map_range assert, Fail when run alone). On v9 the same stale
+  command reaches jm_emit_primitive with `first` above INT32_MAX, which does
+  not fit the signed PRIMITIVE.base_vertex_offset: util_bitpack_sint
+  asserts in debug builds. That is a real assert on a legal
+  DrawArraysIndirect command (first is a GLuint), not only a shim artifact.
+
+Extensions and limits (gl-info.txt)
+-----------------------------------
+140 GL extensions, GL_VERSION OpenGL ES 3.1, limits listed with "limit".
+Not exposed today: OES/EXT_geometry_shader, OES/EXT_tessellation_shader,
+ANDROID_extension_pack_es31a, OES/EXT_texture_cube_map_array,
+OES_texture_compression_astc, EXT_shader_non_constant_global_initializers,
+ARM_shader_framebuffer_fetch(_depth_stencil), EXT_protected_textures,
+EXT_disjoint_timer_query, EXT_fragment_shading_rate, OES/EXT_viewport_array;
+EGL_EXT_create_context_robustness, EGL_EXT_protected_content/surface.
+MAX_GEOMETRY_OUTPUT_VERTICES, MAX_TESS_GEN_LEVEL, MAX_FRAMEBUFFER_LAYERS and
+MAX_VIEWPORTS print -1 (not exposed); MAX_VERTEX_SHADER_STORAGE_BLOCKS,
+MAX_VERTEX_IMAGE_UNIFORMS and MAX_VERTEX_ATOMIC_COUNTERS are 0.
+
+Run-to-run stability (unstable.txt)
+-----------------------------------
+A second run of the same build and list with the same cut (JOBS=4,
+GROUP=250; deqp-runner shuffles each suite entry with a fixed seed and cuts
+it into groups of min(ceil(N/JOBS), GROUP)) compared with this one: exit
+status 0, worse-than-base 0, no extension or limit change, 17 status changes
+(rerun-changes.txt), every one involving a Flake: 11 primitive_restart and
+occlusion_query/pbo readback cases Flake <-> Pass, 3
+separate_shader.random Flake <-> Fail, 3 precision cases Flake <-> Warn.
+Those 17 (the 16 Flake cases of the first run among them) are unstable.txt;
+run-shim-gl.sh never counts them as worse. A run with another JOBS cuts the
+two small entries (khr-gles2, 131 cases; khr-noctx, 14) differently and
+says so (NOTE); a glob run cuts everything differently, so compare glob
+runs of a branch with the same glob on the base (BASE_RESULTS=<base
+run>/deqp-runner/results.csv), not with this file.
+
+Per group (depth 3; groups-depth4.txt for more)
+-----------------------------------------------
+see baseline-gl/groups.txt

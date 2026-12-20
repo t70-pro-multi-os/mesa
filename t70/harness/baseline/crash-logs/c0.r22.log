@@ -1,0 +1,46 @@
+command: cd "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" && DEQP_RUNNER_THREAD="0" LD_PRELOAD="/home/builder/src/wt/mesa-feat/wt/integration-2/build/src/panfrost/drm-shim/libpanfrost_noop_drm_shim.so" MESA_DEBUG="silent" "/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan/deqp-vk" "--deqp-archive-dir=/home/builder/scratch/deqp/build/external/vulkancts/modules/vulkan" "--deqp-log-images=disable" "--deqp-log-shader-sources=disable" "--deqp-caselist-file=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c0.r22.caselist.txt" "--deqp-log-filename=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c0.r22.qpa" "--deqp-log-flush=disable" "--deqp-shadercache-filename=/home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/deqp-t0.shader_cache" "--deqp-shadercache-truncate=disable"
+pid: 3234045
+exit status: exit status: 1
+runtime: 2.0s
+stdout:
+-------
+Writing test log into /home/builder/src/wt/mesa-feat/runs/baseline-i2-vk-a/deqp-runner/c0.r22.qpa
+dEQP Core vulkan-cts-1.4.7.1-0-g0d18b347943e5e843529a05c95220e27fe30c538 (0x0d18b347) starting..
+  target implementation = 'Default'
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.discard_early_fragment_tests_depth'..
+Rendered color image is not correct  Fail (Value out of range)
+
+Test case 'dEQP-VK.fragment_operations.early_fragment.samplemask_early_fragment_tests_depth_samples_4'..
+Rendered color image is not correct  Fail (Value out of range)
+
+Test case 'dEQP-VK.multiview.non_precise_queries_with_availability_and_timestamps.get_query_pool_results.15_15_15_15'..
+  NotSupported (Timestamps not supported at vktMultiViewRenderTests.cpp:4715)
+
+Test case 'dEQP-VK.multiview.point_size.no_queries.8'..
+  Fail (Fail)
+
+Test case 'dEQP-VK.multiview.queries.get_query_pool_results.1_2_4_8_16_32'..
+  Fail (occlusion, result:0, expected:4)
+
+Test case 'dEQP-VK.multiview.queries.get_query_pool_results.8'..
+  DeviceLost (vk.queueSubmit(queue, 1u, &submitInfo, *fence): VK_ERROR_DEVICE_LOST at vkCmdUtil.cpp:338)
+
+DONE!
+
+Test run totals:
+  Passed:        0/6 (0.0%)
+  Failed:        5/6 (83.3%)
+  Not supported: 1/6 (16.7%)
+  Warnings:      0/6 (0.0%)
+  Waived:        0/6 (0.0%)
+Test run was ABORTED!
+stderr:
+-------
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43
+Unknown DRM_IOCTL_PANFROST_GET_PARAM 43

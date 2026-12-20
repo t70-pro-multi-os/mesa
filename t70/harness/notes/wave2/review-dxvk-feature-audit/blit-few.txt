@@ -1,0 +1,13 @@
+dEQP-VK.api.info.extended_flags_image_format_properties2.2d.linear.r12x4_unorm_pack16
+dEQP-VK.image.queue_transfer.2d.16x15x16.r12x4_unorm_pack16
+dEQP-VK.image.subresource_layout.2d.all_levels.r12x4_unorm_pack16
+dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.r12x4_unorm_pack16.count_1.size.8x16
+dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.combined.view_type.2d.format.r12x4g12x4_unorm_2pack16.count_1.size.32x16
+dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.r12x4_unorm_pack16.count_1.size.1x1
+dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.r12x4_unorm_pack16.count_8.size.32x16
+dEQP-VK.pipeline.monolithic.image.suballocation.sampling_type.separate.view_type.2d.format.r12x4g12x4_unorm_2pack16.count_4.size.13x23
+dEQP-VK.pipeline.shader_object_unlinked_spirv.image.suballocation.sampling_type.combined.view_type.2d.format.r12x4_unorm_pack16.count_1.size.32x32
+dEQP-VK.pipeline.shader_object_unlinked_spirv.image.suballocation.sampling_type.combined.view_type.2d.format.r12x4g12x4_unorm_2pack16.count_1.size.23x8
+dEQP-VK.pipeline.shader_object_unlinked_spirv.image.suballocation.sampling_type.separate.view_type.2d.format.r12x4_unorm_pack16.count_1.size.13x13
+dEQP-VK.pipeline.shader_object_unlinked_spirv.image.suballocation.sampling_type.separate.view_type.2d.format.r12x4_unorm_pack16.count_4.size.32x16
+dEQP-VK.pipeline.shader_object_unlinked_spirv.image.suballocation.sampling_type.separate.view_type.2d.format.r12x4g12x4_unorm_2pack16.count_1.size.3x3

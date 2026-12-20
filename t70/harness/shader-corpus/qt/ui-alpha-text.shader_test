@@ -1,0 +1,23 @@
+# Follows 8bittextmask.frag of the Qt 5 Quick scene-graph shaders (qtdeclarative src/quick/scenegraph/shaders).
+[require]
+GLSL ES >= 1.00
+
+[vertex shader]
+attribute highp vec4 vertex;
+attribute highp vec2 texcoord;
+uniform highp mat4 matrix;
+varying highp vec2 v_uv;
+void main()
+{
+   v_uv = texcoord;
+   gl_Position = matrix * vertex;
+}
+
+[fragment shader]
+varying highp vec2 v_uv;
+uniform mediump sampler2D atlas;
+uniform lowp vec4 color;
+void main()
+{
+   gl_FragColor = color * texture2D(atlas, v_uv).a;
+}

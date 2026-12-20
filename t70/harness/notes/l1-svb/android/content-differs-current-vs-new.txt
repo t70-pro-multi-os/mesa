@@ -1,0 +1,15 @@
+./system/apex/com.android.runtime.apex
+./system/bin/bootstrap/linker64
+./system/build.prop
+./system/etc/NOTICE.xml.gz
+./system/lib64/libbinder.so
+./system/lib64/libgui.so
+./system/lib64/libhwui.so
+./system/lib64/libinputflinger.so
+./system/lib64/libinput.so
+./system/lib64/libsensorservice.so
+./system/lib/libbinder_ndk.so
+./system/lib/libbinder.so
+./system/lib/libgui.so
+./system/lib/libinputflinger.so
+./system/lib/libinput.so

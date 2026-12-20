@@ -1,0 +1,22 @@
+# Follows vertexcolor.vert and vertexcolor.frag of the Qt 5 Quick scene-graph shaders (qtdeclarative src/quick/scenegraph/shaders).
+[require]
+GLSL ES >= 1.00
+
+[vertex shader]
+attribute highp vec4 vertex;
+attribute lowp vec4 vcolor;
+uniform highp mat4 matrix;
+uniform lowp float opacity;
+varying lowp vec4 v_color;
+void main()
+{
+   v_color = vcolor * opacity;
+   gl_Position = matrix * vertex;
+}
+
+[fragment shader]
+varying lowp vec4 v_color;
+void main()
+{
+   gl_FragColor = v_color;
+}

@@ -1,0 +1,19 @@
+# Follows flatcolor.vert and flatcolor.frag of the Qt 5 Quick scene-graph shaders (qtdeclarative src/quick/scenegraph/shaders).
+[require]
+GLSL ES >= 1.00
+
+[vertex shader]
+attribute highp vec4 vertex;
+uniform highp mat4 matrix;
+void main()
+{
+   gl_Position = matrix * vertex;
+}
+
+[fragment shader]
+uniform lowp vec4 color;
+uniform lowp float opacity;
+void main()
+{
+   gl_FragColor = color * opacity;
+}

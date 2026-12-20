@@ -1,0 +1,26 @@
+# Follows the brightness term of brightnesscontrast.frag of Qt 5 Graphical Effects (qtgraphicaleffects src/effects/shaders).
+[require]
+GLSL ES >= 1.00
+
+[vertex shader]
+attribute highp vec4 vertex;
+attribute highp vec2 texcoord;
+uniform highp mat4 matrix;
+varying highp vec2 v_uv;
+void main()
+{
+   v_uv = texcoord;
+   gl_Position = matrix * vertex;
+}
+
+[fragment shader]
+varying highp vec2 v_uv;
+uniform sampler2D source;
+uniform lowp float brightness;
+uniform lowp float opacity;
+void main()
+{
+   highp vec4 c = texture2D(source, v_uv);
+   c.rgb = mix(c.rgb, vec3(brightness > 0.0 ? 1.0 : 0.0) * c.a, abs(brightness));
+   gl_FragColor = c * opacity;
+}

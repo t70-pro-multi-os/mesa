@@ -1,0 +1,24 @@
+# Follows opacitymask.frag of Qt 5 Graphical Effects (qtgraphicaleffects src/effects/shaders).
+[require]
+GLSL ES >= 1.00
+
+[vertex shader]
+attribute highp vec4 vertex;
+attribute highp vec2 texcoord;
+uniform highp mat4 matrix;
+varying highp vec2 v_uv;
+void main()
+{
+   v_uv = texcoord;
+   gl_Position = matrix * vertex;
+}
+
+[fragment shader]
+varying highp vec2 v_uv;
+uniform sampler2D source;
+uniform sampler2D mask;
+uniform lowp float opacity;
+void main()
+{
+   gl_FragColor = texture2D(source, v_uv) * texture2D(mask, v_uv).a * opacity;
+}
